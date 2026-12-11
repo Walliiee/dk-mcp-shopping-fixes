@@ -194,7 +194,7 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
     const html = await fetch(`${base}/`, { headers: { accept: 'text/html' } });
     assert.equal(html.status, 200);
     const htmlText = await html.text();
-    assert.match(htmlText, /Your AI, connected to Denmark\./);
+    assert.match(htmlText, /Everyday Denmark, quietly connected\./);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
 
     const listRes = await fetch(`${base}/mcp`, {

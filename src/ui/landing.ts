@@ -1,20 +1,22 @@
 /**
  * Tasteful Skarnlabs-styled mini website served at GET / on mcp.skarnlabs.dk.
  * Features:
- *   - Bold, simple Nordic editorial layout
- *   - Animated onboarding stepper + interactive service detail popups (all 9 Danish services)
+ *   - Skarnlabs Nordic editorial branding with a dash of poetry
+ *   - Works with any MCP client (Claude, ChatGPT, Cursor, VS Code, Windsurf, etc.)
+ *   - Animated onboarding stepper + interactive service popups (all 9 Danish services)
  *   - Live "Test it right now" interactive widget calling POST /mcp on this server
  */
 
 export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): string {
   const mcpUrl = opts.mcpUrl ?? 'https://mcp.skarnlabs.dk/mcp';
+  const cursorJson = JSON.stringify({ mcpServers: { dk: { url: mcpUrl } } }, null, 2);
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DK-MCP — Your AI, connected to Denmark · Skarnlabs</title>
-  <meta name="description" content="One MCP server for everyday life in Denmark. Try public Danish tools in 10 seconds with zero login, or run locally for DBA, Bank, Aula, Holdsport, and Nemlig." />
+  <title>DK-MCP — Everyday Denmark, quietly connected · Skarnlabs</title>
+  <meta name="description" content="One open-source MCP server for everyday life in Denmark, crafted by Skarnlabs. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client." />
   <style>
     :root {
       --bg: #f7f6f2;
@@ -23,7 +25,6 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
       --muted: #5c6269;
       --line: #e4e1da;
       --accent: #184e44;
-      --accent-mid: #236b5d;
       --accent-soft: #e9f2ef;
       --radius: 14px;
     }
@@ -33,7 +34,6 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
     a:hover { text-decoration: underline; }
     .wrap { max-width: 940px; margin: 0 auto; padding: 32px 24px 88px; }
 
-    /* Subtle entrance animations */
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.65; } }
     @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -44,32 +44,39 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
     .fade-3 { animation: fadeUp .65s .16s cubic-bezier(.22,1,.36,1) both; }
 
     /* Top bar */
-    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 34px; border-bottom: 1px solid var(--line); }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 15px; color: var(--ink); }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulseDot 2.8s ease-in-out infinite; }
-    .nav { display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 30px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+    .brand:hover { text-decoration: none; }
+    .brand-word { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-name { font-weight: 750; letter-spacing: -0.025em; font-size: 15px; }
+    .brand-sub { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .nav { display: flex; gap: 22px; font-size: 14px; color: var(--muted); align-items: center; }
     .nav a { color: var(--muted); transition: color .15s; }
     .nav a:hover { color: var(--ink); text-decoration: none; }
+    .nav-cta { background: var(--ink); color: #fff !important; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .nav-cta:hover { opacity: 0.88; }
 
     /* Hero */
-    .hero { padding: 52px 0 36px; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 18px; }
-    h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 18px; font-weight: 750; max-width: 16ch; }
-    .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 56ch; margin: 0 0 30px; }
-    .lead strong { color: var(--ink); font-weight: 600; }
+    .hero { padding: 54px 0 36px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 20px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulseDot 2.8s ease-in-out infinite; }
+    h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 20px; font-weight: 750; max-width: 17ch; }
+    .poem { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 58ch; margin: 0 0 14px; line-height: 1.6; }
+    .poem strong { color: var(--ink); font-weight: 600; }
+    .clients-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 30px; font-size: 12.5px; color: var(--muted); }
+    .client-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; font-size: 12px; }
 
     /* Connect Box */
     .connect { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 26px; box-shadow: 0 1px 3px rgba(17,19,21,0.03); }
     .connect-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
     .connect-label { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
     .live-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
-    .url-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .url-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .url-box { flex: 1; min-width: 240px; font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; font-size: 15px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 13px 16px; color: var(--ink); user-select: all; }
-    button.btn { background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: 13px 18px; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .12s ease, opacity .15s ease; }
+    button.btn { background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: 13px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: transform .12s ease, opacity .15s ease; }
     button.btn:hover { opacity: 0.88; }
     button.btn:active { transform: scale(0.98); }
     button.btn.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
-    button.btn.accent { background: var(--accent); color: #fff; }
 
     /* Animated 3-step onboarding bar */
     .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -95,9 +102,10 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
     .demo-out.loading { background: linear-gradient(90deg, #14171a 25%, #1e2428 50%, #14171a 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
 
     /* Sections */
-    section { margin-top: 56px; }
-    h2 { font-size: 26px; letter-spacing: -0.025em; margin: 0 0 8px; font-weight: 700; }
-    .sub { color: var(--muted); font-size: 15px; margin: 0 0 22px; }
+    section { margin-top: 60px; }
+    h2 { font-size: 27px; letter-spacing: -0.025em; margin: 0 0 8px; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 15px; margin: 0 0 22px; max-width: 60ch; }
+    .epigraph { font-style: italic; color: var(--muted); font-size: 15.5px; border-left: 2px solid var(--accent); padding-left: 14px; margin: 0 0 26px; }
 
     /* Interactive Service Cards */
     .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -121,6 +129,17 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
 
     pre.cmd { background: #1c2024; color: #f2f4f3; padding: 14px 16px; border-radius: 10px; font-family: ui-monospace, monospace; font-size: 13px; overflow-x: auto; margin: 18px 0 0; border: 1px solid #2a3037; }
 
+    /* Skarnlabs Studio Band */
+    .studio { margin-top: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px 32px; display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .studio-copy { max-width: 56ch; }
+    .studio-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+    .studio h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.025em; }
+    .studio p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .studio-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .studio-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; }
+    .studio-btn:hover { opacity: 0.88; text-decoration: none; }
+    .studio-btn.outline { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+
     /* Modal Popup */
     .backdrop { position: fixed; inset: 0; background: rgba(17,19,21,0.48); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
     .backdrop.open { display: flex; }
@@ -138,7 +157,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
     .m-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
     .m-tool { font-family: ui-monospace, monospace; font-size: 11.5px; background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
 
-    footer { margin-top: 68px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: 13.5px; color: var(--muted); }
+    footer { margin-top: 52px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: 13.5px; color: var(--muted); }
     .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(8px); transition: all .18s ease; pointer-events: none; z-index: 60; }
     .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -151,21 +170,41 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
 <body>
   <div class="wrap">
     <header class="fade-1">
-      <a class="brand" href="https://skarnlabs.dk"><span class="dot"></span>Skarnlabs · DK-MCP</a>
+      <a class="brand" href="https://skarnlabs.dk">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="26" height="26" rx="7" fill="#111315"/>
+          <path d="M8.5 18.5L14 8.5L19.5 18.5" stroke="#F7F6F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="14" cy="18.5" r="2" fill="#4DB69F"/>
+        </svg>
+        <span class="brand-word">
+          <span class="brand-name">Skarnlabs</span>
+          <span class="brand-sub">DK-MCP · Denmark</span>
+        </span>
+      </a>
       <nav class="nav">
         <a href="#try">Connect</a>
         <a href="#live">Live test</a>
         <a href="#services">All 9 services</a>
         <a href="https://github.com/thrugz/dk-mcp">GitHub</a>
+        <a class="nav-cta" href="https://skarnlabs.dk">skarnlabs.dk →</a>
       </nav>
     </header>
 
     <div class="hero fade-2" id="try">
-      <div class="eyebrow">Public Read-Only · Zero Login · Zero Tracking</div>
-      <h1>Your AI, connected to Denmark.</h1>
-      <p class="lead">
-        One open-source MCP server for everyday life in Denmark. Connect <strong>Claude Web, Mobile, or Desktop</strong> in 10 seconds for public Danish data — or run it locally for your private accounts.
+      <div class="eyebrow"><span class="dot"></span>Skarnlabs Open Protocol · Zero Login · Zero Tracking</div>
+      <h1>Everyday Denmark, quietly connected.</h1>
+      <p class="poem">
+        Between school plans and soccer rain, cheap midnight kilowatts and things outgrown in the cellar — one open-source MCP server bringing <strong>the rhythm of Danish life</strong> to whichever AI assistant you already use.
       </p>
+      <div class="clients-row">
+        <span>Works with:</span>
+        <span class="client-chip">Claude</span>
+        <span class="client-chip">ChatGPT</span>
+        <span class="client-chip">Cursor</span>
+        <span class="client-chip">VS Code</span>
+        <span class="client-chip">Windsurf</span>
+        <span class="client-chip">Any MCP client</span>
+      </div>
 
       <div class="connect">
         <div class="connect-head">
@@ -175,17 +214,18 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
         <div class="url-row">
           <div class="url-box" id="mcpUrl">${mcpUrl}</div>
           <button class="btn" onclick="copyText('${mcpUrl}', 'Copied MCP URL')">Copy URL</button>
-          <button class="btn secondary" onclick="copyText('claude mcp add dk --transport http ${mcpUrl}', 'Copied Claude Code command')">Claude Code</button>
+          <button class="btn secondary" onclick="copyText('claude mcp add dk --transport http ${mcpUrl}', 'Copied CLI command')">CLI</button>
+          <button class="btn secondary" onclick="copyText(CURSOR_JSON, 'Copied MCP JSON config')">JSON</button>
         </div>
 
         <div class="stepper" id="heroStepper">
           <div class="step active" onclick="setStep(0)">
             <div class="step-top"><span class="step-num">1</span><span class="step-title">Copy the URL</span></div>
-            <p class="step-desc">No signup, no API key, no cookies. It just works.</p>
+            <p class="step-desc">No signup, no API key, no cookies. Open to all.</p>
           </div>
           <div class="step" onclick="setStep(1)">
-            <div class="step-top"><span class="step-num">2</span><span class="step-title">Paste in Claude</span></div>
-            <p class="step-desc">Settings → Connectors → Add custom connector.</p>
+            <div class="step-top"><span class="step-num">2</span><span class="step-title">Add to your AI</span></div>
+            <p class="step-desc">Paste into Claude, ChatGPT, Cursor, VS Code, or any MCP client.</p>
           </div>
           <div class="step" onclick="setStep(2)">
             <div class="step-top"><span class="step-num">3</span><span class="step-title">Ask Denmark</span></div>
@@ -198,7 +238,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
         <div class="demo-top">
           <div>
             <div class="connect-label" style="margin-bottom:2px">Live Interactive Demo</div>
-            <div style="font-size:14px;color:var(--muted)">Click a button to call <code style="font-size:12.5px">POST /mcp</code> live on this server right now.</div>
+            <div style="font-size:14px;color:var(--muted)">Press any button to run a real <code style="font-size:12.5px">POST /mcp</code> query against live Danish data.</div>
           </div>
           <div class="demo-tabs">
             <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, 'Energinet DayAheadPrices', this)">⚡ Elpriser DK2</button>
@@ -208,7 +248,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
           </div>
         </div>
         <div class="demo-flow">
-          <span class="flow-node" id="fn1">1. Your Client</span>
+          <span class="flow-node" id="fn1">1. Your AI Client</span>
           <span>→</span>
           <span class="flow-node" id="fn2">2. mcp.skarnlabs.dk/mcp</span>
           <span>→</span>
@@ -216,18 +256,18 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
           <span>→</span>
           <span class="flow-node" id="fn4">4. Live Answer ✓</span>
         </div>
-        <pre class="demo-out" id="demoOut">Click any button above to run a real live MCP tool call against Danish data.</pre>
+        <pre class="demo-out" id="demoOut">Click any button above to watch a live Danish MCP tool call in action.</pre>
       </div>
     </div>
 
     <section id="services">
-      <h2>Public here. Private on your own machine.</h2>
-      <p class="sub">Click any service below to see its step-by-step onboarding popup and available tools.</p>
+      <h2>Open in the cloud. Private on your desk.</h2>
+      <p class="epigraph">What belongs to Denmark stays open here. What belongs to you — your bank, your kids' school, your messages — stays encrypted on your own machine.</p>
       <div class="split">
         <div class="card">
           <span class="pill green">Hosted at mcp.skarnlabs.dk · 5 modules</span>
           <h3>Public Danish Data</h3>
-          <p class="sub" style="margin-bottom:0">Stateless, read-only, zero cookies, zero user data.</p>
+          <p class="sub" style="margin-bottom:0">Stateless, read-only, zero cookies, zero user data. Click any module for setup &amp; tools.</p>
           <div class="svc-list">
             <button class="svc-btn" onclick="openService('dba_public')">
               <span><span class="svc-name">DBA.dk (Search &amp; Pricing)</span><span class="svc-desc">Search listings, filters &amp; fair market price checks</span></span>
@@ -255,7 +295,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
         <div class="card dark" id="local">
           <span class="pill dark">100% Local on your computer · +4 personal modules</span>
           <h3>Personal Danish Life</h3>
-          <p class="muted" style="font-size:14px;margin:0">Encrypted locally in your Keychain. Human approval on every write.</p>
+          <p class="muted" style="font-size:14px;margin:0">Encrypted locally in your Keychain. Human approval on every write. Click any module to see how.</p>
           <div class="svc-list">
             <button class="svc-btn" onclick="openService('bank')">
               <span><span class="svc-name">Bank (Enable Banking PSD2)</span><span class="svc-desc">Read-only balances, Danish spending &amp; subscriptions</span></span>
@@ -285,9 +325,21 @@ node dist/index.js ui</pre>
       </div>
     </section>
 
+    <div class="studio">
+      <div class="studio-copy">
+        <div class="studio-kicker">Crafted by Skarnlabs · Denmark</div>
+        <h3>Practical AI, no hype.</h3>
+        <p>DK-MCP is open-source giftware for the Danish community. If your company needs private MCP infrastructure — ERP, e-conomic, internal knowledge, or agent workflows that stay inside your own perimeter — that's what we build at Skarnlabs.</p>
+      </div>
+      <div class="studio-actions">
+        <a class="studio-btn" href="https://skarnlabs.dk">Visit skarnlabs.dk →</a>
+        <a class="studio-btn outline" href="https://github.com/thrugz/dk-mcp">Inspect source (MIT)</a>
+      </div>
+    </div>
+
     <footer>
-      <div>Built by <a href="https://skarnlabs.dk">Skarnlabs</a> in Denmark · MIT Licence · v${opts.version}</div>
-      <div>Need a private MCP for your Danish business? <a href="https://skarnlabs.dk">Talk to Skarnlabs →</a></div>
+      <div>© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · Built in Denmark · MIT Licence · v${opts.version}</div>
+      <div>Not affiliated with DBA, Aula, Holdsport, Nemlig, Energinet, or DMI.</div>
     </footer>
   </div>
 
@@ -316,13 +368,14 @@ node dist/index.js ui</pre>
   <div class="toast" id="toast"></div>
   <script>
     const MCP_URL = ${JSON.stringify(mcpUrl)};
+    const CURSOR_JSON = ${JSON.stringify(cursorJson)};
     const SERVICES = {
       dba_public: {
         badge: 'Hosted · Zero Login',
         title: 'DBA.dk Search & Price Check',
-        sub: 'Research fair second-hand prices and browse DBA listings instantly.',
+        sub: 'Research fair second-hand prices and browse DBA listings from any MCP client.',
         steps: [
-          ['Copy the hosted URL', 'Paste ' + MCP_URL + ' into Claude → Settings → Connectors.'],
+          ['Copy the hosted URL', 'Add ' + MCP_URL + ' in Claude, ChatGPT, Cursor, VS Code, or any MCP client.'],
           ['Ask for a price check', 'Try: "Hvad er en fair pris for en brugt Bugaboo Fox 3 på DBA?"'],
           ['Zero personal data', 'Read-only public search with polite caching. No DBA account needed.']
         ],
@@ -334,7 +387,7 @@ node dist/index.js ui</pre>
         title: 'Elpriser (DK1 & DK2)',
         sub: 'Live Energinet DayAheadPrices hourly spot prices and cheapest windows.',
         steps: [
-          ['Connect once', 'Add ' + MCP_URL + ' in Claude Web, Mobile, or Desktop.'],
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
           ['Pick DK1 or DK2', 'DK1 = Jylland & Fyn · DK2 = Sjælland & Bornholm.'],
           ['Plan appliances & EV', 'Ask: "Hvornår er strømmen billigst i DK2 i aften i 3 timer?"']
         ],
@@ -346,7 +399,7 @@ node dist/index.js ui</pre>
         title: 'Danish CVR Company Register',
         sub: 'Verify Danish companies, owners, management, status, and reklamebeskyttelse.',
         steps: [
-          ['Connect once', 'Add ' + MCP_URL + ' in Claude.'],
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
           ['Search by name, CVR, or address', 'Ask: "Tjek CVR på håndværkeren / webshoppen før jeg bestiller."'],
           ['Respects CVR-loven', 'Always flags reklamebeskyttelse and bankruptcy status.']
         ],
@@ -358,7 +411,7 @@ node dist/index.js ui</pre>
         title: 'Adressevælger (DAR)',
         sub: 'Official replacement for DAWA (which closed Oct 2026) with WGS84 coordinates.',
         steps: [
-          ['Connect once', 'Add ' + MCP_URL + ' in Claude.'],
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
           ['Phonetic address search', 'Handles typos like "rentemestervej 8 2400".'],
           ['DAR UUID + WGS84', 'Converts EPSG:25832 to WGS84 lat/lon automatically.']
         ],
@@ -370,7 +423,7 @@ node dist/index.js ui</pre>
         title: 'Danish Weather (DMI)',
         sub: 'Current weather and 3–7 day forecast using DMI Harmonie in m/s and °C.',
         steps: [
-          ['Connect once', 'Add ' + MCP_URL + ' in Claude.'],
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
           ['Any Danish city or address', 'Automatically resolves Danish addresses via Adressevælger.'],
           ['Ask naturally', 'Try: "Skal børnene have regntøj med i Aarhus i morgen?"']
         ],
@@ -395,7 +448,7 @@ node dist/index.js ui</pre>
         sub: 'Turn a folder of photos into a priced Danish ad and triage buyer messages.',
         steps: [
           ['Run local setup', 'Clone dk-mcp and run "node dist/index.js setup --write".'],
-          ['Log in locally', 'Run "node dist/index.js login dba" (or ask Claude to call dba_login).'],
+          ['Log in locally', 'Run "node dist/index.js login dba" (or ask your assistant to call dba_login).'],
           ['Approve every action', 'Drafts are private; publishing, edits, and replies always preview first.']
         ],
         code: 'node dist/index.js setup --write\\nnode dist/index.js login dba',
@@ -418,7 +471,7 @@ node dist/index.js ui</pre>
         title: 'Holdsport',
         sub: 'Upcoming training, matches, RSVPs (Tilmeld/Afmeld), messages & team chat.',
         steps: [
-          ['Add local credentials', 'Set HOLDSPORT_USER and HOLDSPORT_PASSWORD in claude_desktop_config.json env.'],
+          ['Add local credentials', 'Set HOLDSPORT_USER and HOLDSPORT_PASSWORD in your MCP client env.'],
           ['Danish name matching', 'Understands æ/ø/å and prefixes like "U12 Aarhus".'],
           ['Never marks read', 'Reads messages and chat rooms without changing unread state.']
         ],
@@ -430,8 +483,8 @@ node dist/index.js ui</pre>
         title: 'Nemlig.com Groceries',
         sub: 'Search products (with organic filter) and fill your basket. Never places an order.',
         steps: [
-          ['Add local credentials', 'Set NEMLIG_USERNAME and NEMLIG_PASSWORD in claude_desktop_config.json env.'],
-          ['Plan & fill basket', 'Ask Claude to add dinner ingredients (preferring Øko).'],
+          ['Add local credentials', 'Set NEMLIG_USERNAME and NEMLIG_PASSWORD in your MCP client env.'],
+          ['Plan & fill basket', 'Ask your assistant to add dinner ingredients (preferring Øko).'],
           ['You check out', 'Review and pay yourself on nemlig.com or in the app.']
         ],
         code: 'NEMLIG_USERNAME=you@example.dk NEMLIG_PASSWORD=... node dist/index.js status',
@@ -439,7 +492,6 @@ node dist/index.js ui</pre>
       }
     };
 
-    // Subtle auto-cycling hero stepper
     let currentStep = 0;
     let stepTimer = setInterval(() => setStep((currentStep + 1) % 3, true), 3600);
     function setStep(i, fromTimer) {
