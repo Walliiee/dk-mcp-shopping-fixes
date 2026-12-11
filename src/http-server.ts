@@ -1,0 +1,188 @@
+/**
+ * Public, stateless, read-only Streamable HTTP MCP server (`dk-mcp serve-http`).
+ * Built for hosting on https://mcp.skarnlabs.dk/mcp with zero privacy risk:
+ *   - Exposes ONLY public tools: DBA search/listing/filters/price-check + Elpriser (DK1/DK2).
+ *   - Zero login, zero cookies, zero MitID, zero personal data stored or processed.
+ *   - Per-IP sliding-window rate limiting + polite upstream caching.
+ */
+
+import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { Http as DbaHttp } from './modules/dba/http.js';
+import { ElpriserClient } from './modules/elpriser/client.js';
+import { createPublicServer } from './server.js';
+import { renderLandingHtml } from './ui/landing.js';
+import { VERSION } from './version.js';
+
+export interface HttpServerOptions {
+  port?: number;
+  host?: string;
+  corsOrigin?: string;
+  rateLimitPerMin?: number;
+  dbaHttp?: DbaHttp;
+  elpriser?: ElpriserClient;
+  log?: (s: string) => void;
+}
+
+export class RateLimiter {
+  private hits = new Map<string, number[]>();
+
+  constructor(
+    private readonly maxRequests: number,
+    private readonly windowMs = 60_000,
+  ) {}
+
+  allow(ip: string, now = Date.now()): boolean {
+    if (this.maxRequests <= 0) return true;
+    const cutoff = now - this.windowMs;
+    const list = (this.hits.get(ip) ?? []).filter((t) => t > cutoff);
+    if (list.length >= this.maxRequests) {
+      this.hits.set(ip, list);
+      return false;
+    }
+    list.push(now);
+    this.hits.set(ip, list);
+    if (this.hits.size > 5000) {
+      for (const [k, v] of this.hits) {
+        if (!v.some((t) => t > cutoff)) this.hits.delete(k);
+      }
+    }
+    return true;
+  }
+}
+
+function clientIp(req: IncomingMessage): string {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0]!.trim();
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
+function setCors(res: ServerResponse, origin: string): void {
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'content-type, accept, mcp-session-id, mcp-protocol-version');
+  res.setHeader('access-control-expose-headers', 'mcp-session-id');
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.statusCode = status;
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(body));
+}
+
+export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
+  const corsOrigin = opts.corsOrigin ?? process.env.DK_HTTP_CORS_ORIGIN ?? '*';
+  const rateLimit = opts.rateLimitPerMin ?? (Number(process.env.DK_HTTP_RATE_LIMIT) || 30);
+  const limiter = new RateLimiter(rateLimit);
+  const dbaHttp = opts.dbaHttp ?? new DbaHttp();
+  const elpriser = opts.elpriser ?? new ElpriserClient();
+  const landingHtml = renderLandingHtml({
+    mcpUrl: process.env.DK_PUBLIC_MCP_URL || 'https://mcp.skarnlabs.dk/mcp',
+    version: VERSION,
+  });
+
+  return createHttpServer(async (req, res) => {
+    setCors(res, corsOrigin);
+    const url = new URL(req.url ?? '/', 'http://localhost');
+
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    if (url.pathname === '/health' && req.method === 'GET') {
+      sendJson(res, 200, { status: 'ok', name: 'dk-mcp', mode: 'public-read-only', version: VERSION });
+      return;
+    }
+
+    if (url.pathname === '/' && req.method === 'GET') {
+      if ((req.headers.accept ?? '').includes('text/html')) {
+        res.statusCode = 200;
+        res.setHeader('content-type', 'text/html; charset=utf-8');
+        res.end(landingHtml);
+        return;
+      }
+      sendJson(res, 200, {
+        name: 'dk-mcp',
+        version: VERSION,
+        mode: 'public-read-only',
+        mcpEndpoint: '/mcp',
+        tools: [
+          'dba_search',
+          'dba_get_listing',
+          'dba_filters',
+          'dba_price_check',
+          'elpriser_today',
+          'elpriser_cheapest',
+          'cvr_lookup',
+          'cvr_search',
+          'dk_address_search',
+          'dk_address_details',
+          'dk_weather',
+        ],
+        privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
+        localRepo: 'https://github.com/thrugz/dk-mcp',
+      });
+      return;
+    }
+
+    if (url.pathname === '/mcp') {
+      if (req.method !== 'POST') {
+        res.setHeader('allow', 'POST, OPTIONS');
+        sendJson(res, 405, {
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'Method not allowed. Use POST /mcp (stateless Streamable HTTP).' },
+          id: null,
+        });
+        return;
+      }
+
+      if (!limiter.allow(clientIp(req))) {
+        res.setHeader('retry-after', '60');
+        sendJson(res, 429, {
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'Rate limit exceeded. Please slow down.' },
+          id: null,
+        });
+        return;
+      }
+
+      const mcpServer = createPublicServer({ dbaHttp, elpriser });
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      res.on('close', () => {
+        void transport.close().catch(() => undefined);
+        void mcpServer.close().catch(() => undefined);
+      });
+      try {
+        await mcpServer.connect(transport);
+        await transport.handleRequest(req, res);
+      } catch (e) {
+        if (!res.headersSent) {
+          sendJson(res, 500, {
+            jsonrpc: '2.0',
+            error: { code: -32603, message: (e as Error).message || 'Internal server error' },
+            id: null,
+          });
+        }
+      }
+      return;
+    }
+
+    sendJson(res, 404, { error: 'Not found. MCP endpoint is POST /mcp; health check is GET /health.' });
+  });
+}
+
+export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Server> {
+  const port = opts.port ?? (Number(process.env.PORT || process.env.DK_HTTP_PORT) || 3000);
+  const host = opts.host ?? process.env.HOST ?? process.env.DK_HTTP_HOST ?? '0.0.0.0';
+  const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
+  const server = createPublicHttpApp(opts);
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => resolve());
+  });
+  log(`dk-mcp (public read-only Streamable HTTP) listening on http://${host}:${port}/mcp`);
+  log('Privacy mode: DBA public search/pricing + Elpriser only (zero login, zero cookies, zero user data).');
+  return server;
+}

@@ -1,0 +1,50 @@
+{
+  "manifest_version": "0.3",
+  "name": "dk-mcp",
+  "display_name": "DK-MCP (Denmark)",
+  "version": "0.1.0",
+  "description": "One MCP server for everyday life in Denmark: DBA.dk, Bank (Enable Banking PSD2), Aula, Holdsport, Nemlig.com, CVR, Danish Addresses, DMI Weather, and Elpriser — 100% locally on your computer.",
+  "author": {
+    "name": "Skarnlabs",
+    "url": "https://skarnlabs.dk"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thrugz/dk-mcp"
+  },
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "DK_SERVICES": "${user_config.services}",
+        "DK_ENABLE_WRITE": "${user_config.enable_write}"
+      }
+    }
+  },
+  "user_config": {
+    "services": {
+      "type": "string",
+      "title": "Enabled Danish services",
+      "description": "Comma-separated list: dba, bank, aula, holdsport, nemlig, elpriser, cvr, adresser, vejr (or 'all').",
+      "default": "all",
+      "required": false
+    },
+    "enable_write": {
+      "type": "boolean",
+      "title": "Enable write tools (preview & confirm)",
+      "description": "Allow drafting/publishing DBA ads, replying to buyers, Holdsport RSVPs, Aula sick/pickup/invitations, and Nemlig basket edits. Every write action previews first.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=22.13.0"
+    }
+  }
+}

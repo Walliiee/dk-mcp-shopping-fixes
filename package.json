@@ -1,0 +1,61 @@
+{
+  "name": "dk-mcp",
+  "version": "0.1.0",
+  "description": "One MCP server for everyday life in Denmark: DBA.dk, Aula, Holdsport, Nemlig.com, and Elpriser. 100% local for personal accounts, plus a privacy-first hosted read-only HTTP mode for public Danish tools.",
+  "main": "dist/index.js",
+  "bin": {
+    "dk-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thrugz/dk-mcp.git"
+  },
+  "homepage": "https://github.com/thrugz/dk-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/thrugz/dk-mcp/issues"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test 'build-test/test/**/*.test.js'",
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run check",
+    "start": "node dist/index.js",
+    "start:http": "node dist/index.js serve-http"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "denmark",
+    "dk",
+    "dba",
+    "aula",
+    "holdsport",
+    "nemlig",
+    "elpriser"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "cheerio": "^1.2.0",
+    "playwright-core": "^1.63.0",
+    "qrcode-terminal": "^0.12.0",
+    "tough-cookie": "^6.0.2",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/qrcode-terminal": "^0.12.2",
+    "typescript": "^6.0.3"
+  }
+}

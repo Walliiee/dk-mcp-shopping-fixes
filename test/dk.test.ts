@@ -1,0 +1,226 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createVerify, generateKeyPairSync } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
+import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
+import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
+import { summarizeSpending } from '../src/modules/bank/analytics.js';
+import { maskIban, signEnableBankingJwt } from '../src/modules/bank/client.js';
+import { renderCompany } from '../src/modules/cvr/client.js';
+import { aggregateHourly, findCheapestWindow } from '../src/modules/elpriser/client.js';
+import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
+import { NemligClient } from '../src/modules/nemlig/client.js';
+import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
+import { createLocalSetupApp } from '../src/ui/local-setup.js';
+
+test('config parses enabled services and write flags', () => {
+  const all = parseEnabledServices(undefined);
+  assert.equal(all.size, 9);
+  const sub = parseEnabledServices('dba, bank, elpriser, cvr');
+  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr']);
+  assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
+  assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
+  assert.equal(isWriteEnabled('elpriser', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
+  assert.equal(isWriteEnabled('dba', {}), false);
+});
+
+test('Enable Banking RS256 JWT signs and verifies with RSA keypair and masks IBAN', () => {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  const jwt = signEnableBankingJwt('app-1234', privateKey, 1700000000);
+  const [h, p, s] = jwt.split('.');
+  assert.ok(h && p && s);
+  const header = JSON.parse(Buffer.from(h, 'base64url').toString('utf8'));
+  const payload = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'));
+  assert.equal(header.alg, 'RS256');
+  assert.equal(header.kid, 'app-1234');
+  assert.equal(payload.iss, 'enablebanking.com');
+  assert.equal(payload.aud, 'api.enablebanking.com');
+  assert.equal(payload.exp, 1700003600);
+
+  const verifier = createVerify('RSA-SHA256');
+  verifier.update(`${h}.${p}`);
+  verifier.end();
+  assert.equal(verifier.verify(publicKey, Buffer.from(s, 'base64url')), true);
+  assert.equal(maskIban('DK5000400440116243'), 'DK50 •••• 6243');
+});
+
+test('bank spending analytics categorizes Danish merchants and detects recurring subscriptions', () => {
+  const summary = summarizeSpending([
+    { booking_date: '2026-10-05', credit_debit_indicator: 'DBIT', transaction_amount: { amount: '109.00', currency: 'DKK' }, creditor: { name: 'Spotify AB' } },
+    { booking_date: '2026-11-05', credit_debit_indicator: 'DBIT', transaction_amount: { amount: '109.00', currency: 'DKK' }, creditor: { name: 'Spotify AB' } },
+    { booking_date: '2026-11-10', credit_debit_indicator: 'DBIT', transaction_amount: { amount: '425.50', currency: 'DKK' }, creditor: { name: 'Rema 1000 Aarhus' } },
+    { booking_date: '2026-11-12', credit_debit_indicator: 'DBIT', transaction_amount: { amount: '180.00', currency: 'DKK' }, creditor: { name: 'DSB Rejsekort' } },
+    { booking_date: '2026-11-01', credit_debit_indicator: 'CRDT', transaction_amount: { amount: '25000.00', currency: 'DKK' }, debtor: { name: 'Løn' } },
+  ]);
+  assert.equal(summary.totalOutflow, 823.5);
+  assert.equal(summary.totalInflow, 25000);
+  assert.equal(summary.byCategory[0]!.category, 'Dagligvarer');
+  assert.equal(summary.recurring.length, 1);
+  assert.equal(summary.recurring[0]!.merchant, 'Spotify AB');
+  assert.equal(summary.recurring[0]!.avgAmount, 109);
+});
+
+test('utm32nToWgs84 accurately converts Copenhagen Rentemestervej 8 EPSG:25832 coordinates', () => {
+  const { lat, lon } = utm32nToWgs84(722125.86, 6178892.29);
+  assert.ok(Math.abs(lat - 55.70482) < 0.0005, `lat=${lat}`);
+  assert.ok(Math.abs(lon - 12.535472) < 0.0005, `lon=${lon}`);
+});
+
+test('elpriser aggregates 15-min DayAheadPrices to hourly DKK/kWh and finds cheapest window', () => {
+  const hourly = aggregateHourly('DK2', [
+    { TimeDK: '2026-12-11T20:00:00', TimeUTC: '2026-12-11T19:00:00', DayAheadPriceDKK: 1000 },
+    { TimeDK: '2026-12-11T20:15:00', TimeUTC: '2026-12-11T19:15:00', DayAheadPriceDKK: 1200 },
+    { TimeDK: '2026-12-11T21:00:00', TimeUTC: '2026-12-11T20:00:00', DayAheadPriceDKK: 300 },
+    { TimeDK: '2026-12-11T22:00:00', TimeUTC: '2026-12-11T21:00:00', DayAheadPriceDKK: 200 },
+    { TimeDK: '2026-12-11T23:00:00', TimeUTC: '2026-12-11T22:00:00', DayAheadPriceDKK: 900 },
+  ]);
+  assert.equal(hourly.length, 4);
+  assert.equal(hourly[0]!.dkkPerKwh, 1.1);
+  const best = findCheapestWindow(hourly, 2, '2026-12-11T20:00:00');
+  assert.ok(best);
+  assert.equal(best.startHourDk, '2026-12-11T21:00:00');
+  assert.equal(best.avgDkkPerKwh, 0.25);
+});
+
+test('holdsport Danish text normalization and team matching', () => {
+  assert.equal(normalizeText('U12 Århus'), 'u12 aarhus');
+  assert.equal(normalizeText('Søren'), 'soeren');
+  const teams = [
+    { id: 10, name: 'U12 Århus Fodbold' },
+    { id: 20, name: 'Senior Håndbold' },
+  ];
+  assert.equal(matchByNameOrId(teams, 'u12 aarhus', (t) => t.name, 'team').id, 10);
+  assert.equal(matchByNameOrId(teams, 20, (t) => t.name, 'team').name, 'Senior Håndbold');
+});
+
+test('cvr renderCompany includes reklamebeskyttelse and owners', () => {
+  const out = renderCompany({
+    vat: 24256790,
+    name: 'NOVO NORDISK A/S',
+    address: 'Novo Alle 1',
+    zipcode: 2880,
+    city: 'Bagsværd',
+    status: 'NORMAL',
+    protected: true,
+    employees: 27131,
+    ejere: [{ name: 'Novo Holdings A/S', ownership_range: '25-33.33%' }],
+  });
+  assert.match(out, /NOVO NORDISK A\/S \(CVR 24256790\)/);
+  assert.match(out, /Reklamebeskyttelse\): YES/);
+  assert.match(out, /Novo Holdings A\/S/);
+});
+
+test('nemlig client performs 3-step login, searches, and detects organic products', async () => {
+  const fetchImpl = (async (url: string) => {
+    if (url.endsWith('/webapi/AntiForgery')) return new Response(JSON.stringify({ Value: 'xsrf1' }), { status: 200 });
+    if (url.endsWith('/webapi/Token')) return new Response(JSON.stringify({ access_token: 'tok1' }), { status: 200 });
+    if (url.endsWith('/webapi/login')) return new Response(JSON.stringify({ IsLoggedIn: true }), { status: 200 });
+    if (url.endsWith('/webapi/v2/AppSettings/Website')) {
+      return new Response(JSON.stringify({ CombinedProductsAndSitecoreTimestamp: 'ts1' }), { status: 200 });
+    }
+    if (url.endsWith('/?GetAsJson=1')) {
+      return new Response(JSON.stringify({ Settings: { TimeslotUtc: '2026121208-60', DeliveryZoneId: '1' } }), { status: 200 });
+    }
+    if (url.includes('/searchgateway/api/search')) {
+      return new Response(
+        JSON.stringify({
+          Products: { Products: [{ Id: 42, Name: 'Øko Letmælk', Price: 14.95, UnitPrice: '14,95 kr/L', Labels: [{ Name: 'Økologisk' }] }] },
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response('{}', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const client = new NemligClient('test@example.dk', 'secret', fetchImpl);
+  const hits = await client.search('mælk', 5);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]!.id, 42);
+  assert.equal(hits[0]!.organic, true);
+});
+
+test('setup merges dk entry without removing other MCP servers', () => {
+  const merged = JSON.parse(
+    mergeDesktopConfig(
+      JSON.stringify({ mcpServers: { existing: { command: 'x', args: [] } } }),
+      buildServerEntry({ services: ['dba', 'elpriser'], writeEnabled: true, useNpx: true }),
+    ),
+  );
+  assert.ok(merged.mcpServers.existing);
+  assert.deepEqual(merged.mcpServers.dk, {
+    command: 'npx',
+    args: ['-y', 'dk-mcp'],
+    env: { DK_SERVICES: 'dba,elpriser', DK_ENABLE_WRITE: '1' },
+  });
+});
+
+test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', async () => {
+  const server = createLocalSetupApp(4317);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  try {
+    const html = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(html.status, 200);
+    assert.match(await html.text(), /Skarnlabs · DK-MCP Local Setup/);
+
+    const st = await fetch(`http://127.0.0.1:${port}/api/status`);
+    assert.equal(st.status, 200);
+    const data = (await st.json()) as { services: { name: string }[] };
+    assert.equal(data.services.length, 9);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks personal tools', async () => {
+  const rl = new RateLimiter(1, 1000);
+  assert.equal(rl.allow('1.1.1.1', 100), true);
+  assert.equal(rl.allow('1.1.1.1', 200), false);
+
+  const server = createPublicHttpApp({ rateLimitPerMin: 30 });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const health = await fetch(`${base}/health`);
+    assert.equal(health.status, 200);
+
+    const html = await fetch(`${base}/`, { headers: { accept: 'text/html' } });
+    assert.equal(html.status, 200);
+    const htmlText = await html.text();
+    assert.match(htmlText, /Your AI, connected to Denmark\./);
+    assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
+
+    const listRes = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    });
+    assert.equal(listRes.status, 200);
+    const body = await listRes.text();
+    for (const expected of [
+      'dba_search',
+      'dba_get_listing',
+      'dba_filters',
+      'dba_price_check',
+      'elpriser_today',
+      'elpriser_cheapest',
+      'cvr_lookup',
+      'cvr_search',
+      'dk_address_search',
+      'dk_address_details',
+      'dk_weather',
+    ]) {
+      assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
+    }
+    assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+/** Unified DK-MCP entry point: stdio MCP server by default, or CLI subcommands. */
+
+import { ALL_SERVICES, parseEnabledServices } from './core/config.js';
+import { runStdio } from './server.js';
+
+const HELP = `dk-mcp: One MCP server for everyday life in Denmark
+  (DBA, Bank PSD2, Aula, Holdsport, Nemlig, Elpriser, CVR, Adresser, DMI Weather)
+
+  dk-mcp                            run the local MCP server on stdio
+  dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
+  dk-mcp setup [--services a,b]     configure Claude Desktop from CLI
+               [--write] [--npx]
+  dk-mcp login <dba|aula>           log in to DBA (browser) or Aula (MitID) locally
+  dk-mcp logout <dba|aula|bank>     delete saved encrypted session/tokens
+  dk-mcp status                     show local login & configuration status for all services
+  dk-mcp serve-http [--port N]      run the public read-only Streamable HTTP server (zero PII)
+`;
+
+function flagValue(args: string[], name: string): string | undefined {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+}
+
+async function main(args: string[]): Promise<number> {
+  const cmd = args[0] ?? 'serve';
+  const rest = args.slice(1);
+
+  switch (cmd) {
+    case 'serve':
+      await runStdio();
+      return -1;
+
+    case 'ui': {
+      const { runLocalUi } = await import('./ui/local-setup.js');
+      const portArg = flagValue(rest, '--port');
+      await runLocalUi(portArg ? Number(portArg) : 4317);
+      return -1;
+    }
+
+    case 'serve-http': {
+      const { runPublicHttp } = await import('./http-server.js');
+      const portArg = flagValue(rest, '--port');
+      const hostArg = flagValue(rest, '--host');
+      await runPublicHttp({
+        ...(portArg ? { port: Number(portArg) } : {}),
+        ...(hostArg ? { host: hostArg } : {}),
+      });
+      return -1;
+    }
+
+    case 'setup': {
+      const { runSetup } = await import('./setup.js');
+      const svcArg = flagValue(rest, '--services');
+      const services = Array.from(parseEnabledServices(svcArg));
+      await runSetup({
+        services,
+        writeEnabled: rest.includes('--write'),
+        useNpx: rest.includes('--npx'),
+      });
+      return 0;
+    }
+
+    case 'login': {
+      const target = rest[0]?.toLowerCase();
+      if (target === 'dba') {
+        const { login } = await import('./modules/dba/login.js');
+        await login();
+        return 0;
+      }
+      if (target === 'aula') {
+        const { runCli } = await import('./modules/aula/cli.js');
+        return await runCli(['login', ...rest.slice(1)]);
+      }
+      if (target === 'bank') {
+        process.stderr.write('Run `dk-mcp ui` to connect your Danish bank via Enable Banking in your local browser.\n');
+        return 0;
+      }
+      process.stderr.write('Specify which service to log in to: `dk-mcp login dba`, `dk-mcp login aula`, or `dk-mcp ui` for Bank.\n');
+      return 2;
+    }
+
+    case 'logout': {
+      const target = rest[0]?.toLowerCase();
+      if (target === 'dba') {
+        const { deleteSession } = await import('./modules/dba/store/session.js');
+        await deleteSession();
+        process.stderr.write('Deleted the saved DBA session.\n');
+        return 0;
+      }
+      if (target === 'aula') {
+        const { runCli } = await import('./modules/aula/cli.js');
+        return await runCli(['logout']);
+      }
+      if (target === 'bank') {
+        const { deleteBankVault } = await import('./modules/bank/store.js');
+        await deleteBankVault();
+        process.stderr.write('Deleted the saved encrypted bank vault.\n');
+        return 0;
+      }
+      process.stderr.write('Specify which service to log out of: `dk-mcp logout dba|aula|bank`.\n');
+      return 2;
+    }
+
+    case 'status': {
+      const { loadSession } = await import('./modules/dba/store/session.js');
+      const { loadRecord } = await import('./modules/aula/store/tokens.js');
+      const { loadBankVault } = await import('./modules/bank/store.js');
+      const enabled = parseEnabledServices(process.env.DK_SERVICES);
+      const dba = await loadSession().catch(() => undefined);
+      const aula = await loadRecord().catch(() => undefined);
+      const bank = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
+      const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
+      const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
+      const lines = [
+        `Enabled services: ${ALL_SERVICES.filter((s) => enabled.has(s)).join(', ')}`,
+        `  dba:       ${dba ? 'session saved (encrypted)' : 'not logged in (`dk-mcp login dba`)'}`,
+        `  bank:      ${bank.sessions.length ? `connected (${bank.sessions.map((s) => s.bankName).join(', ')})` : 'not connected (`dk-mcp ui`)'}`,
+        `  aula:      ${aula ? 'MitID tokens saved (encrypted)' : 'not logged in (`dk-mcp login aula`)'}`,
+        `  holdsport: ${hs ? 'env configured' : 'not configured (HOLDSPORT_USER / HOLDSPORT_PASSWORD)'}`,
+        `  nemlig:    ${nem ? 'env configured' : 'not configured (NEMLIG_USERNAME / NEMLIG_PASSWORD)'}`,
+        `  elpriser:  public (ready, no login needed)`,
+        `  cvr:       public (ready, no login needed)`,
+        `  adresser:  public (ready, no login needed)`,
+        `  vejr:      public (ready, no login needed)`,
+      ];
+      process.stderr.write(`${lines.join('\n')}\n`);
+      return 0;
+    }
+
+    case 'help':
+    case '--help':
+    case '-h':
+      process.stdout.write(HELP);
+      return 0;
+
+    default:
+      process.stderr.write(`Unknown command "${cmd}".\n${HELP}`);
+      return 2;
+  }
+}
+
+main(process.argv.slice(2)).then(
+  (code) => {
+    if (code >= 0) process.exit(code);
+  },
+  (e) => {
+    process.stderr.write(`dk-mcp: ${(e as Error).message}\n`);
+    process.exit(1);
+  },
+);
