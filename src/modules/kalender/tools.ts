@@ -1,0 +1,82 @@
+/**
+ * Danish public holidays (date.nager.at/api/v3/PublicHolidays/{year}/DK),
+ * ISO week numbers (uge X), and standard Danish school breaks.
+ */
+
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
+import { copenhagenYmd } from '../../core/format.js';
+import { fail, ok } from '../../core/result.js';
+
+export interface DkHoliday {
+  date: string;
+  localName: string;
+  name: string;
+}
+
+export function isoWeekNumber(date: Date = new Date()): { year: number; week: number } {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return { year: d.getUTCFullYear(), week };
+}
+
+export class KalenderClient {
+  private cache = new Map<number, DkHoliday[]>();
+
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+
+  async holidays(year: number): Promise<DkHoliday[]> {
+    const hit = this.cache.get(year);
+    if (hit) return hit;
+    const res = await this.fetchImpl(`https://date.nager.at/api/v3/PublicHolidays/${year}/DK`, {
+      headers: { accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`Holiday API answered HTTP ${res.status}`);
+    const list = (await res.json()) as DkHoliday[];
+    this.cache.set(year, list);
+    return list;
+  }
+}
+
+export function registerKalenderTools(server: McpServer, client: KalenderClient = new KalenderClient()): void {
+  server.registerTool(
+    'dk_holidays',
+    {
+      title: 'Danish public holidays & current week number (uge)',
+      description:
+        'List Danish public holidays (helligdage) for a year, show today\'s Danish ISO week number (uge X), the next upcoming holiday, and standard Danish school break weeks (uge 7/8 & uge 42).',
+      inputSchema: {
+        year: z.number().int().min(2020).max(2035).optional().describe('Year (default current year)'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ year }) => {
+      try {
+        const now = new Date();
+        const y = year ?? now.getUTCFullYear();
+        const today = copenhagenYmd(now);
+        const { week } = isoWeekNumber(now);
+        const list = await client.holidays(y);
+        const next = list.find((h) => h.date >= today);
+        return ok(
+          [
+            `Denmark — today is ${today} (uge ${week}).`,
+            next ? `Next public holiday in ${y}: ${next.localName} (${next.date})` : undefined,
+            '',
+            `Danish public holidays ${y}:`,
+            ...list.map((h) => `- ${h.date}: ${h.localName} (${h.name})`),
+            '',
+            'Typical Danish school breaks: Vinterferie (uge 7 or 8 depending on municipality), Efterårsferie (uge 42).',
+          ]
+            .filter((x) => x !== undefined)
+            .join('\n'),
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+}

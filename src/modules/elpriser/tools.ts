@@ -71,4 +71,50 @@ export function registerElpriserTools(server: McpServer, client: ElpriserClient 
       }
     },
   );
+
+  server.registerTool(
+    'elpriser_greenest',
+    {
+      title: 'Danish electricity CO2 intensity (greenest hours)',
+      description:
+        'Live & upcoming CO2 emission prognosis (g CO2/kWh) for Denmark (DK1 or DK2) from Energinet CO2EmisProg, showing the greenest hours right now.',
+      inputSchema: {
+        area: z.enum(['DK1', 'DK2']).default('DK2'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ area }) => {
+      try {
+        const filter = encodeURIComponent(JSON.stringify({ PriceArea: [area] }));
+        const url = `https://api.energidataservice.dk/dataset/CO2EmisProg?filter=${filter}&sort=Minutes5DK%20DESC&limit=144`;
+        const res = await fetch(url, { headers: { accept: 'application/json' } });
+        if (!res.ok) throw new Error(`Energinet CO2EmisProg answered HTTP ${res.status}`);
+        const data = (await res.json()) as { records?: { Minutes5DK?: string; CO2Emission?: number }[] };
+        const buckets = new Map<string, { sum: number; count: number }>();
+        for (const r of data.records ?? []) {
+          if (!r.Minutes5DK || typeof r.CO2Emission !== 'number') continue;
+          const h = `${r.Minutes5DK.slice(0, 13)}:00:00`;
+          const b = buckets.get(h) ?? { sum: 0, count: 0 };
+          b.sum += r.CO2Emission;
+          b.count += 1;
+          buckets.set(h, b);
+        }
+        const hourly = Array.from(buckets.entries())
+          .map(([hourDk, b]) => ({ hourDk, gCo2: Math.round(b.sum / b.count) }))
+          .sort((a, b) => a.hourDk.localeCompare(b.hourDk));
+        if (!hourly.length) return ok(`No CO2 prognosis returned for ${area}.`);
+        const greenest = [...hourly].sort((a, b) => a.gCo2 - b.gCo2)[0]!;
+        return ok(
+          [
+            `Energinet CO2 prognosis for ${area} (${hourly.length} hours):`,
+            `Greenest hour: ${formatHourShort(greenest.hourDk)} (${greenest.gCo2} g CO2/kWh)`,
+            '',
+            ...hourly.map((x) => `- ${formatHourShort(x.hourDk)}: ${x.gCo2} g CO2/kWh`),
+          ].join('\n'),
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
 }

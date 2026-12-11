@@ -16,12 +16,13 @@ import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 9);
-  const sub = parseEnabledServices('dba, bank, elpriser, cvr');
-  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr']);
+  assert.equal(all.size, 15);
+  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema');
+  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema']);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
   assert.equal(isWriteEnabled('elpriser', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('dr', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('dba', {}), false);
 });
@@ -197,6 +198,10 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
     assert.match(htmlText, /Everyday Denmark, quietly connected\./);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
 
+    const installRes = await fetch(`${base}/install.sh`);
+    assert.equal(installRes.status, 200);
+    assert.match(await installRes.text(), /thrugz\/dk-mcp\.git/);
+
     const listRes = await fetch(`${base}/mcp`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
@@ -211,11 +216,20 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
       'dba_price_check',
       'elpriser_today',
       'elpriser_cheapest',
+      'elpriser_greenest',
       'cvr_lookup',
       'cvr_search',
       'dk_address_search',
       'dk_address_details',
       'dk_weather',
+      'dk_news',
+      'ft_search_cases',
+      'ft_search_politicians',
+      'dst_search_tables',
+      'dst_table_info',
+      'dk_currency_convert',
+      'dk_holidays',
+      'rema_search',
     ]) {
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }

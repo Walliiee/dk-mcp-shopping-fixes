@@ -184,7 +184,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
       <nav class="nav">
         <a href="#try">Connect</a>
         <a href="#live">Live test</a>
-        <a href="#services">All 9 services</a>
+        <a href="#services">All 15 services</a>
         <a href="https://github.com/thrugz/dk-mcp">GitHub</a>
         <a class="nav-cta" href="https://skarnlabs.dk">skarnlabs.dk →</a>
       </nav>
@@ -209,7 +209,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
       <div class="connect">
         <div class="connect-head">
           <div class="connect-label">Public MCP Endpoint (Streamable HTTP)</div>
-          <div class="live-pill"><span class="dot"></span>Online · 11 public tools</div>
+          <div class="live-pill"><span class="dot"></span>Online · 11 public modules · 20 tools</div>
         </div>
         <div class="url-row">
           <div class="url-box" id="mcpUrl">${mcpUrl}</div>
@@ -229,7 +229,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
           </div>
           <div class="step" onclick="setStep(2)">
             <div class="step-top"><span class="step-num">3</span><span class="step-title">Ask Denmark</span></div>
-            <p class="step-desc">DBA prices, Elpriser, CVR, addresses &amp; DMI weather.</p>
+            <p class="step-desc">DBA, Elpriser &amp; CO2, CVR, REMA 1000, DR, Folketinget &amp; more.</p>
           </div>
         </div>
       </div>
@@ -241,10 +241,12 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
             <div style="font-size:14px;color:var(--muted)">Press any button to run a real <code style="font-size:12.5px">POST /mcp</code> query against live Danish data.</div>
           </div>
           <div class="demo-tabs">
-            <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, 'Energinet DayAheadPrices', this)">⚡ Elpriser DK2</button>
-            <button class="demo-tab" onclick="runDemo('cvr_lookup', {cvr:'24256790'}, 'CVR Register', this)">🏢 CVR Novo Nordisk</button>
-            <button class="demo-tab" onclick="runDemo('dk_weather', {place:'Aarhus',days:2}, 'DMI Harmonie', this)">🌦 DMI Aarhus</button>
-            <button class="demo-tab" onclick="runDemo('dba_search', {query:'ladcykel',limit:3}, 'DBA.dk', this)">🚲 DBA Ladcykel</button>
+            <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, 'Energinet DayAheadPrices', this)">⚡ Elpriser</button>
+            <button class="demo-tab" onclick="runDemo('elpriser_greenest', {area:'DK2'}, 'Energinet CO2', this)">🌱 Grøn strøm</button>
+            <button class="demo-tab" onclick="runDemo('cvr_lookup', {cvr:'24256790'}, 'CVR Register', this)">🏢 CVR</button>
+            <button class="demo-tab" onclick="runDemo('dk_news', {section:'allenyheder',limit:4}, 'DR Nyheder', this)">📰 DR Nyheder</button>
+            <button class="demo-tab" onclick="runDemo('rema_search', {dealsOnly:true,limit:5}, 'REMA 1000', this)">🛒 REMA Tilbud</button>
+            <button class="demo-tab" onclick="runDemo('dba_search', {query:'ladcykel',limit:3}, 'DBA.dk', this)">🚲 DBA</button>
           </div>
         </div>
         <div class="demo-flow">
@@ -265,7 +267,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
       <p class="epigraph">What belongs to Denmark stays open here. What belongs to you — your bank, your kids' school, your messages — stays encrypted on your own machine.</p>
       <div class="split">
         <div class="card">
-          <span class="pill green">Hosted at mcp.skarnlabs.dk · 5 modules</span>
+          <span class="pill green">Hosted at mcp.skarnlabs.dk · 11 modules · 20 tools</span>
           <h3>Public Danish Data</h3>
           <p class="sub" style="margin-bottom:0">Stateless, read-only, zero cookies, zero user data. Click any module for setup &amp; tools.</p>
           <div class="svc-list">
@@ -274,7 +276,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
               <span class="svc-arrow">Guide →</span>
             </button>
             <button class="svc-btn" onclick="openService('elpriser')">
-              <span><span class="svc-name">Elpriser (Energinet)</span><span class="svc-desc">Hourly DK1/DK2 spot prices &amp; cheapest N-hour window</span></span>
+              <span><span class="svc-name">Elpriser &amp; CO2 (Energinet)</span><span class="svc-desc">Hourly DK1/DK2 spot prices, cheapest &amp; greenest hours</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('rema')">
+              <span><span class="svc-name">REMA 1000 (Tilbud &amp; Priser)</span><span class="svc-desc">Live Danish supermarket prices, labels &amp; campaign deals</span></span>
               <span class="svc-arrow">Guide →</span>
             </button>
             <button class="svc-btn" onclick="openService('cvr')">
@@ -289,13 +295,38 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
               <span><span class="svc-name">DMI Vejr (Harmonie)</span><span class="svc-desc">Official DMI weather forecast for any Danish place</span></span>
               <span class="svc-arrow">Guide →</span>
             </button>
+            <button class="svc-btn" onclick="openService('dr')">
+              <span><span class="svc-name">DR Nyheder</span><span class="svc-desc">Live Danish headlines across indland, penge, politik &amp; sport</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('folketinget')">
+              <span><span class="svc-name">Folketinget (oda.ft.dk)</span><span class="svc-desc">Official Danish Parliament bills, laws &amp; politicians</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('dst')">
+              <span><span class="svc-name">Danmarks Statistik</span><span class="svc-desc">Search &amp; inspect official StatBank datasets</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('kalender')">
+              <span><span class="svc-name">Helligdage &amp; Ugenummer</span><span class="svc-desc">Danish public holidays, ISO week (uge X) &amp; school breaks</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('valuta')">
+              <span><span class="svc-name">Valuta (DKK)</span><span class="svc-desc">Live ECB exchange rates &amp; DKK currency converter</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
           </div>
         </div>
 
         <div class="card dark" id="local">
           <span class="pill dark">100% Local on your computer · +4 personal modules</span>
           <h3>Personal Danish Life</h3>
-          <p class="muted" style="font-size:14px;margin:0">Encrypted locally in your Keychain. Human approval on every write. Click any module to see how.</p>
+          <p class="muted" style="font-size:14px;margin:0">Encrypted locally in your Keychain. Human approval on every write. Install in one line:</p>
+          <div style="display:flex;gap:8px;align-items:center;margin:14px 0 4px;flex-wrap:wrap">
+            <pre class="cmd" style="margin:0;flex:1;min-width:220px">curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh</pre>
+            <button class="btn" style="background:#236b5d" onclick="copyText('curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh', 'Copied 1-line installer')">Copy</button>
+          </div>
+          <p class="muted" style="font-size:12px;margin:4px 0 14px">Installs into <code>~/.dk-mcp</code>, configures Claude Desktop, and opens the local Skarnlabs setup UI.</p>
           <div class="svc-list">
             <button class="svc-btn" onclick="openService('bank')">
               <span><span class="svc-name">Bank (Enable Banking PSD2)</span><span class="svc-desc">Read-only balances, Danish spending &amp; subscriptions</span></span>
@@ -318,9 +349,6 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
               <span class="svc-arrow">Setup →</span>
             </button>
           </div>
-          <pre class="cmd">git clone https://github.com/thrugz/dk-mcp.git
-cd dk-mcp &amp;&amp; npm install &amp;&amp; npm run build
-node dist/index.js ui</pre>
         </div>
       </div>
     </section>
@@ -384,15 +412,87 @@ node dist/index.js ui</pre>
       },
       elpriser: {
         badge: 'Hosted · Official Energinet API',
-        title: 'Elpriser (DK1 & DK2)',
-        sub: 'Live Energinet DayAheadPrices hourly spot prices and cheapest windows.',
+        title: 'Elpriser & CO2 (DK1 & DK2)',
+        sub: 'Live Energinet DayAheadPrices hourly spot prices, cheapest windows, and CO2 intensity.',
         steps: [
           ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
           ['Pick DK1 or DK2', 'DK1 = Jylland & Fyn · DK2 = Sjælland & Bornholm.'],
-          ['Plan appliances & EV', 'Ask: "Hvornår er strømmen billigst i DK2 i aften i 3 timer?"']
+          ['Plan appliances & EV', 'Ask: "Hvornår er strømmen billigst OG grønnest i DK2 i aften?"']
         ],
         code: MCP_URL,
-        tools: ['elpriser_today', 'elpriser_cheapest']
+        tools: ['elpriser_today', 'elpriser_cheapest', 'elpriser_greenest']
+      },
+      rema: {
+        badge: 'Hosted · REMA 1000 Denmark',
+        title: 'REMA 1000 Prices & Tilbud',
+        sub: 'Search live Danish REMA 1000 prices, organic/dietary labels, and campaign offers.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
+          ['Search groceries or deals', 'Ask: "Hvad er på tilbud i REMA 1000 lige nu?"'],
+          ['Compare against Nemlig', 'Combine with local Nemlig module for smart meal planning.']
+        ],
+        code: MCP_URL,
+        tools: ['rema_search']
+      },
+      dr: {
+        badge: 'Hosted · DR Nyheder RSS',
+        title: 'DR Nyheder (Live Danish News)',
+        sub: 'Latest Danish news headlines and summaries across indland, udland, penge, politik & sport.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
+          ['Pick a section or keyword', 'Ask: "Giv mig et kort overblik over dagens nyheder fra DR."'],
+          ['Always fresh', '5-minute polite cache directly from DR official feeds.']
+        ],
+        code: MCP_URL,
+        tools: ['dk_news']
+      },
+      folketinget: {
+        badge: 'Hosted · Official oda.ft.dk',
+        title: 'Folketinget (Danish Parliament)',
+        sub: 'Search official Danish bills (Lovforslag), parliamentary cases, and politicians.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
+          ['Search bills & laws', 'Ask: "Hvilke nye lovforslag om skole eller skat behandler Folketinget?"'],
+          ['Direct official data', 'Powered by Folketinget Open Data API (oda.ft.dk).']
+        ],
+        code: MCP_URL,
+        tools: ['ft_search_cases', 'ft_search_politicians']
+      },
+      dst: {
+        badge: 'Hosted · Official StatBank API',
+        title: 'Danmarks Statistik',
+        sub: 'Search and inspect official Statistics Denmark tables (inflation, housing, population, wages).',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
+          ['Find any Danish dataset', 'Ask: "Find Danmarks Statistik-tabeller om boligpriser eller inflation."'],
+          ['Inspect dimensions', 'Shows exact variables and Statistikbanken links.']
+        ],
+        code: MCP_URL,
+        tools: ['dst_search_tables', 'dst_table_info']
+      },
+      kalender: {
+        badge: 'Hosted · Denmark Calendar',
+        title: 'Helligdage & Ugenummer',
+        sub: 'Official Danish public holidays, today\'s ISO week number (uge X), and school breaks.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
+          ['Never miss an uge number', 'Ask: "Hvilken uge er det nu, og hvornår er næste helligdag i Danmark?"'],
+          ['School break reference', 'Includes Vinterferie (uge 7/8) and Efterårsferie (uge 42).']
+        ],
+        code: MCP_URL,
+        tools: ['dk_holidays']
+      },
+      valuta: {
+        badge: 'Hosted · Live ECB Rates',
+        title: 'Valuta (DKK Converter)',
+        sub: 'Live European Central Bank exchange rates for DKK, EUR, USD, SEK, NOK, GBP & more.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' to your AI assistant.'],
+          ['Convert instantly', 'Ask: "Hvad er 249 EUR i danske kroner i dag?"'],
+          ['Zero API key', 'Updated daily from ECB reference rates.']
+        ],
+        code: MCP_URL,
+        tools: ['dk_currency_convert']
       },
       cvr: {
         badge: 'Hosted · Zero API Key',

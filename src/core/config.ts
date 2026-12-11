@@ -6,10 +6,38 @@
  *   Or per-service: DBA_ENABLE_WRITE, AULA_ENABLE_WRITE, HOLDSPORT_ENABLE_WRITE, NEMLIG_ENABLE_WRITE
  */
 
-export const ALL_SERVICES = ['dba', 'bank', 'aula', 'holdsport', 'nemlig', 'elpriser', 'cvr', 'adresser', 'vejr'] as const;
+export const ALL_SERVICES = [
+  'dba',
+  'bank',
+  'aula',
+  'holdsport',
+  'nemlig',
+  'elpriser',
+  'cvr',
+  'adresser',
+  'vejr',
+  'dr',
+  'folketinget',
+  'dst',
+  'valuta',
+  'kalender',
+  'rema',
+] as const;
 export type ServiceName = (typeof ALL_SERVICES)[number];
 
-export const PUBLIC_SERVICES: readonly ServiceName[] = ['dba', 'elpriser', 'cvr', 'adresser', 'vejr'];
+export const PUBLIC_SERVICES: readonly ServiceName[] = [
+  'dba',
+  'elpriser',
+  'cvr',
+  'adresser',
+  'vejr',
+  'dr',
+  'folketinget',
+  'dst',
+  'valuta',
+  'kalender',
+  'rema',
+];
 
 export function parseEnabledServices(raw?: string): Set<ServiceName> {
   const v = (raw ?? '').trim().toLowerCase();
@@ -26,7 +54,7 @@ export function isTruthyEnv(value: string | undefined): boolean {
 }
 
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (service === 'bank' || service === 'elpriser' || service === 'cvr' || service === 'adresser' || service === 'vejr') {
+  if (service === 'bank' || (PUBLIC_SERVICES.includes(service) && service !== 'dba')) {
     return false;
   }
   if (isTruthyEnv(env.DK_ENABLE_WRITE)) return true;
@@ -39,5 +67,7 @@ export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = pr
       return Boolean((env.HOLDSPORT_ENABLE_WRITE ?? '').trim()) && !/^(0|false|no|off)$/i.test((env.HOLDSPORT_ENABLE_WRITE ?? '').trim());
     case 'nemlig':
       return isTruthyEnv(env.NEMLIG_ENABLE_WRITE);
+    default:
+      return false;
   }
 }

@@ -70,6 +70,43 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+const INSTALL_SH = `#!/usr/bin/env sh
+set -e
+
+echo "DK-MCP (Skarnlabs) — 1-line local installer"
+echo ""
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js 22+ is required. Install it via https://nodejs.org or: brew install node"
+  exit 1
+fi
+
+MAJOR=$(node -p "process.versions.node.split('.')[0]")
+if [ "$MAJOR" -lt 22 ]; then
+  echo "Node.js 22+ is required (found v$(node -v)). Upgrade via https://nodejs.org or: brew install node"
+  exit 1
+fi
+
+DIR="\${DK_MCP_HOME:-\$HOME/.dk-mcp}"
+if [ -d "$DIR/.git" ]; then
+  echo "Updating existing DK-MCP in $DIR..."
+  git -C "$DIR" pull --ff-only
+else
+  echo "Installing DK-MCP into $DIR..."
+  git clone --depth 1 https://github.com/thrugz/dk-mcp.git "$DIR"
+fi
+
+cd "$DIR"
+npm install --no-fund --no-audit
+npm run build
+node dist/index.js setup --write
+
+echo ""
+echo "Opening Skarnlabs local setup UI at http://127.0.0.1:4317 ..."
+(sleep 1 && (open "http://127.0.0.1:4317" 2>/dev/null || xdg-open "http://127.0.0.1:4317" 2>/dev/null || true)) &
+exec node dist/index.js ui
+`;
+
 export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const corsOrigin = opts.corsOrigin ?? process.env.DK_HTTP_CORS_ORIGIN ?? '*';
   const rateLimit = opts.rateLimitPerMin ?? (Number(process.env.DK_HTTP_RATE_LIMIT) || 30);
@@ -96,6 +133,13 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
+    if (url.pathname === '/install.sh' && req.method === 'GET') {
+      res.statusCode = 200;
+      res.setHeader('content-type', 'text/x-shellscript; charset=utf-8');
+      res.end(INSTALL_SH);
+      return;
+    }
+
     if (url.pathname === '/' && req.method === 'GET') {
       if ((req.headers.accept ?? '').includes('text/html')) {
         res.statusCode = 200;
@@ -108,6 +152,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         version: VERSION,
         mode: 'public-read-only',
         mcpEndpoint: '/mcp',
+        installer: '/install.sh',
         tools: [
           'dba_search',
           'dba_get_listing',
@@ -115,11 +160,20 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           'dba_price_check',
           'elpriser_today',
           'elpriser_cheapest',
+          'elpriser_greenest',
           'cvr_lookup',
           'cvr_search',
           'dk_address_search',
           'dk_address_details',
           'dk_weather',
+          'dk_news',
+          'ft_search_cases',
+          'ft_search_politicians',
+          'dst_search_tables',
+          'dst_table_info',
+          'dk_currency_convert',
+          'dk_holidays',
+          'rema_search',
         ],
         privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
         localRepo: 'https://github.com/thrugz/dk-mcp',
