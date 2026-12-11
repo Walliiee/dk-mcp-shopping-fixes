@@ -1,5 +1,5 @@
 /**
- * Tasteful Skarnlabs-styled local setup & bank connection UI (`dk-mcp ui`).
+ * Authentic Skarnlabs-branded local setup & bank connection UI (`dk-mcp ui`).
  * Runs strictly on 127.0.0.1 (loopback only — never exposed to the network).
  *
  * Lets users:
@@ -17,12 +17,125 @@ import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '../setup.js';
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
 import { VERSION } from '../version.js';
+import { SKARNLABS_HEAD_ASSETS, SKARNLABS_LOGO_SVG } from './brand.js';
+import { detectLang, type UiLang } from './i18n.js';
 
 interface PendingAuth {
   bankName: string;
   country: string;
   createdAt: number;
 }
+
+const LOCAL_COPY: Record<
+  UiLang,
+  {
+    title: string;
+    brandLabel: string;
+    badge: string;
+    h1: string;
+    lead: string;
+    sec1H2: string;
+    sec1Sub: string;
+    loading: string;
+    ready: string;
+    setup: string;
+    sec2H2: string;
+    sec2SubHtml: string;
+    copyRedirect: string;
+    appIdLabel: string;
+    pemLabel: string;
+    saveVerify: string;
+    loadBanks: string;
+    chooseBank: string;
+    connectMitid: string;
+    connectedBanksLabel: string;
+    accountsWord: string;
+    sec3H2: string;
+    sec3SubHtml: string;
+    writeToggleLabel: string;
+    saveDesktop: string;
+    verifiedPrefix: string;
+    verifiedSuffix: string;
+    verifyFailed: string;
+    authFailed: string;
+    desktopSavedPrefix: string;
+    desktopSavedSuffix: string;
+    desktopFailed: string;
+  }
+> = {
+  en: {
+    title: 'DK-MCP Setup · Skarnlabs',
+    brandLabel: 'Skarnlabs · DK-MCP Local Setup',
+    badge: `127.0.0.1 Only · Encrypted Locally · v${VERSION}`,
+    h1: 'Control your Danish AI tools.',
+    lead: 'Everything here stays on your own computer. Bank credentials and sessions are encrypted with AES-256-GCM (Keychain on macOS) and never leave your device.',
+    sec1H2: '01 / Service Status',
+    sec1Sub: 'Live overview of all 9 DK-MCP modules on this machine.',
+    loading: 'Loading…',
+    ready: 'Ready',
+    setup: 'Setup',
+    sec2H2: '02 / Connect Your Bank (Enable Banking PSD2 · Read-Only)',
+    sec2SubHtml:
+      'Zero payment tools. Zero stored transactions. Create a free personal app at <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer">enablebanking.com/cp/applications</a> using this redirect URL:',
+    copyRedirect: 'Copy redirect URL',
+    appIdLabel: 'Enable Banking Application ID',
+    pemLabel: 'Private Key (.pem)',
+    saveVerify: 'Save & Verify Credentials',
+    loadBanks: 'Load Danish Banks',
+    chooseBank: 'Choose your bank (Denmark)',
+    connectMitid: 'Connect with MitID →',
+    connectedBanksLabel: 'Connected banks:',
+    accountsWord: 'accounts',
+    sec3H2: '03 / Configure Claude Desktop',
+    sec3SubHtml: 'Safely merges <code>dk</code> into your <code>claude_desktop_config.json</code> without touching other MCP servers.',
+    writeToggleLabel:
+      'Enable write tools (DBA drafting/publishing/replies, Holdsport RSVPs, Aula, Nemlig — always preview & confirm first)',
+    saveDesktop: 'Save to Claude Desktop',
+    verifiedPrefix: 'Verified! Connected to Enable Banking (',
+    verifiedSuffix: ' Danish banks available).',
+    verifyFailed: 'Verification failed.',
+    authFailed: 'Could not start bank authorization.',
+    desktopSavedPrefix: 'Saved to ',
+    desktopSavedSuffix: '. Restart Claude Desktop to activate.',
+    desktopFailed: 'Failed to update config.',
+  },
+  da: {
+    title: 'DK-MCP Opsætning · Skarnlabs',
+    brandLabel: 'Skarnlabs · DK-MCP Lokal Opsætning',
+    badge: `Kun 127.0.0.1 · Krypteret lokalt · v${VERSION}`,
+    h1: 'Styr dine danske AI-værktøjer.',
+    lead: 'Alt her forbliver på din egen computer. Banknøgler og sessioner krypteres med AES-256-GCM (Nøglering på macOS) og forlader aldrig din enhed.',
+    sec1H2: '01 / Tjenestestatus',
+    sec1Sub: 'Live overblik over alle 9 DK-MCP-moduler på denne maskine.',
+    loading: 'Indlæser…',
+    ready: 'Klar',
+    setup: 'Opsætning',
+    sec2H2: '02 / Forbind din bank (Enable Banking PSD2 · Read-only)',
+    sec2SubHtml:
+      'Ingen betalingsværktøjer. Ingen gemte transaktioner. Opret en gratis personlig app på <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer">enablebanking.com/cp/applications</a> med denne redirect-URL:',
+    copyRedirect: 'Kopiér redirect-URL',
+    appIdLabel: 'Enable Banking Application ID',
+    pemLabel: 'Privat nøgle (.pem)',
+    saveVerify: 'Gem & verificér nøgler',
+    loadBanks: 'Hent danske banker',
+    chooseBank: 'Vælg din bank (Danmark)',
+    connectMitid: 'Forbind med MitID →',
+    connectedBanksLabel: 'Forbundne banker:',
+    accountsWord: 'konti',
+    sec3H2: '03 / Konfigurér Claude Desktop',
+    sec3SubHtml: 'Tilføjer <code>dk</code> sikkert i din <code>claude_desktop_config.json</code> uden at røre andre MCP-servere.',
+    writeToggleLabel:
+      'Aktivér skriveværktøjer (DBA kladder/udgivelse/svar, Holdsport til-/afmelding, Aula, Nemlig — altid forhåndsvisning & godkendelse først)',
+    saveDesktop: 'Gem til Claude Desktop',
+    verifiedPrefix: 'Verificeret! Forbundet til Enable Banking (',
+    verifiedSuffix: ' danske banker tilgængelige).',
+    verifyFailed: 'Verificering fejlede.',
+    authFailed: 'Kunne ikke starte bankgodkendelse.',
+    desktopSavedPrefix: 'Gemt i ',
+    desktopSavedSuffix: '. Genstart Claude Desktop for at aktivere.',
+    desktopFailed: 'Kunne ikke opdatere konfigurationen.',
+  },
+};
 
 async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -37,104 +150,201 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-function renderLocalUiHtml(port: number): string {
+function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
   const callbackUrl = `http://127.0.0.1:${port}/callback/enablebanking`;
+  const c = LOCAL_COPY[lang];
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DK-MCP Setup · Skarnlabs</title>
+  ${SKARNLABS_HEAD_ASSETS}
+  <title>${c.title}</title>
   <style>
     :root {
-      --bg: #f7f6f2;
-      --surface: #ffffff;
-      --ink: #111315;
-      --muted: #5c6269;
-      --line: #e4e1da;
-      --accent: #184e44;
-      --accent-soft: #e9f2ef;
-      --warn: #8a5300;
-      --warn-soft: #fdf3e2;
-      --radius: 14px;
+      --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --sig: #EAFF00;
+      --lens: #FF7A00;
+      --ink: #0a0a0a;
+      --on-dark: #f4f4ee;
+      --ch: 12px;
+      --ch-sm: 8px;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.5; }
-    .wrap { max-width: 880px; margin: 0 auto; padding: 32px 24px 80px; }
-    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
-    .badge { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
-    h1 { font-size: 32px; letter-spacing: -0.03em; margin: 0 0 8px; }
-    .lead { color: var(--muted); margin: 0 0 28px; font-size: 15.5px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
-    .card h2 { margin: 0 0 6px; font-size: 19px; letter-spacing: -0.02em; }
-    .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; }
+    body {
+      margin: 0;
+      background: var(--sig);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 26px max(18px, 4vw) 80px; }
+    .plate {
+      background: var(--ink);
+      color: var(--sig);
+      clip-path: polygon(0 0, calc(100% - var(--ch)) 0, 100% var(--ch), 100% 100%, var(--ch) 100%, 0 calc(100% - var(--ch)));
+    }
+    .plate-sm {
+      clip-path: polygon(0 0, calc(100% - var(--ch-sm)) 0, 100% var(--ch-sm), 100% 100%, var(--ch-sm) 100%, 0 calc(100% - var(--ch-sm)));
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 30px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 16px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+    }
+    .mark__logo { height: 1.5em; width: auto; flex: none; display: block; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sig);
+      background: var(--ink);
+      padding: 6px 12px;
+    }
+    .lang-switch { display: inline-flex; border: 2px solid var(--ink); }
+    .lang-btn {
+      background: transparent;
+      color: var(--ink);
+      border: 0;
+      padding: 5px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+    .lang-btn.active { background: var(--ink); color: var(--sig); }
+    h1 { font-size: clamp(32px, 5vw, 44px); font-weight: 900; letter-spacing: -0.035em; line-height: 1.02; margin: 0 0 10px; }
+    .lead { margin: 0 0 28px; font-size: 16px; font-weight: 500; max-width: 64ch; }
+    .card { border: 2px solid var(--ink); background: var(--sig); padding: 24px; margin-bottom: 20px; }
+    .card h2 { margin: 0 0 6px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
+    .sub { font-size: 14px; font-weight: 500; margin: 0 0 18px; }
+    .sub code { font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; background: rgba(10,10,10,0.1); padding: 1px 5px; }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .svc { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
-    .svc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 650; font-size: 14px; }
-    .status-pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
-    .status-pill.ok { background: var(--accent-soft); color: var(--accent); }
-    .status-pill.idle { background: #eceae4; color: var(--muted); }
-    .svc-meta { font-size: 12px; color: var(--muted); }
-    label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
-    input[type=text], textarea, select { width: 100%; font-family: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
-    textarea { font-family: ui-monospace, monospace; font-size: 12px; min-height: 110px; resize: vertical; }
+    .svc { border: 2px solid var(--ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--ink); color: var(--on-dark); }
+    .svc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; text-transform: uppercase; font-family: var(--font-mono); }
+    .status-pill { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; }
+    .status-pill.ok { background: var(--sig); color: var(--ink); }
+    .status-pill.idle { border: 1px solid rgba(234, 255, 0, 0.45); color: var(--sig); }
+    .svc-meta { font-size: 12px; color: rgba(244, 244, 238, 0.74); }
+    label { display: block; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 14px 0 6px; }
+    input[type=text], textarea, select {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 10px 12px;
+      border: 2px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { font-family: var(--font-mono); font-size: 12px; min-height: 110px; resize: vertical; }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-    button { background: var(--ink); color: #fff; border: 0; border-radius: 9px; padding: 10px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
-    button:hover { opacity: 0.9; }
-    button.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
-    button.accent { background: var(--accent); }
-    .mono { font-family: ui-monospace, monospace; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; word-break: break-all; }
-    .msg { margin-top: 12px; font-size: 13.5px; padding: 10px 14px; border-radius: 9px; display: none; }
-    .msg.ok { display: block; background: var(--accent-soft); color: var(--accent); }
-    .msg.err { display: block; background: #fdecec; color: #9b1c1c; }
-    .checks { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
-    .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; background: var(--bg); border: 1px solid var(--line); padding: 6px 11px; border-radius: 8px; cursor: pointer; }
+    button {
+      background: var(--ink);
+      color: var(--sig);
+      border: 2px solid var(--ink);
+      padding: 10px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.88; }
+    button.secondary { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+    button.secondary:hover { background: var(--ink); color: var(--sig); }
+    button.accent { background: var(--ink); color: var(--sig); }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; background: var(--ink); color: var(--sig); padding: 9px 12px; word-break: break-all; }
+    .msg { margin-top: 12px; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; padding: 10px 14px; display: none; }
+    .msg.ok { display: block; background: var(--ink); color: var(--sig); }
+    .msg.err { display: block; background: #9b1c1c; color: #fff; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0.02em;
+      border: 2px solid var(--ink);
+      padding: 7px 11px;
+      cursor: pointer;
+      margin: 0;
+    }
     @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <div class="brand"><span class="dot"></span>Skarnlabs · DK-MCP Local Setup</div>
-      <span class="badge">127.0.0.1 Only · Encrypted Locally · v${VERSION}</span>
+      <div class="plate brand">${SKARNLABS_LOGO_SVG}<span data-i18n="brandLabel">${c.brandLabel}</span></div>
+      <div class="header-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn ${lang === 'da' ? 'active' : ''}" id="btnDa" onclick="setLang('da')">DA</button>
+          <button class="lang-btn ${lang === 'en' ? 'active' : ''}" id="btnEn" onclick="setLang('en')">EN</button>
+        </div>
+        <span class="badge plate-sm" data-i18n="badge">${c.badge}</span>
+      </div>
     </header>
 
-    <h1>Control your Danish AI tools.</h1>
-    <p class="lead">Everything here stays on your own computer. Bank credentials and sessions are encrypted with AES-256-GCM (Keychain on macOS) and never leave your device.</p>
+    <h1 data-i18n="h1">${c.h1}</h1>
+    <p class="lead" data-i18n="lead">${c.lead}</p>
 
     <div class="card">
-      <h2>1. Service Status</h2>
-      <p class="sub">Live overview of all 9 DK-MCP modules on this machine.</p>
-      <div class="grid" id="servicesGrid">Loading…</div>
+      <h2 data-i18n="sec1H2">${c.sec1H2}</h2>
+      <p class="sub" data-i18n="sec1Sub">${c.sec1Sub}</p>
+      <div class="grid" id="servicesGrid" data-i18n="loading">${c.loading}</div>
     </div>
 
     <div class="card">
-      <h2>2. Connect Your Bank (Enable Banking PSD2 · Read-Only)</h2>
-      <p class="sub">Zero payment tools. Zero stored transactions. Create a free personal app at <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer">enablebanking.com/cp/applications</a> using this redirect URL:</p>
+      <h2 data-i18n="sec2H2">${c.sec2H2}</h2>
+      <p class="sub" data-i18n-html="sec2SubHtml">${c.sec2SubHtml}</p>
       <div class="row" style="margin-top:0">
         <div class="mono" style="flex:1">${callbackUrl}</div>
-        <button class="secondary" onclick="navigator.clipboard.writeText('${callbackUrl}')">Copy redirect URL</button>
+        <button class="secondary" onclick="navigator.clipboard.writeText('${callbackUrl}')" data-i18n="copyRedirect">${c.copyRedirect}</button>
       </div>
 
-      <label for="appId">Enable Banking Application ID</label>
+      <label for="appId" data-i18n="appIdLabel">${c.appIdLabel}</label>
       <input id="appId" type="text" placeholder="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" />
 
-      <label for="pemKey">Private Key (.pem)</label>
+      <label for="pemKey" data-i18n="pemLabel">${c.pemLabel}</label>
       <textarea id="pemKey" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
 
       <div class="row">
-        <button onclick="saveBankApp()">Save &amp; Verify Credentials</button>
-        <button class="secondary" onclick="loadBanks()">Load Danish Banks</button>
+        <button class="plate-sm" onclick="saveBankApp()" data-i18n="saveVerify">${c.saveVerify}</button>
+        <button class="secondary" onclick="loadBanks()" data-i18n="loadBanks">${c.loadBanks}</button>
       </div>
       <div class="msg" id="bankAppMsg"></div>
 
-      <div id="bankConnectBox" style="margin-top:20px; padding-top:18px; border-top:1px solid var(--line); display:none;">
-        <label for="bankSelect">Choose your bank (Denmark)</label>
+      <div id="bankConnectBox" style="margin-top:20px; padding-top:18px; border-top:2px solid var(--ink); display:none;">
+        <label for="bankSelect" data-i18n="chooseBank">${c.chooseBank}</label>
         <div class="row" style="margin-top:0">
           <select id="bankSelect" style="flex:1"></select>
-          <button class="accent" onclick="connectBank()">Connect with MitID →</button>
+          <button class="accent plate-sm" onclick="connectBank()" data-i18n="connectMitid">${c.connectMitid}</button>
         </div>
         <div class="msg" id="bankConnectMsg"></div>
       </div>
@@ -143,14 +353,14 @@ function renderLocalUiHtml(port: number): string {
     </div>
 
     <div class="card">
-      <h2>3. Configure Claude Desktop</h2>
-      <p class="sub">Safely merges <code>dk</code> into your <code>claude_desktop_config.json</code> without touching other MCP servers.</p>
+      <h2 data-i18n="sec3H2">${c.sec3H2}</h2>
+      <p class="sub" data-i18n-html="sec3SubHtml">${c.sec3SubHtml}</p>
       <div class="checks" id="serviceChecks"></div>
       <label class="check" style="width:fit-content">
-        <input type="checkbox" id="writeToggle" /> Enable write tools (DBA drafting/publishing/replies, Holdsport RSVPs, Aula, Nemlig — always preview &amp; confirm first)
+        <input type="checkbox" id="writeToggle" /> <span data-i18n="writeToggleLabel">${c.writeToggleLabel}</span>
       </label>
       <div class="row">
-        <button onclick="saveClaudeDesktop()">Save to Claude Desktop</button>
+        <button class="plate-sm" onclick="saveClaudeDesktop()" data-i18n="saveDesktop">${c.saveDesktop}</button>
       </div>
       <div class="msg" id="desktopMsg"></div>
     </div>
@@ -158,16 +368,60 @@ function renderLocalUiHtml(port: number): string {
 
   <script>
     const ALL = ${JSON.stringify(ALL_SERVICES)};
+    const COPY = ${JSON.stringify(LOCAL_COPY)};
+    let LANG = ${JSON.stringify(lang)};
+
+    function applyLang(next) {
+      if (!COPY[next]) return;
+      LANG = next;
+      document.documentElement.lang = next;
+      const dict = COPY[next];
+      document.title = dict.title;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (k && typeof dict[k] === 'string') el.textContent = dict[k];
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const k = el.getAttribute('data-i18n-html');
+        if (k && typeof dict[k] === 'string') el.innerHTML = dict[k];
+      });
+      document.getElementById('btnDa').classList.toggle('active', next === 'da');
+      document.getElementById('btnEn').classList.toggle('active', next === 'en');
+    }
+
+    function setLang(next) {
+      try { localStorage.setItem('dk_mcp_lang', next); } catch (e) {}
+      applyLang(next);
+      refreshStatus();
+    }
+
+    (function initClientLang() {
+      try {
+        const params = new URLSearchParams(location.search);
+        const q = (params.get('lang') || '').toLowerCase();
+        if (q === 'da' || q === 'en') { applyLang(q); return; }
+        const saved = localStorage.getItem('dk_mcp_lang');
+        if (saved === 'da' || saved === 'en') { applyLang(saved); return; }
+        const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+        for (const l of langs) {
+          const low = (l || '').toLowerCase();
+          if (low === 'da' || low.startsWith('da-')) { applyLang('da'); return; }
+          if (low === 'en' || low.startsWith('en-')) { applyLang('en'); return; }
+        }
+      } catch (e) {}
+    })();
+
     function showMsg(id, text, ok) {
       const el = document.getElementById(id);
       el.textContent = text;
       el.className = 'msg ' + (ok ? 'ok' : 'err');
     }
     async function refreshStatus() {
-      const r = await fetch('/api/status').then(x => x.json());
+      const r = await fetch('/api/status?lang=' + LANG).then(x => x.json());
       const grid = document.getElementById('servicesGrid');
+      const dict = COPY[LANG];
       grid.innerHTML = r.services.map(s =>
-        '<div class="svc"><div class="svc-top"><span>' + s.name + '</span><span class="status-pill ' + (s.ready ? 'ok' : 'idle') + '">' + (s.ready ? 'Ready' : 'Setup') + '</span></div><div class="svc-meta">' + s.detail + '</div></div>'
+        '<div class="svc plate-sm"><div class="svc-top"><span>' + s.name + '</span><span class="status-pill ' + (s.ready ? 'ok' : 'idle') + '">' + (s.ready ? dict.ready : dict.setup) + '</span></div><div class="svc-meta">' + s.detail + '</div></div>'
       ).join('');
       if (r.bank.appId) document.getElementById('appId').value = r.bank.appId;
       if (r.bank.configured) {
@@ -176,10 +430,12 @@ function renderLocalUiHtml(port: number): string {
       }
       const conn = document.getElementById('connectedBanks');
       if (r.bank.sessions.length) {
-        conn.innerHTML = '<strong>Connected banks:</strong> ' + r.bank.sessions.map(s => s.bankName + ' (' + s.accounts.length + ' accounts)').join(', ');
+        conn.innerHTML = '<strong>' + dict.connectedBanksLabel + '</strong> ' + r.bank.sessions.map(s => s.bankName + ' (' + s.accounts.length + ' ' + dict.accountsWord + ')').join(', ');
       }
       const checks = document.getElementById('serviceChecks');
-      checks.innerHTML = ALL.map(name => '<label class="check"><input type="checkbox" name="svc" value="' + name + '" checked /> ' + name + '</label>').join('');
+      if (!checks.children.length) {
+        checks.innerHTML = ALL.map(name => '<label class="check"><input type="checkbox" name="svc" value="' + name + '" checked /> ' + name + '</label>').join('');
+      }
     }
     async function saveBankApp() {
       const appId = document.getElementById('appId').value.trim();
@@ -188,13 +444,14 @@ function renderLocalUiHtml(port: number): string {
         method: 'POST', headers: {'content-type':'application/json'},
         body: JSON.stringify({ appId, privateKeyPem })
       }).then(x => x.json());
+      const dict = COPY[LANG];
       if (r.ok) {
-        showMsg('bankAppMsg', 'Verified! Connected to Enable Banking (' + r.dkBankCount + ' Danish banks available).', true);
+        showMsg('bankAppMsg', dict.verifiedPrefix + r.dkBankCount + dict.verifiedSuffix, true);
         document.getElementById('bankConnectBox').style.display = 'block';
         loadBanks();
         refreshStatus();
       } else {
-        showMsg('bankAppMsg', r.error || 'Verification failed.', false);
+        showMsg('bankAppMsg', r.error || dict.verifyFailed, false);
       }
     }
     async function loadBanks() {
@@ -212,7 +469,7 @@ function renderLocalUiHtml(port: number): string {
       if (r.ok && r.url) {
         window.location.href = r.url;
       } else {
-        showMsg('bankConnectMsg', r.error || 'Could not start bank authorization.', false);
+        showMsg('bankConnectMsg', r.error || COPY[LANG].authFailed, false);
       }
     }
     async function saveClaudeDesktop() {
@@ -222,8 +479,9 @@ function renderLocalUiHtml(port: number): string {
         method: 'POST', headers: {'content-type':'application/json'},
         body: JSON.stringify({ services, writeEnabled })
       }).then(x => x.json());
-      if (r.ok) showMsg('desktopMsg', 'Saved to ' + r.path + '. Restart Claude Desktop to activate.', true);
-      else showMsg('desktopMsg', r.error || 'Failed to update config.', false);
+      const dict = COPY[LANG];
+      if (r.ok) showMsg('desktopMsg', dict.desktopSavedPrefix + r.path + dict.desktopSavedSuffix, true);
+      else showMsg('desktopMsg', r.error || dict.desktopFailed, false);
     }
     refreshStatus();
   </script>
@@ -239,13 +497,17 @@ export function createLocalSetupApp(port: number): Server {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
 
     if (url.pathname === '/' && req.method === 'GET') {
+      const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
       res.statusCode = 200;
       res.setHeader('content-type', 'text/html; charset=utf-8');
-      res.end(renderLocalUiHtml(port));
+      res.setHeader('vary', 'Accept-Language');
+      res.end(renderLocalUiHtml(port, lang));
       return;
     }
 
     if (url.pathname === '/api/status' && req.method === 'GET') {
+      const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
+      const da = lang === 'da';
       const dba = await loadDbaSession().catch(() => undefined);
       const aula = await loadAulaRecord().catch(() => undefined);
       const bankVault = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
@@ -254,15 +516,69 @@ export function createLocalSetupApp(port: number): Server {
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
 
       const services = [
-        { name: 'dba', ready: Boolean(dba), detail: dba ? 'Encrypted session saved' : 'Public ready · run `dk-mcp login dba` for selling' },
-        { name: 'bank', ready: bankVault.sessions.length > 0, detail: bankVault.sessions.length ? `${bankVault.sessions.length} bank(s) connected (read-only)` : bankClient ? 'App verified · pick your bank below' : 'Configure Enable Banking below' },
-        { name: 'aula', ready: Boolean(aula), detail: aula ? 'MitID tokens saved' : 'Run `dk-mcp login aula`' },
-        { name: 'holdsport', ready: hs, detail: hs ? 'Env configured' : 'Set HOLDSPORT_USER & PASSWORD' },
-        { name: 'nemlig', ready: nem, detail: nem ? 'Env configured' : 'Set NEMLIG_USERNAME & PASSWORD' },
-        { name: 'elpriser', ready: true, detail: 'Public · Energinet DK1/DK2' },
-        { name: 'cvr', ready: true, detail: 'Public · Danish CVR' },
-        { name: 'adresser', ready: true, detail: 'Public · Adressevælger' },
-        { name: 'vejr', ready: true, detail: 'Public · DMI Harmonie' },
+        {
+          name: 'dba',
+          ready: Boolean(dba),
+          detail: dba
+            ? da
+              ? 'Krypteret session gemt'
+              : 'Encrypted session saved'
+            : da
+              ? 'Offentlig klar · kør `dk-mcp login dba` for salg'
+              : 'Public ready · run `dk-mcp login dba` for selling',
+        },
+        {
+          name: 'bank',
+          ready: bankVault.sessions.length > 0,
+          detail: bankVault.sessions.length
+            ? da
+              ? `${bankVault.sessions.length} bank(er) forbundet (read-only)`
+              : `${bankVault.sessions.length} bank(s) connected (read-only)`
+            : bankClient
+              ? da
+                ? 'App verificeret · vælg din bank nedenfor'
+                : 'App verified · pick your bank below'
+              : da
+                ? 'Konfigurér Enable Banking nedenfor'
+                : 'Configure Enable Banking below',
+        },
+        {
+          name: 'aula',
+          ready: Boolean(aula),
+          detail: aula
+            ? da
+              ? 'MitID-tokens gemt'
+              : 'MitID tokens saved'
+            : da
+              ? 'Kør `dk-mcp login aula`'
+              : 'Run `dk-mcp login aula`',
+        },
+        {
+          name: 'holdsport',
+          ready: hs,
+          detail: hs
+            ? da
+              ? 'Env konfigureret'
+              : 'Env configured'
+            : da
+              ? 'Sæt HOLDSPORT_USER & PASSWORD'
+              : 'Set HOLDSPORT_USER & PASSWORD',
+        },
+        {
+          name: 'nemlig',
+          ready: nem,
+          detail: nem
+            ? da
+              ? 'Env konfigureret'
+              : 'Env configured'
+            : da
+              ? 'Sæt NEMLIG_USERNAME & PASSWORD'
+              : 'Set NEMLIG_USERNAME & PASSWORD',
+        },
+        { name: 'elpriser', ready: true, detail: da ? 'Offentlig · Energinet DK1/DK2' : 'Public · Energinet DK1/DK2' },
+        { name: 'cvr', ready: true, detail: da ? 'Offentlig · Dansk CVR' : 'Public · Danish CVR' },
+        { name: 'adresser', ready: true, detail: da ? 'Offentlig · Adressevælger' : 'Public · Adressevælger' },
+        { name: 'vejr', ready: true, detail: da ? 'Offentlig · DMI Harmonie' : 'Public · DMI Harmonie' },
       ];
       json(res, 200, {
         services,

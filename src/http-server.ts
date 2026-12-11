@@ -12,6 +12,7 @@ import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicServer } from './server.js';
 import { renderLandingHtml } from './ui/landing.js';
+import { detectLang } from './ui/i18n.js';
 import { VERSION } from './version.js';
 
 export interface HttpServerOptions {
@@ -113,10 +114,11 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const limiter = new RateLimiter(rateLimit);
   const dbaHttp = opts.dbaHttp ?? new DbaHttp();
   const elpriser = opts.elpriser ?? new ElpriserClient();
-  const landingHtml = renderLandingHtml({
-    mcpUrl: process.env.DK_PUBLIC_MCP_URL || 'https://mcp.skarnlabs.dk/mcp',
-    version: VERSION,
-  });
+  const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://mcp.skarnlabs.dk/mcp';
+  const landingHtmlByLang = {
+    en: renderLandingHtml({ mcpUrl, version: VERSION, lang: 'en' }),
+    da: renderLandingHtml({ mcpUrl, version: VERSION, lang: 'da' }),
+  };
 
   return createHttpServer(async (req, res) => {
     setCors(res, corsOrigin);
@@ -142,9 +144,11 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
 
     if (url.pathname === '/' && req.method === 'GET') {
       if ((req.headers.accept ?? '').includes('text/html')) {
+        const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
         res.statusCode = 200;
         res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.end(landingHtml);
+        res.setHeader('vary', 'Accept-Language');
+        res.end(landingHtmlByLang[lang]);
         return;
       }
       sendJson(res, 200, {
