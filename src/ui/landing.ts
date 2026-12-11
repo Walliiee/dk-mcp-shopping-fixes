@@ -1,7 +1,9 @@
 /**
  * Tasteful Skarnlabs-styled mini website served at GET / on mcp.skarnlabs.dk.
- * Explains in bold, simple terms how to connect and use DK-MCP — both the
- * zero-PII hosted public server and the 100% local private super-MCP.
+ * Features:
+ *   - Bold, simple Nordic editorial layout
+ *   - Animated onboarding stepper + interactive service detail popups (all 9 Danish services)
+ *   - Live "Test it right now" interactive widget calling POST /mcp on this server
  */
 
 export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): string {
@@ -21,99 +23,144 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
       --muted: #5c6269;
       --line: #e4e1da;
       --accent: #184e44;
+      --accent-mid: #236b5d;
       --accent-soft: #e9f2ef;
       --radius: 14px;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.55; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.55; scroll-behavior: smooth; }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 36px 24px 80px; }
+    .wrap { max-width: 940px; margin: 0 auto; padding: 32px 24px 88px; }
+
+    /* Subtle entrance animations */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.65; } }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+    .fade-1 { animation: fadeUp .45s cubic-bezier(.22,1,.36,1) both; }
+    .fade-2 { animation: fadeUp .55s .08s cubic-bezier(.22,1,.36,1) both; }
+    .fade-3 { animation: fadeUp .65s .16s cubic-bezier(.22,1,.36,1) both; }
 
     /* Top bar */
-    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 44px; border-bottom: 1px solid var(--line); }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 34px; border-bottom: 1px solid var(--line); }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 15px; color: var(--ink); }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulseDot 2.8s ease-in-out infinite; }
     .nav { display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
-    .nav a { color: var(--muted); }
+    .nav a { color: var(--muted); transition: color .15s; }
     .nav a:hover { color: var(--ink); text-decoration: none; }
 
     /* Hero */
-    .hero { padding: 56px 0 40px; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 20px; }
-    h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.035em; margin: 0 0 18px; font-weight: 750; max-width: 16ch; }
-    .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 56ch; margin: 0 0 32px; }
+    .hero { padding: 52px 0 36px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 18px; }
+    h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 18px; font-weight: 750; max-width: 16ch; }
+    .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 56ch; margin: 0 0 30px; }
     .lead strong { color: var(--ink); font-weight: 600; }
 
     /* Connect Box */
-    .connect { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 26px; box-shadow: 0 1px 2px rgba(17,19,21,0.03); }
-    .connect-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 10px; }
+    .connect { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 26px; box-shadow: 0 1px 3px rgba(17,19,21,0.03); }
+    .connect-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .connect-label { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .live-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
     .url-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .url-box { flex: 1; min-width: 240px; font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; font-size: 15px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 13px 16px; color: var(--ink); user-select: all; }
-    button.btn { background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: 13px 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity .15s ease; }
+    button.btn { background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: 13px 18px; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .12s ease, opacity .15s ease; }
     button.btn:hover { opacity: 0.88; }
+    button.btn:active { transform: scale(0.98); }
     button.btn.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+    button.btn.accent { background: var(--accent); color: #fff; }
 
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-    .step-num { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
-    .step-title { font-weight: 650; font-size: 14px; margin-bottom: 4px; }
-    .step-desc { font-size: 13.5px; color: var(--muted); margin: 0; }
+    /* Animated 3-step onboarding bar */
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .step { padding: 12px 14px; border-radius: 10px; border: 1px solid transparent; transition: all .3s cubic-bezier(.22,1,.36,1); cursor: pointer; }
+    .step.active { background: var(--bg); border-color: var(--line); }
+    .step-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .step-num { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; background: #eceae4; color: var(--muted); transition: all .25s ease; }
+    .step.active .step-num { background: var(--accent); color: #fff; }
+    .step-title { font-weight: 650; font-size: 14px; }
+    .step-desc { font-size: 13px; color: var(--muted); margin: 0; }
+
+    /* Live Demo Box */
+    .demo { margin-top: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 24px; }
+    .demo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .demo-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .demo-tab { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+    .demo-tab:hover { border-color: var(--accent); color: var(--accent); }
+    .demo-tab.running { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .demo-flow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 14px 0 10px; flex-wrap: wrap; }
+    .flow-node { padding: 4px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); transition: all .25s ease; }
+    .flow-node.lit { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .demo-out { background: #14171a; color: #e9eeec; border-radius: 10px; padding: 14px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; min-height: 82px; margin: 0; transition: opacity .2s ease; }
+    .demo-out.loading { background: linear-gradient(90deg, #14171a 25%, #1e2428 50%, #14171a 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
 
     /* Sections */
     section { margin-top: 56px; }
     h2 { font-size: 26px; letter-spacing: -0.025em; margin: 0 0 8px; font-weight: 700; }
-    .sub { color: var(--muted); font-size: 15px; margin: 0 0 24px; }
+    .sub { color: var(--muted); font-size: 15px; margin: 0 0 22px; }
 
-    /* Prompts */
-    .prompts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .prompt { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; cursor: pointer; text-align: left; transition: border-color .15s ease; }
-    .prompt:hover { border-color: var(--accent); }
-    .prompt-tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 6px; }
-    .prompt-text { font-size: 14.5px; color: var(--ink); font-weight: 500; margin: 0; }
-
-    /* Two-column split */
+    /* Interactive Service Cards */
     .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
     .card.dark { background: #14171a; color: #f4f4f1; border-color: #24292e; }
     .card.dark .muted { color: #a3abb3; }
-    .card.dark code { background: #22272c; color: #e8f2ef; }
     .card h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -0.02em; }
     .pill { display: inline-block; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 999px; margin-bottom: 12px; }
     .pill.green { background: var(--accent-soft); color: var(--accent); }
     .pill.dark { background: #223531; color: #9be0d2; }
-    .list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; font-size: 14px; }
-    .list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-    .card.dark .list li { border-color: #262c32; }
-    .list li:last-child { border-bottom: 0; padding-bottom: 0; }
-    .svc-name { font-weight: 600; }
-    .svc-desc { color: var(--muted); text-align: right; font-size: 13px; }
-    .card.dark .svc-desc { color: #9ca4ac; }
 
-    pre.cmd { background: #1c2024; color: #f2f4f3; padding: 14px 16px; border-radius: 10px; font-family: ui-monospace, monospace; font-size: 13px; overflow-x: auto; margin: 18px 0 0; }
+    .svc-list { display: grid; gap: 8px; margin-top: 16px; }
+    .svc-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-align: left; font-family: inherit; transition: transform .14s ease, border-color .15s ease, background .15s ease; }
+    .svc-btn:hover { border-color: var(--accent); transform: translateX(3px); background: #fff; }
+    .card.dark .svc-btn { background: #1c2024; border-color: #2a3037; color: #f4f4f1; }
+    .card.dark .svc-btn:hover { border-color: #7cc9b8; background: #22282d; }
+    .svc-name { font-weight: 650; font-size: 14px; display: block; }
+    .svc-desc { font-size: 12.5px; color: var(--muted); display: block; }
+    .card.dark .svc-desc { color: #9ca4ac; }
+    .svc-arrow { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+
+    pre.cmd { background: #1c2024; color: #f2f4f3; padding: 14px 16px; border-radius: 10px; font-family: ui-monospace, monospace; font-size: 13px; overflow-x: auto; margin: 18px 0 0; border: 1px solid #2a3037; }
+
+    /* Modal Popup */
+    .backdrop { position: fixed; inset: 0; background: rgba(17,19,21,0.48); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; max-width: 560px; width: 100%; padding: 26px 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.18); animation: modalIn .22s cubic-bezier(.22,1,.36,1) both; max-height: 90vh; overflow-y: auto; }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+    .modal-close { background: var(--bg); border: 1px solid var(--line); width: 32px; height: 32px; border-radius: 999px; font-size: 16px; cursor: pointer; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; }
+    .modal-close:hover { background: #eceae4; }
+    .modal h3 { margin: 4px 0 6px; font-size: 22px; letter-spacing: -0.025em; }
+    .modal-steps { display: grid; gap: 10px; margin: 18px 0; }
+    .m-step { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+    .m-num { width: 22px; height: 22px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; font-family: ui-monospace, monospace; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .m-title { font-weight: 650; font-size: 14px; }
+    .m-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .m-code { font-family: ui-monospace, monospace; font-size: 12.5px; background: #14171a; color: #eef3f1; padding: 12px 14px; border-radius: 10px; overflow-x: auto; margin: 12px 0; white-space: pre; }
+    .m-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .m-tool { font-family: ui-monospace, monospace; font-size: 11.5px; background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
 
     footer { margin-top: 68px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: 13.5px; color: var(--muted); }
-    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(8px); transition: all .18s ease; pointer-events: none; }
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(8px); transition: all .18s ease; pointer-events: none; z-index: 60; }
     .toast.show { opacity: 1; transform: translateY(0); }
 
     @media (max-width: 720px) {
-      .steps, .prompts, .split { grid-template-columns: 1fr; }
+      .stepper, .split { grid-template-columns: 1fr; }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header>
+    <header class="fade-1">
       <a class="brand" href="https://skarnlabs.dk"><span class="dot"></span>Skarnlabs · DK-MCP</a>
       <nav class="nav">
-        <a href="#try">Try now</a>
-        <a href="#privacy">Privacy model</a>
-        <a href="#local">Run locally</a>
+        <a href="#try">Connect</a>
+        <a href="#live">Live test</a>
+        <a href="#services">All 9 services</a>
         <a href="https://github.com/thrugz/dk-mcp">GitHub</a>
       </nav>
     </header>
 
-    <div class="hero" id="try">
+    <div class="hero fade-2" id="try">
       <div class="eyebrow">Public Read-Only · Zero Login · Zero Tracking</div>
       <h1>Your AI, connected to Denmark.</h1>
       <p class="lead">
@@ -121,86 +168,118 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string }): s
       </p>
 
       <div class="connect">
-        <div class="connect-label">Public MCP Endpoint (Streamable HTTP)</div>
+        <div class="connect-head">
+          <div class="connect-label">Public MCP Endpoint (Streamable HTTP)</div>
+          <div class="live-pill"><span class="dot"></span>Online · 11 public tools</div>
+        </div>
         <div class="url-row">
           <div class="url-box" id="mcpUrl">${mcpUrl}</div>
           <button class="btn" onclick="copyText('${mcpUrl}', 'Copied MCP URL')">Copy URL</button>
           <button class="btn secondary" onclick="copyText('claude mcp add dk --transport http ${mcpUrl}', 'Copied Claude Code command')">Claude Code</button>
         </div>
 
-        <div class="steps">
-          <div>
-            <div class="step-num">01</div>
-            <div class="step-title">Copy the URL</div>
+        <div class="stepper" id="heroStepper">
+          <div class="step active" onclick="setStep(0)">
+            <div class="step-top"><span class="step-num">1</span><span class="step-title">Copy the URL</span></div>
             <p class="step-desc">No signup, no API key, no cookies. It just works.</p>
           </div>
-          <div>
-            <div class="step-num">02</div>
-            <div class="step-title">Add to Claude</div>
-            <p class="step-desc">Settings → Connectors → Add custom connector → paste URL.</p>
+          <div class="step" onclick="setStep(1)">
+            <div class="step-top"><span class="step-num">2</span><span class="step-title">Paste in Claude</span></div>
+            <p class="step-desc">Settings → Connectors → Add custom connector.</p>
           </div>
-          <div>
-            <div class="step-num">03</div>
-            <div class="step-title">Ask in Danish or English</div>
-            <p class="step-desc">Search DBA, check electricity prices, CVR, addresses &amp; DMI weather.</p>
+          <div class="step" onclick="setStep(2)">
+            <div class="step-top"><span class="step-num">3</span><span class="step-title">Ask Denmark</span></div>
+            <p class="step-desc">DBA prices, Elpriser, CVR, addresses &amp; DMI weather.</p>
           </div>
         </div>
+      </div>
+
+      <div class="demo fade-3" id="live">
+        <div class="demo-top">
+          <div>
+            <div class="connect-label" style="margin-bottom:2px">Live Interactive Demo</div>
+            <div style="font-size:14px;color:var(--muted)">Click a button to call <code style="font-size:12.5px">POST /mcp</code> live on this server right now.</div>
+          </div>
+          <div class="demo-tabs">
+            <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, 'Energinet DayAheadPrices', this)">⚡ Elpriser DK2</button>
+            <button class="demo-tab" onclick="runDemo('cvr_lookup', {cvr:'24256790'}, 'CVR Register', this)">🏢 CVR Novo Nordisk</button>
+            <button class="demo-tab" onclick="runDemo('dk_weather', {place:'Aarhus',days:2}, 'DMI Harmonie', this)">🌦 DMI Aarhus</button>
+            <button class="demo-tab" onclick="runDemo('dba_search', {query:'ladcykel',limit:3}, 'DBA.dk', this)">🚲 DBA Ladcykel</button>
+          </div>
+        </div>
+        <div class="demo-flow">
+          <span class="flow-node" id="fn1">1. Your Client</span>
+          <span>→</span>
+          <span class="flow-node" id="fn2">2. mcp.skarnlabs.dk/mcp</span>
+          <span>→</span>
+          <span class="flow-node" id="fn3">3. Danish API</span>
+          <span>→</span>
+          <span class="flow-node" id="fn4">4. Live Answer ✓</span>
+        </div>
+        <pre class="demo-out" id="demoOut">Click any button above to run a real live MCP tool call against Danish data.</pre>
       </div>
     </div>
 
-    <section>
-      <h2>Try asking Claude</h2>
-      <p class="sub">Click any prompt to copy it and test your connection immediately.</p>
-      <div class="prompts">
-        <button class="prompt" onclick="copyText(this.querySelector('.prompt-text').textContent, 'Copied prompt')">
-          <div class="prompt-tag">DBA.dk · Price check</div>
-          <p class="prompt-text">Hvad er en fair pris for en brugt MacBook Air M2 på DBA lige nu?</p>
-        </button>
-        <button class="prompt" onclick="copyText(this.querySelector('.prompt-text').textContent, 'Copied prompt')">
-          <div class="prompt-tag">Elpriser · DK1 / DK2</div>
-          <p class="prompt-text">Hvornår er strømmen billigst i DK2 i aften til 2 timers vask?</p>
-        </button>
-        <button class="prompt" onclick="copyText(this.querySelector('.prompt-text').textContent, 'Copied prompt')">
-          <div class="prompt-tag">CVR · Due diligence</div>
-          <p class="prompt-text">Slå CVR 24256790 op og vis ejere, direktion og status.</p>
-        </button>
-        <button class="prompt" onclick="copyText(this.querySelector('.prompt-text').textContent, 'Copied prompt')">
-          <div class="prompt-tag">DMI Weather · Addresses</div>
-          <p class="prompt-text">Hvordan bliver vejret i Aarhus de næste 3 dage ifølge DMI?</p>
-        </button>
-      </div>
-    </section>
-
-    <section id="privacy">
+    <section id="services">
       <h2>Public here. Private on your own machine.</h2>
-      <p class="sub">Personal Danish logins (MitID, bank, DBA, Aula) never touch our servers. Ever.</p>
+      <p class="sub">Click any service below to see its step-by-step onboarding popup and available tools.</p>
       <div class="split">
         <div class="card">
-          <span class="pill green">Hosted at mcp.skarnlabs.dk</span>
+          <span class="pill green">Hosted at mcp.skarnlabs.dk · 5 modules</span>
           <h3>Public Danish Data</h3>
           <p class="sub" style="margin-bottom:0">Stateless, read-only, zero cookies, zero user data.</p>
-          <ul class="list">
-            <li><span class="svc-name">DBA.dk</span><span class="svc-desc">Search, listings &amp; price checks</span></li>
-            <li><span class="svc-name">Elpriser</span><span class="svc-desc">Energinet DK1/DK2 + cheapest hours</span></li>
-            <li><span class="svc-name">CVR</span><span class="svc-desc">Company lookup, owners &amp; status</span></li>
-            <li><span class="svc-name">Adressevælger</span><span class="svc-desc">Official DAR addresses &amp; WGS84</span></li>
-            <li><span class="svc-name">DMI Vejr</span><span class="svc-desc">DMI Harmonie Danish forecast</span></li>
-          </ul>
+          <div class="svc-list">
+            <button class="svc-btn" onclick="openService('dba_public')">
+              <span><span class="svc-name">DBA.dk (Search &amp; Pricing)</span><span class="svc-desc">Search listings, filters &amp; fair market price checks</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('elpriser')">
+              <span><span class="svc-name">Elpriser (Energinet)</span><span class="svc-desc">Hourly DK1/DK2 spot prices &amp; cheapest N-hour window</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('cvr')">
+              <span><span class="svc-name">CVR (Erhvervsstyrelsen)</span><span class="svc-desc">Company lookup, owners, management &amp; status</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('adresser')">
+              <span><span class="svc-name">Adressevælger (DAR)</span><span class="svc-desc">Official post-DAWA address search &amp; WGS84</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('vejr')">
+              <span><span class="svc-name">DMI Vejr (Harmonie)</span><span class="svc-desc">Official DMI weather forecast for any Danish place</span></span>
+              <span class="svc-arrow">Guide →</span>
+            </button>
+          </div>
         </div>
 
         <div class="card dark" id="local">
-          <span class="pill dark">100% Local on your computer</span>
+          <span class="pill dark">100% Local on your computer · +4 personal modules</span>
           <h3>Personal Danish Life</h3>
           <p class="muted" style="font-size:14px;margin:0">Encrypted locally in your Keychain. Human approval on every write.</p>
-          <ul class="list">
-            <li><span class="svc-name">Bank (PSD2)</span><span class="svc-desc">Read-only balances, spending &amp; subscriptions</span></li>
-            <li><span class="svc-name">DBA.dk (Full)</span><span class="svc-desc">Draft &amp; publish ads, reply to buyers</span></li>
-            <li><span class="svc-name">Aula (MitID)</span><span class="svc-desc">Weekplans, calendar, messages, sick/pickup</span></li>
-            <li><span class="svc-name">Holdsport</span><span class="svc-desc">Training, matches, RSVPs &amp; club chat</span></li>
-            <li><span class="svc-name">Nemlig.com</span><span class="svc-desc">Grocery search &amp; basket (you check out)</span></li>
-          </ul>
+          <div class="svc-list">
+            <button class="svc-btn" onclick="openService('bank')">
+              <span><span class="svc-name">Bank (Enable Banking PSD2)</span><span class="svc-desc">Read-only balances, Danish spending &amp; subscriptions</span></span>
+              <span class="svc-arrow">Setup →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('dba_local')">
+              <span><span class="svc-name">DBA.dk (Full Seller Suite)</span><span class="svc-desc">Draft &amp; publish ads with photos, triage buyer chats</span></span>
+              <span class="svc-arrow">Setup →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('aula')">
+              <span><span class="svc-name">Aula (MitID)</span><span class="svc-desc">Weekplans, calendar, messages, sick &amp; pickup</span></span>
+              <span class="svc-arrow">Setup →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('holdsport')">
+              <span><span class="svc-name">Holdsport</span><span class="svc-desc">Training, matches, RSVPs &amp; club chat rooms</span></span>
+              <span class="svc-arrow">Setup →</span>
+            </button>
+            <button class="svc-btn" onclick="openService('nemlig')">
+              <span><span class="svc-name">Nemlig.com</span><span class="svc-desc">Grocery search, organic filter &amp; basket</span></span>
+              <span class="svc-arrow">Setup →</span>
+            </button>
+          </div>
           <pre class="cmd">git clone https://github.com/thrugz/dk-mcp.git
-cd dk-mcp && npm install && npm run build
+cd dk-mcp &amp;&amp; npm install &amp;&amp; npm run build
 node dist/index.js ui</pre>
         </div>
       </div>
@@ -212,8 +291,216 @@ node dist/index.js ui</pre>
     </footer>
   </div>
 
+  <!-- Animated Service Onboarding Modal -->
+  <div class="backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <span class="pill green" id="mBadge"></span>
+          <h3 id="mTitle"></h3>
+          <div style="font-size:14px;color:var(--muted)" id="mSub"></div>
+        </div>
+        <button class="modal-close" onclick="closeModal()" aria-label="Close">×</button>
+      </div>
+      <div class="modal-steps" id="mSteps"></div>
+      <pre class="m-code" id="mCode"></pre>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        <button class="btn" id="mCopyBtn">Copy command / URL</button>
+        <button class="btn secondary" onclick="closeModal()">Done</button>
+      </div>
+      <div style="font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Included tools</div>
+      <div class="m-tools" id="mTools"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
   <script>
+    const MCP_URL = ${JSON.stringify(mcpUrl)};
+    const SERVICES = {
+      dba_public: {
+        badge: 'Hosted · Zero Login',
+        title: 'DBA.dk Search & Price Check',
+        sub: 'Research fair second-hand prices and browse DBA listings instantly.',
+        steps: [
+          ['Copy the hosted URL', 'Paste ' + MCP_URL + ' into Claude → Settings → Connectors.'],
+          ['Ask for a price check', 'Try: "Hvad er en fair pris for en brugt Bugaboo Fox 3 på DBA?"'],
+          ['Zero personal data', 'Read-only public search with polite caching. No DBA account needed.']
+        ],
+        code: MCP_URL,
+        tools: ['dba_search', 'dba_get_listing', 'dba_filters', 'dba_price_check']
+      },
+      elpriser: {
+        badge: 'Hosted · Official Energinet API',
+        title: 'Elpriser (DK1 & DK2)',
+        sub: 'Live Energinet DayAheadPrices hourly spot prices and cheapest windows.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' in Claude Web, Mobile, or Desktop.'],
+          ['Pick DK1 or DK2', 'DK1 = Jylland & Fyn · DK2 = Sjælland & Bornholm.'],
+          ['Plan appliances & EV', 'Ask: "Hvornår er strømmen billigst i DK2 i aften i 3 timer?"']
+        ],
+        code: MCP_URL,
+        tools: ['elpriser_today', 'elpriser_cheapest']
+      },
+      cvr: {
+        badge: 'Hosted · Zero API Key',
+        title: 'Danish CVR Company Register',
+        sub: 'Verify Danish companies, owners, management, status, and reklamebeskyttelse.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' in Claude.'],
+          ['Search by name, CVR, or address', 'Ask: "Tjek CVR på håndværkeren / webshoppen før jeg bestiller."'],
+          ['Respects CVR-loven', 'Always flags reklamebeskyttelse and bankruptcy status.']
+        ],
+        code: MCP_URL,
+        tools: ['cvr_lookup', 'cvr_search']
+      },
+      adresser: {
+        badge: 'Hosted · Klimadatastyrelsen',
+        title: 'Adressevælger (DAR)',
+        sub: 'Official replacement for DAWA (which closed Oct 2026) with WGS84 coordinates.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' in Claude.'],
+          ['Phonetic address search', 'Handles typos like "rentemestervej 8 2400".'],
+          ['DAR UUID + WGS84', 'Converts EPSG:25832 to WGS84 lat/lon automatically.']
+        ],
+        code: MCP_URL,
+        tools: ['dk_address_search', 'dk_address_details']
+      },
+      vejr: {
+        badge: 'Hosted · DMI Harmonie Model',
+        title: 'Danish Weather (DMI)',
+        sub: 'Current weather and 3–7 day forecast using DMI Harmonie in m/s and °C.',
+        steps: [
+          ['Connect once', 'Add ' + MCP_URL + ' in Claude.'],
+          ['Any Danish city or address', 'Automatically resolves Danish addresses via Adressevælger.'],
+          ['Ask naturally', 'Try: "Skal børnene have regntøj med i Aarhus i morgen?"']
+        ],
+        code: MCP_URL,
+        tools: ['dk_weather']
+      },
+      bank: {
+        badge: '100% Local · Read-Only PSD2',
+        title: 'Bank (Enable Banking PSD2)',
+        sub: 'Your assistant. Your computer. Your bank. Zero payment tools, zero stored transactions.',
+        steps: [
+          ['Run local setup UI', 'Start "node dist/index.js ui" (runs strictly on 127.0.0.1:4317).'],
+          ['Add free Enable Banking app', 'Create a personal app at enablebanking.com/cp/applications and paste App ID + .pem key.'],
+          ['Authorize with MitID', 'Pick your Danish bank (Danske Bank, Nordea, Jyske, Lunar…) — keys stay AES-256-GCM encrypted in your Keychain.']
+        ],
+        code: 'git clone https://github.com/thrugz/dk-mcp.git\\ncd dk-mcp && npm install && npm run build\\nnode dist/index.js ui',
+        tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect']
+      },
+      dba_local: {
+        badge: '100% Local · Human-in-the-loop',
+        title: 'DBA.dk Full Seller Suite',
+        sub: 'Turn a folder of photos into a priced Danish ad and triage buyer messages.',
+        steps: [
+          ['Run local setup', 'Clone dk-mcp and run "node dist/index.js setup --write".'],
+          ['Log in locally', 'Run "node dist/index.js login dba" (or ask Claude to call dba_login).'],
+          ['Approve every action', 'Drafts are private; publishing, edits, and replies always preview first.']
+        ],
+        code: 'node dist/index.js setup --write\\nnode dist/index.js login dba',
+        tools: ['dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action']
+      },
+      aula: {
+        badge: '100% Local · MitID without browser',
+        title: 'Aula (School & Daycare)',
+        sub: 'Today digest, merged weekplans (EasyIQ, Meebook, Min Uddannelse), calendar & invitations.',
+        steps: [
+          ['Log in with MitID once', 'Run "AULA_MITID_USERNAME=<id> node dist/index.js login aula" and scan QR in MitID.'],
+          ['Auto-refreshing tokens', 'Tokens stay AES-256-GCM encrypted in your Keychain.'],
+          ['Ask by child name', 'Try: "Hvad skal børnene huske i skolen i morgen?"']
+        ],
+        code: 'AULA_MITID_USERNAME=<your-mitid-id> node dist/index.js login aula',
+        tools: ['aula_status', 'aula_today', 'aula_weekplan', 'aula_calendar', 'aula_invitations', 'aula_messages', 'aula_presence', 'aula_report_sick', 'aula_set_pickup']
+      },
+      holdsport: {
+        badge: '100% Local · Sports Clubs',
+        title: 'Holdsport',
+        sub: 'Upcoming training, matches, RSVPs (Tilmeld/Afmeld), messages & team chat.',
+        steps: [
+          ['Add local credentials', 'Set HOLDSPORT_USER and HOLDSPORT_PASSWORD in claude_desktop_config.json env.'],
+          ['Danish name matching', 'Understands æ/ø/å and prefixes like "U12 Aarhus".'],
+          ['Never marks read', 'Reads messages and chat rooms without changing unread state.']
+        ],
+        code: 'HOLDSPORT_USER=you@example.dk HOLDSPORT_PASSWORD=... node dist/index.js status',
+        tools: ['holdsport_status', 'holdsport_overview', 'holdsport_activities', 'holdsport_messages', 'holdsport_join', 'holdsport_decline']
+      },
+      nemlig: {
+        badge: '100% Local · Checkout stays with you',
+        title: 'Nemlig.com Groceries',
+        sub: 'Search products (with organic filter) and fill your basket. Never places an order.',
+        steps: [
+          ['Add local credentials', 'Set NEMLIG_USERNAME and NEMLIG_PASSWORD in claude_desktop_config.json env.'],
+          ['Plan & fill basket', 'Ask Claude to add dinner ingredients (preferring Øko).'],
+          ['You check out', 'Review and pay yourself on nemlig.com or in the app.']
+        ],
+        code: 'NEMLIG_USERNAME=you@example.dk NEMLIG_PASSWORD=... node dist/index.js status',
+        tools: ['nemlig_search', 'nemlig_basket', 'nemlig_add', 'nemlig_set_quantity', 'nemlig_clear']
+      }
+    };
+
+    // Subtle auto-cycling hero stepper
+    let currentStep = 0;
+    let stepTimer = setInterval(() => setStep((currentStep + 1) % 3, true), 3600);
+    function setStep(i, fromTimer) {
+      if (!fromTimer) clearInterval(stepTimer);
+      currentStep = i;
+      document.querySelectorAll('#heroStepper .step').forEach((el, idx) => el.classList.toggle('active', idx === i));
+    }
+
+    function openService(key) {
+      const s = SERVICES[key];
+      if (!s) return;
+      document.getElementById('mBadge').textContent = s.badge;
+      document.getElementById('mTitle').textContent = s.title;
+      document.getElementById('mSub').textContent = s.sub;
+      document.getElementById('mSteps').innerHTML = s.steps.map((st, idx) =>
+        '<div class="m-step"><span class="m-num">' + (idx + 1) + '</span><div><div class="m-title">' + st[0] + '</div><div class="m-desc">' + st[1] + '</div></div></div>'
+      ).join('');
+      document.getElementById('mCode').textContent = s.code;
+      document.getElementById('mCopyBtn').onclick = () => copyText(s.code, 'Copied to clipboard');
+      document.getElementById('mTools').innerHTML = s.tools.map(t => '<span class="m-tool">' + t + '</span>').join('');
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    async function runDemo(toolName, args, sourceLabel, btn) {
+      document.querySelectorAll('.demo-tab').forEach(b => b.classList.remove('running'));
+      btn.classList.add('running');
+      const out = document.getElementById('demoOut');
+      const f = [1,2,3,4].map(n => document.getElementById('fn' + n));
+      f.forEach(el => el.classList.remove('lit'));
+      f[2].textContent = '3. ' + sourceLabel;
+      out.classList.add('loading');
+      out.textContent = 'Calling ' + toolName + '…';
+
+      f[0].classList.add('lit');
+      setTimeout(() => f[1].classList.add('lit'), 120);
+      setTimeout(() => f[2].classList.add('lit'), 260);
+
+      try {
+        const res = await fetch('/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } })
+        });
+        const raw = await res.text();
+        const dataLine = raw.split('\\n').find(l => l.startsWith('data: '));
+        const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
+        const text = parsed?.result?.content?.[0]?.text || raw;
+        f[3].classList.add('lit');
+        out.classList.remove('loading');
+        out.textContent = text;
+      } catch (e) {
+        out.classList.remove('loading');
+        out.textContent = 'Error: ' + e.message;
+      }
+    }
+
     function copyText(text, msg) {
       navigator.clipboard.writeText(text).then(() => {
         const t = document.getElementById('toast');
