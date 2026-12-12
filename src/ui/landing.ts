@@ -187,10 +187,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       decodeItems: [
         { label: 'Power', sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
         { label: 'Weather', sig: 'DMI · 55.68°N', q: 'Do the kids need rain gear tomorrow?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
-        { label: 'CVR', sig: 'CVR · 24256790', q: 'Check this company in CVR before booking.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
-        { label: 'REMA', sig: 'REMA 1000 · TILBUD', q: 'What is on sale for dinner at REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
-        { label: 'DBA', sig: 'DBA.DK · PRISTJEK', q: 'What is a fair price for a used cargo bike?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
-        { label: 'Sea', sig: 'HAV · AMAGER', q: 'Is the water warm enough for a dip today?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+        { label: 'Sea', sig: 'SEA · AMAGER', q: 'Is the water warm enough for a dip today?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+        { label: 'Denmark', sig: 'DK · CALENDAR', q: 'What week is it, and when is the next holiday?', tool: 'dk_holidays', args: {} },
       ],
       how1: '1. Copy the link',
       how2: '2. Paste in Claude, ChatGPT, or Cursor',
@@ -652,10 +650,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       decodeItems: [
         { label: 'Strøm', sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
         { label: 'Vejr', sig: 'DMI · 55.68°N', q: 'Skal børnene have regntøj med i morgen?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
-        { label: 'CVR', sig: 'CVR · 24256790', q: 'Tjek CVR på håndværkeren før jeg bestiller.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
-        { label: 'REMA', sig: 'REMA 1000 · TILBUD', q: 'Hvad er på tilbud til aftensmad i REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
-        { label: 'DBA', sig: 'DBA.DK · PRISTJEK', q: 'Hvad er en fair pris for en brugt ladcykel?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
         { label: 'Hav', sig: 'HAV · AMAGER', q: 'Er vandet varmt nok til et dyp ved Amager?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+        { label: 'Danmark', sig: 'DK · KALENDER', q: 'Hvilken uge er det, og hvornår er næste helligdag?', tool: 'dk_holidays', args: {} },
       ],
       how1: '1. Kopiér linket',
       how2: '2. Indsæt i Claude, ChatGPT eller Cursor',
@@ -1246,137 +1242,104 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .lang-btn:active { transform: scale(0.93); }
     .lang-btn.active { background: var(--ink); color: var(--on-dark); }
 
-    /* Hero */
-    .hero { padding: 48px 0 28px; }
-    .hero-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px 20px;
-      margin-bottom: 20px;
-    }
+    /* Hero — Option C: 3-size type scale + 4 Live Tiles as Stage Tabs */
+    .hero { padding: 56px 0 32px; }
+    .hero-head { margin-bottom: 36px; }
     h1 {
-      font-size: clamp(22px, 2.6vw, 28px);
-      line-height: 1.2;
-      letter-spacing: -0.025em;
-      margin: 0;
+      font-size: clamp(32px, 4.4vw, 42px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      margin: 0 0 10px;
       font-weight: 800;
       color: var(--ink);
     }
     .stage-sub {
       margin: 0;
-      font-size: 14.5px;
+      font-size: 15px;
       color: var(--muted);
+      max-width: 56ch;
     }
 
-    /* Unified Live Product Stage — The Product IS the Hook */
+    .stage-wrap {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 32px;
+      animation: fadeLift .65s .08s cubic-bezier(.16,1,.3,1) both;
+    }
     .stage {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-left: 3px solid var(--ink);
-      border-radius: 0 14px 14px 0;
+      border-radius: 12px;
       overflow: hidden;
-      margin: 0 0 22px;
-      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.04);
-      animation: fadeLift .65s .08s cubic-bezier(.16,1,.3,1) both;
+      box-shadow: 0 10px 28px rgba(20, 20, 19, 0.035);
     }
-    .stage-bar {
+    .stage-prompt {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 12px 20px;
-      border-bottom: 1px solid var(--line);
-      background: var(--bg);
-    }
-    .stage-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .stage-tab {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background .15s ease, color .15s ease, border-color .15s ease;
-    }
-    .stage-tab:hover { color: var(--ink); background: var(--surface); border-color: var(--line); }
-    .stage-tab.on { background: var(--ink); color: var(--on-dark); border-color: var(--ink); }
-    .stage-sig {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .stage-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #141413;
-      box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.78);
-    }
-    .stage-prompt {
-      padding: 22px 24px 18px;
+      gap: 16px;
+      padding: 15px 20px;
       border-bottom: 1px solid var(--line);
     }
     .decode-q {
-      font-size: clamp(23px, 3.6vw, 35px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       color: var(--ink);
-      line-height: 1.15;
-      min-height: 1.3em;
+      line-height: 1.35;
+      min-height: 1.35em;
+    }
+    .stage-sig {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .stage-answer {
-      padding: 16px 24px 20px;
+      padding: 16px 20px 18px;
       background: #fcfcfa;
     }
     .stage-out {
       margin: 0;
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 12px;
       line-height: 1.65;
       color: var(--ink);
       white-space: pre-wrap;
-      min-height: 82px;
+      min-height: 92px;
       max-height: 220px;
       overflow-y: auto;
     }
     .stage-out.muted { color: var(--muted); }
     .stage-out.fresh { animation: outReveal .28s cubic-bezier(.16,1,.3,1) both; }
 
-    /* Compact 3-Step How It Works */
-    .how-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 22px;
-      margin: 0 0 12px;
-      font-size: 13.5px;
-      color: var(--muted);
-      font-weight: 500;
+    /* Active Live Tile Tab state */
+    .hz-tile.on {
+      background: var(--ink);
+      color: var(--on-dark);
+      border-color: var(--ink);
+      box-shadow: 0 10px 24px rgba(20, 20, 19, 0.12);
     }
-    .how-row span { color: var(--ink); font-weight: 600; }
+    .hz-tile.on .hz-label { color: var(--sig); }
+    .hz-tile.on .hz-sub { color: rgba(242, 242, 236, 0.65); }
+    .hz-tile.on .hz-sig { background: var(--sig); box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.28); }
+    .hz-tile.on::after { display: none; }
 
-    /* Quiet Connect Bar */
+    /* Quiet Full-Width Connect Bar */
     .connect {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 8px 8px 8px 16px;
+      padding: 7px 7px 7px 16px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
-      max-width: 680px;
+      width: 100%;
       transition: border-color .2s ease, box-shadow .25s ease;
     }
     .connect:focus-within, .connect:hover {
@@ -2093,57 +2056,46 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         <p class="stage-sub" data-i18n="stageSub">${c.stageSub}</p>
       </div>
 
-      <div class="stage" id="decodeBox">
-        <div class="stage-bar">
-          <div class="stage-tabs" id="stageTabs"></div>
-          <div class="stage-sig"><span class="stage-dot"></span><span id="decodeSig">${c.decodeItems[0]!.sig}</span></div>
-        </div>
-        <div class="stage-prompt">
-          <div class="decode-q" id="decodeQ">${c.decodeItems[0]!.q}</div>
-        </div>
-        <div class="stage-answer">
-          <pre class="stage-out muted" id="demoOut" data-i18n="demoCalling">${c.demoCalling}…</pre>
-        </div>
-      </div>
-
-      <div class="how-row">
-        <span data-i18n="how1">${c.how1}</span>
-        <span data-i18n="how2">${c.how2}</span>
-        <span data-i18n="how3">${c.how3}</span>
-      </div>
-      <div class="connect">
-        <div class="url-box" id="mcpUrl">${mcpUrl}</div>
-        <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
-      </div>
-      <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
-
-      <div class="horizon" aria-label="Live Danish signals">
-        <div class="horizon-head">
-          <div class="section-kicker" style="margin:0" data-i18n="horizonKicker">${c.horizonKicker}</div>
-        </div>
-        <div class="horizon-grid">
-          <button class="hz-tile" id="hzPowerTile" onclick="pickDecode(0)">
+      <div class="stage-wrap" id="decodeBox">
+        <div class="horizon-grid" role="tablist" aria-label="Live Danish signals">
+          <button class="hz-tile on" data-tile="0" id="hzPowerTile" onclick="pickDecode(0)">
             <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzPowerVal">—</div>
             <div class="hz-sub" id="hzPowerSub">Energinet</div>
           </button>
-          <button class="hz-tile" id="hzWeatherTile" onclick="pickDecode(1)">
+          <button class="hz-tile" data-tile="1" id="hzWeatherTile" onclick="pickDecode(1)">
             <div class="hz-label"><span data-i18n="hzWeather">${c.hzWeather}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzWeatherVal">—</div>
             <div class="hz-sub" id="hzWeatherSub">DMI Harmonie</div>
           </button>
-          <button class="hz-tile" id="hzSeaTile" onclick="pickDecode(5)">
+          <button class="hz-tile" data-tile="2" id="hzSeaTile" onclick="pickDecode(2)">
             <div class="hz-label"><span data-i18n="hzSea">${c.hzSea}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzSeaVal">—</div>
             <div class="hz-sub" id="hzSeaSub">Amager Strand</div>
           </button>
-          <button class="hz-tile live" id="hzTimeTile" onclick="triggerCustomStage('DK · KALENDER', LANG === 'da' ? 'Hvilken uge er det, og hvornår er næste helligdag?' : 'What week is it, and when is the next holiday?', 'dk_holidays', {})">
+          <button class="hz-tile live" data-tile="3" id="hzTimeTile" onclick="pickDecode(3)">
             <div class="hz-label"><span data-i18n="hzTime">${c.hzTime}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzTimeVal">—</div>
             <div class="hz-sub" id="hzTimeSub">—</div>
           </button>
         </div>
+
+        <div class="stage">
+          <div class="stage-prompt">
+            <div class="decode-q" id="decodeQ">${c.decodeItems[0]!.q}</div>
+            <div class="stage-sig" id="decodeSig">${c.decodeItems[0]!.sig}</div>
+          </div>
+          <div class="stage-answer">
+            <pre class="stage-out muted" id="demoOut" data-i18n="demoCalling">${c.demoCalling}…</pre>
+          </div>
+        </div>
       </div>
+
+      <div class="connect">
+        <div class="url-box" id="mcpUrl">${mcpUrl}</div>
+        <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
+      </div>
+      <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
     </div>
 
     <section class="stats-section" id="stats">
@@ -2846,15 +2798,12 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       const item = items[decodeIdx];
       const sigEl = document.getElementById('decodeSig');
       const qEl = document.getElementById('decodeQ');
-      const tabsEl = document.getElementById('stageTabs');
       if (!sigEl || !qEl) return;
 
       sigEl.textContent = item.sig;
-      if (tabsEl) {
-        tabsEl.innerHTML = items.map((it, i) =>
-          '<button type="button" class="stage-tab ' + (i === decodeIdx ? 'on' : '') + '" onclick="pickDecode(' + i + ')">' + it.label + '</button>'
-        ).join('');
-      }
+      document.querySelectorAll('.hz-tile[data-tile]').forEach((tile) => {
+        tile.classList.toggle('on', Number(tile.getAttribute('data-tile')) === decodeIdx);
+      });
       animateDecodeText(qEl, item.q, animate);
       if (fetchLive !== false) loadStageAnswer(item.tool, item.args, isBg);
     }
