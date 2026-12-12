@@ -2068,6 +2068,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       -webkit-font-smoothing: antialiased;
       line-height: 1.55;
       scroll-behavior: smooth;
+      overflow-x: clip;
     }
     a { color: inherit; text-decoration: none; }
     a:hover { text-decoration: underline; }
@@ -2957,8 +2958,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       text-align: left;
       pointer-events: none;
       opacity: 0;
+      visibility: hidden;
       transform: translateY(4px);
-      transition: opacity .18s ease, transform .22s cubic-bezier(.16,1,.3,1);
+      transition: opacity .18s ease, transform .22s cubic-bezier(.16,1,.3,1), visibility .18s ease;
       z-index: 20;
     }
     .eu-pop-left { right: auto; left: 0; }
@@ -2967,6 +2969,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .eu-made:hover .eu-pop,
     .eu-made:focus-visible .eu-pop {
       opacity: 1;
+      visibility: visible;
       transform: translateY(0);
     }
     .eu-pop-title {
