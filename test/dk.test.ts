@@ -16,7 +16,7 @@ import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 15);
+  assert.equal(all.size, 18);
   const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema');
   assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema']);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
@@ -249,6 +249,10 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
       'dk_currency_convert',
       'dk_holidays',
       'rema_search',
+      'gg_search',
+      'gg_get_listing',
+      'dk_sea_temp',
+      'dk_pollen_aqi',
     ]) {
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }

@@ -94,6 +94,12 @@ interface LandingCopy {
   setupArrow: string;
   svcDbaPubName: string;
   svcDbaPubDesc: string;
+  svcGgName: string;
+  svcGgDesc: string;
+  svcHavName: string;
+  svcHavDesc: string;
+  svcLuftName: string;
+  svcLuftDesc: string;
   svcElName: string;
   svcElDesc: string;
   svcRemaName: string;
@@ -153,7 +159,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       worksWith: 'Works with:',
       anyClient: 'Any MCP client',
       endpointLabel: 'One Public MCP Endpoint · Streamable HTTP',
-      onlinePill: 'Online · 11 public modules · 20 tools',
+      onlinePill: 'Online · 14 public modules · 24 tools',
       copyUrl: 'Copy URL',
       copyShort: 'Copy',
       copiedUrl: 'Copied MCP URL',
@@ -166,11 +172,11 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       step2Title: 'Paste into your AI',
       step2Desc: 'Works in Claude, ChatGPT, Cursor, VS Code, or any MCP client.',
       step3Title: 'Ask in plain Danish',
-      step3Desc: 'One server routes to Elpriser, REMA, DBA, CVR, DR & local tools.',
+      step3Desc: 'One server routes to Elpriser, REMA, DBA, GulogGratis, CVR, DR & local tools.',
       heroCta: 'Copy MCP link',
       heroHow: 'How to connect →',
       stageOneBadge: '1 MCP',
-      stageSub: '· 15 sub-MCPs',
+      stageSub: '· 18 sub-MCPs',
       stageAuto: '❚❚ Auto',
       stagePlay: '▶ Play',
       stageAsk: 'Ask',
@@ -182,10 +188,10 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       stageCalling: 'Calling /mcp',
       stageAnswer: 'Answer',
       stageProto: 'Protocol',
-      stageMore: '+6 more: Nemlig · Adresser · Folketinget · DST · Valuta · Helligdage',
+      stageMore: '+9 more: GulogGratis · Vinterbadning · Pollen · Nemlig · Adresser · Folketinget · DST · Valuta · Helligdage',
       spec1K: '01 · ONE SERVER',
       spec1T: 'Streamable HTTP + stdio',
-      spec1D: 'One modular MCP server routing 15 Danish domains — stateless HTTP in the cloud, full stdio on your desk.',
+      spec1D: 'One modular MCP server routing 18 Danish domains — stateless HTTP in the cloud, full stdio on your desk.',
       spec2K: '02 · HARD BOUNDARY',
       spec2T: 'Zero-PII public split',
       spec2DHtml: 'Personal tools (<code>bank_*</code>, <code>aula_*</code>, <code>dba_publish_*</code>) are physically excluded from the hosted server.',
@@ -198,7 +204,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       servicesH2: 'Open in the cloud. Private on your desk.',
       epigraph:
         "What belongs to Denmark stays open here. What belongs to you — your bank, your kids' school, your messages — stays encrypted on your own machine.",
-      pubPill: 'Hosted at mcp.skarnlabs.dk · 11 modules · 20 tools',
+      pubPill: 'Hosted at mcp.skarnlabs.dk · 14 modules · 24 tools',
       pubH3: 'Public Danish Data',
       pubSub: 'Stateless, read-only, zero cookies, zero user data. Click any module for setup & tools.',
       privPill: '100% Local on your computer · +4 personal modules',
@@ -210,6 +216,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       setupArrow: 'Setup →',
       svcDbaPubName: 'DBA.dk (Search & Pricing)',
       svcDbaPubDesc: 'Search listings, filters & fair market price checks',
+      svcGgName: 'GulogGratis.dk',
+      svcGgDesc: 'Search & compare Danish second-hand listings',
+      svcHavName: 'Vinterbadning & Strand',
+      svcHavDesc: 'Live Danish sea temperature & waves (Amager, Bellevue, Skagen…)',
+      svcLuftName: 'Pollen, Air & Sunrise',
+      svcLuftDesc: 'Birch/grass pollen, EAQI, Danish sunrise/sunset & UV index',
       svcElName: 'Elpriser & CO2 (Energinet)',
       svcElDesc: 'Hourly DK1/DK2 spot prices, cheapest & greenest hours',
       svcRemaName: 'REMA 1000 (Tilbud & Priser)',
@@ -247,7 +259,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       studioVisit: 'Visit skarnlabs.dk →',
       studioSource: 'Inspect source (MIT)',
       footerLeftHtml: `© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · Built in Copenhagen · MIT Licence · v${version}`,
-      footerRight: 'Not affiliated with DBA, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
+      footerRight: 'Not affiliated with DBA, GulogGratis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
       modalCopy: 'Copy command / URL',
       modalDone: 'Done',
       modalToolsLabel: 'Included tools',
@@ -263,6 +275,42 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['dba_search', 'dba_get_listing', 'dba_filters', 'dba_price_check'],
+        },
+        guloggratis: {
+          badge: 'Hosted · Zero Login',
+          title: 'GulogGratis.dk',
+          sub: 'Search Danish second-hand listings and compare prices side-by-side with DBA.dk.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Compare marketplaces', 'Ask: "Find en brugt ladcykel under 8.000 kr på både DBA og GulogGratis."'],
+            ['Read full listings', 'Fetches full description, condition, and location from any GulogGratis URL.'],
+          ],
+          code: mcpUrl,
+          tools: ['gg_search', 'gg_get_listing'],
+        },
+        hav: {
+          badge: 'Hosted · Vinterbadning & Strand',
+          title: 'Danish Sea Temp & Waves',
+          sub: 'Live sea surface temperature (°C) and waves for Amager Strand, Bellevue, Aarhus Havnebad, Skagen, Cold Hawaii & more.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Check before you dip', 'Ask: "Hvor koldt er vandet ved Amager Strand eller Aarhus Havnebad i dag?"'],
+            ['Surf & beach ready', 'Includes wave height (m) and wave period (s) for Klitmøller and Danish coasts.'],
+          ],
+          code: mcpUrl,
+          tools: ['dk_sea_temp'],
+        },
+        luft: {
+          badge: 'Hosted · Pollen, AQI & Daylight',
+          title: 'Pollen, Air Quality & Sunrise',
+          sub: 'Live birch, grass, alder & mugwort pollen, European AQI, plus exact Danish sunrise, sunset, daylight length & UV.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Allergy & daylight check', 'Ask: "Hvordan er birkepollen, luftkvalitet og solnedgang i København i dag?"'],
+            ['Any Danish town', 'Resolves cities and addresses via Adressevælger automatically.'],
+          ],
+          code: mcpUrl,
+          tools: ['dk_pollen_aqi'],
         },
         elpriser: {
           badge: 'Hosted · Official Energinet API',
@@ -453,14 +501,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       navConnect: 'Forbind',
       navLive: 'Live demo',
       navServices: 'Tjenester',
-      eyebrow: 'Én MCP · 15 danske tjenester · Gratis & åben',
+      eyebrow: 'Én MCP · 18 danske tjenester · Gratis & åben',
       h1: 'Hverdagens Danmark, stille forbundet.',
       poemHtml:
-        'Tilføj <strong>ét link</strong> til din AI-assistent. Spørg om elpriser, REMA-tilbud, skoleplaner, vejr, DBA eller din bank — uden at skifte mellem 15 apps.',
+        'Tilføj <strong>ét link</strong> til din AI-assistent. Spørg om elpriser, REMA-tilbud, skoleplaner, vejr, DBA, GulogGratis eller din bank — uden at skifte mellem 18 apps.',
       worksWith: 'Virker med:',
       anyClient: 'Enhver MCP-klient',
       endpointLabel: 'Ét offentligt MCP-endpoint · Streamable HTTP',
-      onlinePill: 'Online · 11 offentlige moduler · 20 værktøjer',
+      onlinePill: 'Online · 14 offentlige moduler · 24 værktøjer',
       copyUrl: 'Kopiér URL',
       copyShort: 'Kopiér',
       copiedUrl: 'MCP-URL kopieret',
@@ -473,11 +521,11 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       step2Title: 'Indsæt i din AI',
       step2Desc: 'Virker i Claude, ChatGPT, Cursor, VS Code eller en anden MCP-klient.',
       step3Title: 'Spørg på helt almindeligt dansk',
-      step3Desc: 'Én server router til Elpriser, REMA, DBA, CVR, DR & lokale værktøjer.',
+      step3Desc: 'Én server router til Elpriser, REMA, DBA, GulogGratis, CVR, DR & lokale værktøjer.',
       heroCta: 'Kopiér MCP-link',
       heroHow: 'Sådan forbinder du →',
       stageOneBadge: '1 MCP',
-      stageSub: '· 15 under-MCP’er',
+      stageSub: '· 18 under-MCP’er',
       stageAuto: '❚❚ Auto',
       stagePlay: '▶ Afspil',
       stageAsk: 'Spørg',
@@ -489,10 +537,10 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       stageCalling: 'Kalder /mcp',
       stageAnswer: 'Svar',
       stageProto: 'Protokol',
-      stageMore: '+6 mere: Nemlig · Adresser · Folketinget · DST · Valuta · Helligdage',
+      stageMore: '+9 mere: GulogGratis · Vinterbadning · Pollen · Nemlig · Adresser · Folketinget · DST · Valuta · Helligdage',
       spec1K: '01 · ÉN SERVER',
       spec1T: 'Streamable HTTP + stdio',
-      spec1D: 'Én modulær MCP-server over 15 danske domæner — stateless HTTP i skyen, fuld stdio på dit skrivebord.',
+      spec1D: 'Én modulær MCP-server over 18 danske domæner — stateless HTTP i skyen, fuld stdio på dit skrivebord.',
       spec2K: '02 · HÅRD GRÆNSE',
       spec2T: 'Zero-PII opdeling',
       spec2DHtml: 'Personlige værktøjer (<code>bank_*</code>, <code>aula_*</code>, <code>dba_publish_*</code>) er fysisk udelukket fra den hostede server.',
@@ -505,7 +553,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       servicesH2: 'Åben i skyen. Privat på dit skrivebord.',
       epigraph:
         'Det der tilhører Danmark forbliver åbent her. Det der tilhører dig — din bank, dine børns skole, dine beskeder — forbliver krypteret på din egen maskine.',
-      pubPill: 'Hostet på mcp.skarnlabs.dk · 11 moduler · 20 værktøjer',
+      pubPill: 'Hostet på mcp.skarnlabs.dk · 14 moduler · 24 værktøjer',
       pubH3: 'Offentlige danske data',
       pubSub: 'Stateless, read-only, ingen cookies, ingen brugerdata. Klik på et modul for opsætning og værktøjer.',
       privPill: '100% lokalt på din computer · +4 personlige moduler',
@@ -517,6 +565,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       setupArrow: 'Opsætning →',
       svcDbaPubName: 'DBA.dk (Søgning & priser)',
       svcDbaPubDesc: 'Søg annoncer, filtre og fair brugtpris-tjek',
+      svcGgName: 'GulogGratis.dk',
+      svcGgDesc: 'Søg og sammenlign danske brugtannoncer side om side med DBA',
+      svcHavName: 'Vinterbadning & strand',
+      svcHavDesc: 'Live badevandstemperatur og bølger (Amager, Bellevue, Skagen…)',
+      svcLuftName: 'Pollen, luft & solopgang',
+      svcLuftDesc: 'Birk-/græspollen, luftkvalitet, solopgang/solnedgang og UV',
       svcElName: 'Elpriser & CO2 (Energinet)',
       svcElDesc: 'Timepriser for DK1/DK2, billigste og grønneste timer',
       svcRemaName: 'REMA 1000 (Tilbud & priser)',
@@ -554,7 +608,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       studioVisit: 'Besøg skarnlabs.dk →',
       studioSource: 'Se kildekode (MIT)',
       footerLeftHtml: `© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · Bygget i København · MIT-licens · v${version}`,
-      footerRight: 'Ikke tilknyttet DBA, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
+      footerRight: 'Ikke tilknyttet DBA, GulogGratis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
       modalCopy: 'Kopiér kommando / URL',
       modalDone: 'Færdig',
       modalToolsLabel: 'Inkluderede værktøjer',
@@ -570,6 +624,42 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['dba_search', 'dba_get_listing', 'dba_filters', 'dba_price_check'],
+        },
+        guloggratis: {
+          badge: 'Hostet · Ingen login',
+          title: 'GulogGratis.dk',
+          sub: 'Søg i danske brugtannoncer og sammenlign priser direkte med DBA.dk.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Sammenlign markedspladser', 'Spørg: "Find en brugt ladcykel under 8.000 kr på både DBA og GulogGratis."'],
+            ['Læs hele annoncen', 'Henter beskrivelse, stand og lokation fra ethvert GulogGratis-link.'],
+          ],
+          code: mcpUrl,
+          tools: ['gg_search', 'gg_get_listing'],
+        },
+        hav: {
+          badge: 'Hostet · Vinterbadning & strand',
+          title: 'Badevand & bølger i Danmark',
+          sub: 'Live havtemperatur (°C) og bølgehøjde ved Amager Strand, Bellevue, Aarhus Havnebad, Skagen, Cold Hawaii m.fl.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Tjek før du hopper i', 'Spørg: "Hvor koldt er vandet ved Amager Strand eller Aarhus Havnebad i dag?"'],
+            ['Klar til surf og strand', 'Inkluderer bølgehøjde (m) og bølgeperiode (s) for danske kyster.'],
+          ],
+          code: mcpUrl,
+          tools: ['dk_sea_temp'],
+        },
+        luft: {
+          badge: 'Hostet · Pollen, luft & dagslys',
+          title: 'Pollen, luftkvalitet & solopgang',
+          sub: 'Live birk-, græs-, el- og bynkepollen, europæisk AQI samt dagens solopgang, solnedgang, dagslængde og UV.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Allergi- og dagslystjek', 'Spørg: "Hvordan er birkepollen, luftkvalitet og solnedgang i København i dag?"'],
+            ['Enhver dansk by', 'Finder automatisk danske byer og adresser via Adressevælger.'],
+          ],
+          code: mcpUrl,
+          tools: ['dk_pollen_aqi'],
         },
         elpriser: {
           badge: 'Hostet · Officielt Energinet API',
@@ -1517,6 +1607,18 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           <div class="svc-list">
             <button class="svc-btn" onclick="openService('dba_public')">
               <span><span class="svc-name" data-i18n="svcDbaPubName">${c.svcDbaPubName}</span><span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span></span>
+              <span class="svc-arrow" data-i18n="guideArrow">${c.guideArrow}</span>
+            </button>
+            <button class="svc-btn" onclick="openService('guloggratis')">
+              <span><span class="svc-name" data-i18n="svcGgName">${c.svcGgName}</span><span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span></span>
+              <span class="svc-arrow" data-i18n="guideArrow">${c.guideArrow}</span>
+            </button>
+            <button class="svc-btn" onclick="openService('hav')">
+              <span><span class="svc-name" data-i18n="svcHavName">${c.svcHavName}</span><span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span></span>
+              <span class="svc-arrow" data-i18n="guideArrow">${c.guideArrow}</span>
+            </button>
+            <button class="svc-btn" onclick="openService('luft')">
+              <span><span class="svc-name" data-i18n="svcLuftName">${c.svcLuftName}</span><span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span></span>
               <span class="svc-arrow" data-i18n="guideArrow">${c.guideArrow}</span>
             </button>
             <button class="svc-btn" onclick="openService('elpriser')">

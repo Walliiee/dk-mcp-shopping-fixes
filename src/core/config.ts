@@ -22,6 +22,9 @@ export const ALL_SERVICES = [
   'valuta',
   'kalender',
   'rema',
+  'guloggratis',
+  'hav',
+  'luft',
 ] as const;
 export type ServiceName = (typeof ALL_SERVICES)[number];
 
@@ -37,6 +40,9 @@ export const PUBLIC_SERVICES: readonly ServiceName[] = [
   'valuta',
   'kalender',
   'rema',
+  'guloggratis',
+  'hav',
+  'luft',
 ];
 
 export function parseEnabledServices(raw?: string): Set<ServiceName> {
