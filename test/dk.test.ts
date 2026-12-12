@@ -38,6 +38,14 @@ import { isoWeekNumber, KalenderClient, registerKalenderTools } from '../src/mod
 import { buildRetsinfoQuery, LoveClient, parseParagraffer } from '../src/modules/love/client.js';
 import { registerLuftTools } from '../src/modules/luft/tools.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
+import {
+  parseAlgoliaKeyExpiryMs,
+  parsePrisjagtProductId,
+  parseUcpMcpPayload,
+  PriserClient,
+  stripHtml,
+} from '../src/modules/priser/client.js';
+import { registerPriserTools } from '../src/modules/priser/tools.js';
 import { decodeNuxtData, parseSvoemKbhHours } from '../src/modules/svoemmehal/client.js';
 import { registerValutaTools, ValutaClient } from '../src/modules/valuta/tools.js';
 import { VejrClient } from '../src/modules/vejr/client.js';
@@ -47,9 +55,22 @@ import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 23);
-  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal');
-  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema', 'bolig', 'bil', 'tilbud', 'love', 'svoemmehal']);
+  assert.equal(all.size, 24);
+  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal, priser');
+  assert.deepEqual(Array.from(sub), [
+    'dba',
+    'bank',
+    'elpriser',
+    'cvr',
+    'dr',
+    'rema',
+    'bolig',
+    'bil',
+    'tilbud',
+    'love',
+    'svoemmehal',
+    'priser',
+  ]);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
   assert.equal(isWriteEnabled('elpriser', { DK_ENABLE_WRITE: '1' }), false);
@@ -58,6 +79,7 @@ test('config parses enabled services and write flags', () => {
   assert.equal(isWriteEnabled('tilbud', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('love', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('svoemmehal', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('priser', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('dr', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('dba', {}), false);
@@ -227,7 +249,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const enText = await html.text();
     assert.match(enText, /Skarnlabs · DK-MCP Local Setup/);
-    assert.match(enText, /all 23 DK-MCP modules/);
+    assert.match(enText, /all 24 DK-MCP modules/);
     assert.match(enText, /03 \/ Connect Your AI Client/);
     assert.match(enText, /Copy MCP JSON/);
     assert.match(enText, /#EAFF00/);
@@ -241,7 +263,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(daHtml.status, 200);
     const localDaText = await daHtml.text();
     assert.match(localDaText, /Styr dine danske AI-værktøjer\./);
-    assert.match(localDaText, /alle 23 DK-MCP-moduler/);
+    assert.match(localDaText, /alle 24 DK-MCP-moduler/);
     assert.match(localDaText, /03 \/ Forbind din AI-klient/);
     assert.match(localDaText, /Kopiér MCP JSON/);
 
@@ -254,18 +276,20 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
       [...ALL_SERVICES],
     );
     assert.match(data.services.find((s) => s.name === 'svoemmehal')!.detail, /Public · 104\+ swimming pools/);
+    assert.match(data.services.find((s) => s.name === 'priser')!.detail, /Public · Prisjagt \(incl\. Proshop\)/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
     assert.equal(stDa.status, 200);
     const dataDa = (await stDa.json()) as { services: { name: string; detail: string }[] };
     assert.equal(dataDa.services.length, ALL_SERVICES.length);
     assert.match(dataDa.services.find((s) => s.name === 'svoemmehal')!.detail, /Offentlig · 104\+ svømmehaller/);
+    assert.match(dataDa.services.find((s) => s.name === 'priser')!.detail, /Offentlig · Prisjagt \(inkl\. Proshop\)/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 
-test('public HTTP server exposes all 37 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 40 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -304,13 +328,14 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /\/stats/);
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
+    assert.match(htmlText, /data-mod-dot="priser"/);
     assert.match(htmlText, /href="#workflows"/);
     assert.match(htmlText, /Ready-made Danish flows/);
     assert.match(htmlText, /Home buyer check \(Boligtjek\)/);
     assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
     assert.match(htmlText, /data-filter="daily"/);
     assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
-    assert.match(htmlText, /Show all 19 modules/);
+    assert.match(htmlText, /Show all 20 modules/);
     assert.match(htmlText, /EU-hosted · GDPR/);
     assert.match(htmlText, /Made in Europe/);
     assert.match(htmlText, /class="eu-seal-svg"/);
@@ -445,12 +470,13 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.match(daText, /EU-hostet · GDPR/);
     assert.match(daText, /Bygget i Europa/);
     assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
-    assert.match(daText, /Vis alle 19 moduler/);
+    assert.match(daText, /Vis alle 20 moduler/);
     assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
     assert.match(daText, /Svømmehaller/);
+    assert.match(daText, /Danske Priser/);
     assert.match(daText, /Opsætningsguides:/);
     assert.match(daText, /Anden MCP/);
 
@@ -468,7 +494,7 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.equal(discovery.serverCardEndpoint, '/mcp/server-card');
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 37);
+    assert.equal(discovery.tools.length, 40);
     assert.equal(discovery.prompts.length, 11);
     assert.ok(discovery.prompts.includes('home_check'));
     assert.ok(discovery.prompts.includes('used_car_check'));
@@ -511,9 +537,9 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
       tiers: { official: { total: number }; commercial: { total: number } };
     };
     assert.equal(statusJson.status, 'pending');
-    assert.equal(statusJson.summary.total, 19);
+    assert.equal(statusJson.summary.total, 20);
     assert.equal(statusJson.tiers.official.total, 13);
-    assert.equal(statusJson.tiers.commercial.total, 6);
+    assert.equal(statusJson.tiers.commercial.total, 7);
 
     assert.match(htmlText, /Open-Meteo\.com \(CC BY 4\.0\)/);
     assert.match(daText, /Open-Meteo\.com \(CC BY 4\.0\)/);
@@ -571,6 +597,9 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.match(body, /bolig_mortgage_rates/);
     assert.match(body, /svoemmehal_search/);
     assert.match(body, /svoemmehal_info/);
+    assert.match(body, /priser_search/);
+    assert.match(body, /priser_offers/);
+    assert.match(body, /priser_product/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
 
     const promptsRes = await fetch(`${base}/mcp`, {
@@ -606,14 +635,14 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
   }
 });
 
-test('health probes cover all 19 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
+test('health probes cover all 20 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 37);
+  assert.equal(publicTools.size, 40);
   const publicPrompts = await listPublicPromptNames();
   assert.equal(publicPrompts.length, 11);
-  assert.equal(PUBLIC_PROBES.length, 19);
+  assert.equal(PUBLIC_PROBES.length, 20);
   assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 13);
-  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 6);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 7);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
   for (const p of PUBLIC_PROBES) {
@@ -632,10 +661,10 @@ test('health probes cover all 19 public modules with valid registered tools and 
         version: '0.1.0',
         checkedAt: '2026-12-12T01:00:00.000Z',
         durationMs: 120,
-        summary: { total: 19, ok: 19, failed: 0 },
+        summary: { total: 20, ok: 20, failed: 0 },
         tiers: {
           official: { total: 13, ok: 13, failed: 0 },
-          commercial: { total: 6, ok: 6, failed: 0 },
+          commercial: { total: 7, ok: 7, failed: 0 },
         },
         modules: {
           elpriser: { module: 'elpriser', label: 'Elpriser', tier: 'official', tool: 'elpriser_today', ok: true, latencyMs: 42 },
@@ -645,14 +674,14 @@ test('health probes cover all 19 public modules with valid registered tools and 
   });
   assert.equal(monitor.getSnapshot().status, 'pending');
   assert.equal(monitor.getSnapshot().tiers.official.total, 13);
-  assert.equal(monitor.getSnapshot().tiers.commercial.total, 6);
+  assert.equal(monitor.getSnapshot().tiers.commercial.total, 7);
   await Promise.all([monitor.refreshNow(), monitor.refreshNow()]);
   assert.equal(calls, 1, 'concurrent refreshNow calls should be deduplicated');
   const snap = monitor.getSnapshot();
   assert.equal(snap.status, 'ok');
-  assert.equal(snap.summary.ok, 19);
+  assert.equal(snap.summary.ok, 20);
   assert.equal(snap.tiers.official.ok, 13);
-  assert.equal(snap.tiers.commercial.ok, 6);
+  assert.equal(snap.tiers.commercial.ok, 7);
   assert.equal(snap.modules.elpriser?.tier, 'official');
   assert.equal(snap.modules.elpriser?.latencyMs, 42);
 });
@@ -1121,9 +1150,10 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const llmsFullRes = await fetch(`${base}/llms-full.txt`);
     assert.equal(llmsFullRes.status, 200);
     const llmsFullText = await llmsFullRes.text();
-    assert.match(llmsFullText, /All Public Tools \(37 tools/);
+    assert.match(llmsFullText, /All Public Tools \(40 tools/);
     assert.match(llmsFullText, /`elpriser_today`/);
     assert.match(llmsFullText, /`bolig_mortgage_rates`/);
+    assert.match(llmsFullText, /`priser_search`/);
 
     const mdRootRes = await fetch(`${base}/`, { headers: { accept: 'text/markdown, text/html;q=0.9' } });
     assert.equal(mdRootRes.status, 200);
@@ -1703,4 +1733,273 @@ test('runPublicHttp binds dual-stack by default so both IPv4 127.0.0.1 and IPv6 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('priser helpers parse Prisjagt IDs, UCP SSE/JSON payloads, Algolia key expiry, and HTML', () => {
+  assert.equal(parsePrisjagtProductId(14604268), 14604268);
+  assert.equal(parsePrisjagtProductId('14604268'), 14604268);
+  assert.equal(parsePrisjagtProductId('https://prisjagt.dk/product.php?p=14604268'), 14604268);
+  assert.equal(parsePrisjagtProductId('https://www.prisjagt.dk/p14604268'), 14604268);
+  assert.throws(() => parsePrisjagtProductId('not-an-id'), /Could not parse Prisjagt product ID/);
+
+  const sse =
+    'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\\"products\\":[{\\"id\\":\\"1345611\\"}]}"}]}}\n\n';
+  const parsedSse = parseUcpMcpPayload(sse) as { products: { id: string }[] };
+  assert.equal(parsedSse.products[0]?.id, '1345611');
+
+  const rawKey = Buffer.from('abc123restrictIndices=commerce_*&validUntil=1800000000').toString('base64');
+  assert.equal(parseAlgoliaKeyExpiryMs(rawKey), 1800000000 * 1000);
+  assert.equal(parseAlgoliaKeyExpiryMs('not-a-valid-until'), undefined);
+
+  assert.equal(stripHtml('<h2>Laptop</h2><p>RTX 5060 &amp; Ryzen 7</p>'), 'Laptop\nRTX 5060 & Ryzen 7');
+});
+
+test('PriserClient searches all 4 Danish sources, handles partial failures, retries expired Algolia keys, and fetches offers & product details', async () => {
+  let algoliaKeyCalls = 0;
+  let algoliaQueryCalls = 0;
+  const keyBase64 = Buffer.from('deadbeefrestrictIndices=commerce_*&validUntil=1999999999').toString('base64');
+
+  const mockFetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === 'https://prisjagt.dk/_internal/bff') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { query: string; variables?: Record<string, unknown> };
+      if (body.query.includes('newSearch')) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              newSearch: {
+                results: {
+                  products: {
+                    nodes: [
+                      {
+                        __typename: 'Product',
+                        productId: 14604268,
+                        name: 'Lenovo Legion 5 RTX 5060',
+                        pathName: '/product.php?p=14604268',
+                        priceSummary: { regular: 11499 },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          data: {
+            product: {
+              id: 14604268,
+              name: 'Lenovo Legion 5 RTX 5060',
+              pathName: '/product.php?p=14604268',
+              brand: { name: 'Lenovo' },
+              category: { name: 'Bærbar computer' },
+              priceSummary: { regular: 11499 },
+              prices: {
+                nodes: [
+                  {
+                    name: 'Lenovo Legion 5',
+                    price: { inclShipping: 11990, exclShipping: 11990 },
+                    store: { id: 1, name: 'Proshop' },
+                    externalUri: 'https://prisjagt.dk/go-to-shop/1/offer/99',
+                    stock: { status: 'in_stock', statusText: '' },
+                  },
+                  {
+                    name: 'Lenovo Legion 5',
+                    price: { inclShipping: null, exclShipping: 11499 },
+                    store: { id: 2, name: 'Elgiganten' },
+                    externalUri: '',
+                    stock: { status: 'in_stock', statusText: '' },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url === 'https://www.komplett.dk/api/ucp/mcp') {
+      const req = JSON.parse(String(init?.body ?? '{}')) as { params?: { name?: string } };
+      const tool = req.params?.name;
+      const inner =
+        tool === 'get_product'
+          ? {
+              product: {
+                id: '1345611',
+                title: 'GIGABYTE AERO X16 16" QHD 165Hz',
+                url: 'https://www.komplett.dk/product/1345611?utm_source=ucp',
+                price_range: { min: { amount: 1279000, currency: 'DKK' } },
+                list_price_range: { min: { amount: 1949000, currency: 'DKK' } },
+                description: { plain: 'GeForce RTX 5060, Ryzen AI 7', html: '<p>GeForce RTX 5060, 16 GB RAM</p>' },
+                categories: [{ value: 'Gaming > Gaming laptop', taxonomy: 'merchant' }],
+                variants: [
+                  {
+                    id: '1345611',
+                    barcodes: [{ type: 'GTIN', value: '4719331764487' }],
+                    availability: { available: true, status: 'in_stock' },
+                  },
+                ],
+              },
+            }
+          : {
+              products: [
+                {
+                  id: '1345611',
+                  title: 'GIGABYTE AERO X16 16" QHD 165Hz',
+                  url: 'https://www.komplett.dk/product/1345611?utm_source=ucp',
+                  price_range: { min: { amount: 1279000, currency: 'DKK' } },
+                  list_price_range: { min: { amount: 1949000, currency: 'DKK' } },
+                  description: { plain: 'GeForce RTX 5060, Ryzen AI 7' },
+                  variants: [
+                    {
+                      id: '1345611',
+                      barcodes: [{ type: 'GTIN', value: '4719331764487' }],
+                      availability: { available: true, status: 'in_stock' },
+                    },
+                  ],
+                },
+              ],
+            };
+      return new Response(
+        `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(inner) }] } })}\n\n`,
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      );
+    }
+
+    if (url === 'https://www.elgiganten.dk/api/algolia/signed-api-key') {
+      algoliaKeyCalls++;
+      return new Response(JSON.stringify({ apiKey: keyBase64 }), { status: 200 });
+    }
+
+    if (url.includes('algolia.net')) {
+      algoliaQueryCalls++;
+      if (algoliaQueryCalls === 1) {
+        return new Response(JSON.stringify({ message: 'expired' }), { status: 403 });
+      }
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              hits: [
+                {
+                  objectID: '1130199',
+                  title: 'Asus TUF F16 RTX 5060',
+                  brand: 'Asus',
+                  price: { amount: 12999, currency: 'DKK' },
+                  discountAmount: 2000,
+                  isBuyableOnline: true,
+                  storesWithStock: ['101', '102'],
+                  shortDescription: 'RTX 5060 · 16 GB RAM · 512 GB SSD',
+                  manufacturerArticleNumber: 'FX608JMI',
+                  GTIN: '4711387000001',
+                  urlB2C: 'https://www.elgiganten.dk/product/1130199/1130199',
+                },
+              ],
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.startsWith('https://www.power.dk/api/v2/productlists')) {
+      return new Response(
+        JSON.stringify({
+          products: [
+            {
+              productId: 4125280,
+              title: 'Lenovo LOQ Essential RTX 5060',
+              manufacturerName: 'Lenovo',
+              categoryName: 'Bærbar gaming PC',
+              price: 10999,
+              stockCount: 5,
+              clickNCollectStoreCount: 3,
+              storesStockCount: 4,
+              canAddToCart: true,
+              salesArguments: 'RTX 5060 8 GB\n16 GB RAM',
+              shortDescription: '144 Hz IPS',
+              productManufactorIdentity: '83SC001AMX',
+              url: '/p-4125280/',
+              productReview: { overallAverageRating: 4.5, overallTotalReviewCount: 12 },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url === 'https://www.power.dk/api/v2/products?ids=4125280') {
+      return new Response(
+        JSON.stringify([
+          {
+            productId: 4125280,
+            title: 'Lenovo LOQ Essential RTX 5060',
+            manufacturerName: 'Lenovo',
+            categoryName: 'Bærbar gaming PC',
+            price: 10999,
+            stockCount: 5,
+            clickNCollectStoreCount: 3,
+            storesStockCount: 4,
+            canAddToCart: true,
+            salesArguments: 'RTX 5060 8 GB\n16 GB RAM',
+            url: '/p-4125280/',
+          },
+        ]),
+        { status: 200 },
+      );
+    }
+
+    throw new Error(`Unexpected fetch URL: ${url}`);
+  }) as unknown as typeof fetch;
+
+  const client = new PriserClient(mockFetch);
+  const searchOut = await callSingleTool((s) => registerPriserTools(s, client), 'priser_search', {
+    query: 'rtx 5060 laptop',
+    sort: 'price_asc',
+  });
+  assert.equal(algoliaKeyCalls, 2, 'should refresh Algolia key once on 403');
+  assert.match(searchOut, /\[power:4125280\] Lenovo LOQ Essential RTX 5060/);
+  assert.match(searchOut, /\[prisjagt:14604268\] Lenovo Legion 5 RTX 5060/);
+  assert.match(searchOut, /\[komplett:1345611\] GIGABYTE AERO X16/);
+  assert.match(searchOut, /\[elgiganten:1130199\] Asus TUF F16 RTX 5060/);
+  assert.match(searchOut, /10\.999,00 kr\./);
+  assert.match(searchOut, /12\.790,00 kr\./);
+  assert.match(searchOut, /før 19\.490,00 kr\./);
+  assert.doesNotMatch(searchOut, /utm_source=ucp/);
+
+  const offersOut = await callSingleTool((s) => registerPriserTools(s, client), 'priser_offers', {
+    productId: 'https://prisjagt.dk/product.php?p=14604268',
+  });
+  assert.match(offersOut, /Elgiganten.*11\.499,00 kr\./);
+  assert.match(offersOut, /Proshop.*11\.990,00 kr\./);
+  assert.ok(offersOut.indexOf('Elgiganten') < offersOut.indexOf('Proshop'), 'offers should be sorted cheapest first');
+
+  const prodOut = await callSingleTool((s) => registerPriserTools(s, client), 'priser_product', {
+    source: 'komplett',
+    id: '1345611',
+  });
+  assert.match(prodOut, /GIGABYTE AERO X16/);
+  assert.match(prodOut, /4719331764487/);
+  assert.match(prodOut, /På lager/);
+
+  // Reject unsafe IDs (prevents Algolia filter injection)
+  await assert.rejects(() => client.getElgigantenProduct('1130199" OR "1"="1'), /Invalid Elgiganten\.dk product ID/);
+  await assert.rejects(() => client.getPowerProduct('4125280&foo=bar'), /Invalid Power\.dk product ID/);
+
+  // Partial failure resilience: one failing source must not block the remaining sources
+  const flakyFetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('power.dk')) return new Response('down', { status: 503 });
+    return mockFetch(input, init);
+  }) as unknown as typeof fetch;
+  const flakyClient = new PriserClient(flakyFetch);
+  const partial = await flakyClient.search('rtx 5060', { sources: ['prisjagt', 'power'] });
+  assert.equal(partial.items.length, 1);
+  assert.equal(partial.items[0]?.source, 'prisjagt');
+  assert.match(partial.sourceErrors.power ?? '', /503/);
+});
+
 

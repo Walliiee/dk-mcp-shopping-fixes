@@ -89,7 +89,7 @@ const LOCAL_COPY: Record<
     h1: 'Control your Danish AI tools.',
     lead: 'Everything here stays on your own computer. Bank credentials and sessions are encrypted with AES-256-GCM (Keychain on macOS) and never leave your device.',
     sec1H2: '01 / Service Status',
-    sec1Sub: 'Live overview of all 23 DK-MCP modules on this machine.',
+    sec1Sub: 'Live overview of all 24 DK-MCP modules on this machine.',
     loading: 'Loading…',
     ready: 'Ready',
     setup: 'Setup',
@@ -128,7 +128,7 @@ const LOCAL_COPY: Record<
     h1: 'Styr dine danske AI-værktøjer.',
     lead: 'Alt her forbliver på din egen computer. Banknøgler og sessioner krypteres med AES-256-GCM (Nøglering på macOS) og forlader aldrig din enhed.',
     sec1H2: '01 / Tjenestestatus',
-    sec1Sub: 'Live overblik over alle 23 DK-MCP-moduler på denne maskine.',
+    sec1Sub: 'Live overblik over alle 24 DK-MCP-moduler på denne maskine.',
     loading: 'Indlæser…',
     ready: 'Klar',
     setup: 'Opsætning',
@@ -874,6 +874,13 @@ export function createLocalSetupApp(port: number): Server {
         { name: 'tilbud', ready: true, detail: da ? 'Offentlig · Tilbudsaviser' : 'Public · Weekly flyers' },
         { name: 'love', ready: true, detail: da ? 'Offentlig · Retsinformation' : 'Public · Danish legislation' },
         { name: 'svoemmehal', ready: true, detail: da ? 'Offentlig · 104+ svømmehaller' : 'Public · 104+ swimming pools' },
+        {
+          name: 'priser',
+          ready: true,
+          detail: da
+            ? 'Offentlig · Prisjagt (inkl. Proshop), Komplett, Elgiganten & Power'
+            : 'Public · Prisjagt (incl. Proshop), Komplett, Elgiganten & Power',
+        },
       ];
       json(res, 200, {
         services,

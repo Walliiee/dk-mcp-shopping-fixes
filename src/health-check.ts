@@ -1,5 +1,5 @@
 /**
- * Automated live health & smoke verification for all 18 public Danish modules.
+ * Automated live health & smoke verification for all 20 public Danish modules.
  *
  * Used by:
  *   - `dk-mcp check-live` / `npm run test:live` (CLI & scheduled weekly CI)
@@ -222,6 +222,13 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
     tier: 'commercial',
     tool: 'svoemmehal_search',
     args: { query: 'København', limit: 2 },
+  },
+  {
+    module: 'priser',
+    label: 'Danske Priser',
+    tier: 'commercial',
+    tool: 'priser_search',
+    args: { query: 'airpods', limitPerSource: 2 },
   },
 ];
 

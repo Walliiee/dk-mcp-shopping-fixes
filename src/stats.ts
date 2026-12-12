@@ -35,9 +35,10 @@ export type PublicModuleId =
   | 'bil'
   | 'tilbud'
   | 'love'
-  | 'svoemmehal';
+  | 'svoemmehal'
+  | 'priser';
 
-/** Explicit allowlist mapping all 37 public tools to their 19 modules. Arbitrary names are ignored. */
+/** Explicit allowlist mapping all 40 public tools to their 20 modules. Arbitrary names are ignored. */
 export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = Object.freeze({
   dba_search: 'dba',
   dba_get_listing: 'dba',
@@ -76,6 +77,9 @@ export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = O
   love_read: 'love',
   svoemmehal_search: 'svoemmehal',
   svoemmehal_info: 'svoemmehal',
+  priser_search: 'priser',
+  priser_offers: 'priser',
+  priser_product: 'priser',
 });
 
 export interface PersistedCounters {

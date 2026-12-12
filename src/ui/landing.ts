@@ -3,7 +3,7 @@
  *   - Calm editorial light canvas (#f8f8f5) with anchored, gently morphing grey shards
  *   - Restrained Skarnlabs craft: official shattered SL mark, chamfered plate accents, Schibsted Grotesk + JetBrains Mono
  *   - Bilingual EN + DA following browser language with instant DA / EN switcher
- *   - All 23 Danish modules (19 public / 37 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
+ *   - All 24 Danish modules (20 public / 40 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
  *     quiet prompt-first live test, and interactive module guides
  */
 
@@ -208,6 +208,8 @@ interface LandingCopy {
   svcLoveDesc: string;
   svcSvoemName: string;
   svcSvoemDesc: string;
+  svcPriserName: string;
+  svcPriserDesc: string;
   svcBankName: string;
   svcBankDesc: string;
   svcDbaLocName: string;
@@ -434,7 +436,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Built-in MCP prompts & portable agent skills',
       flowsH2: 'Ready-made Danish flows',
       flowsSub:
-        'The real value isn’t 37 isolated tools — it’s chaining them together. All 10 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
+        'The real value isn’t 40 isolated tools — it’s chaining them together. All 10 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
       flowsFooterHtml:
         'Using Claude Code, Cursor, or Antigravity? Browse all 14 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       copiedPrompt: 'Copied example prompt',
@@ -458,6 +460,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         tilbud: 'Weekly Offers',
         love: 'Danish Law',
         svoemmehal: 'Swimming Pools',
+        priser: 'Danish Prices',
       },
       copyUrl: 'Copy URL',
       copyShort: 'Copy',
@@ -477,7 +480,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 19 modules · 37 tools · 10 flows',
+      pubTag: 'Hosted · 20 modules · 40 tools · 10 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -485,7 +488,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       catShop: 'Shopping & prices',
       catHome: 'Home, car & law',
       catSociety: 'Society & data',
-      svcShowAll: 'Show all 19 modules',
+      svcShowAll: 'Show all 20 modules',
       svcShowLess: 'Show fewer',
       svcSuggestName: 'Missing a Danish source?',
       svcSuggestDesc: 'Suggest a module or open a PR on GitHub (MIT)',
@@ -504,7 +507,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p3Title: 'Private stays on your machine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
       p4Title: 'Continuously verified',
-      p4Body: 'All 19 public Danish sources (13 official open APIs + 6 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
+      p4Body: 'All 20 public Danish sources (13 official open APIs + 7 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
       verifyChecking: 'Automated source verification active · /status.json',
       verifyAllOk: 'public sources verified',
       verifyPartial: 'public sources live',
@@ -560,6 +563,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcLoveDesc: 'Search & read official Danish law paragraphs (§)',
       svcSvoemName: 'Svømmehaller',
       svcSvoemDesc: '104+ Danish pools, facilities, prices & live SvømKBH hours',
+      svcPriserName: 'Danske Priser',
+      svcPriserDesc: 'Prisjagt (incl. Proshop), Komplett, Elgiganten & Power in DKK',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only balances, spending & subscriptions',
       svcDbaLocName: 'DBA.dk Seller',
@@ -588,7 +593,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Post copied — paste it into a Theta group or message',
       shareCopiedMeningspunktet: 'Post copied — paste it on Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Everyday Denmark, connected. 19 public Danish MCP modules (37 tools) + 100% local personal mode.',
+        'DK-MCP — Everyday Denmark, connected. 20 public Danish MCP modules (40 tools) + 100% local personal mode.',
       seoKeywords:
         'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hosted · GDPR',
@@ -795,6 +800,18 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['svoemmehal_search', 'svoemmehal_info'],
+        },
+        priser: {
+          badge: 'Hosted · Prisjagt · Komplett · Elgiganten · Power',
+          title: 'Danish Retail & Electronics Prices (Danske Priser)',
+          sub: 'Compare live DKK prices and stock across Prisjagt.dk (100+ Danish shops including Proshop, CompuMail, Føniks & CDON), Komplett.dk (official UCP catalog), Elgiganten.dk, and Power.dk.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Compare prices in one call', 'Ask: "Find de bedste danske priser på en RTX 5060 gaming-laptop på Prisjagt, Komplett, Elgiganten og Power."'],
+            ['Inspect every shop offer', 'Calls priser_offers on any Prisjagt product to compare Proshop, Komplett, Elgiganten, shipping & stock side-by-side.'],
+          ],
+          code: mcpUrl,
+          tools: ['priser_search', 'priser_offers', 'priser_product'],
         },
         cvr: {
           badge: 'Hosted · Erhvervsstyrelsen',
@@ -1159,7 +1176,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Indbyggede MCP-prompts & bærbare agent-skills',
       flowsH2: 'Færdige danske flows',
       flowsSub:
-        'Den virkelige værdi er ikke 37 enkelte værktøjer — det er at kæde dem sammen. Alle 10 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
+        'Den virkelige værdi er ikke 40 enkelte værktøjer — det er at kæde dem sammen. Alle 10 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
       flowsFooterHtml:
         'Bruger du Claude Code, Cursor eller Antigravity? Se alle 14 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       copiedPrompt: 'Eksempelprompt kopieret',
@@ -1183,6 +1200,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         tilbud: 'Tilbudsaviser',
         love: 'Danske Love',
         svoemmehal: 'Svømmehaller',
+        priser: 'Danske Priser',
       },
       copyUrl: 'Kopiér URL',
       copyShort: 'Kopiér',
@@ -1202,7 +1220,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 19 moduler · 37 værktøjer · 10 flows',
+      pubTag: 'Hostet · 20 moduler · 40 værktøjer · 10 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -1210,7 +1228,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       catShop: 'Indkøb & priser',
       catHome: 'Bolig, bil & love',
       catSociety: 'Samfund & data',
-      svcShowAll: 'Vis alle 19 moduler',
+      svcShowAll: 'Vis alle 20 moduler',
       svcShowLess: 'Vis færre',
       svcSuggestName: 'Mangler en dansk kilde?',
       svcSuggestDesc: 'Foreslå et modul eller åbn en PR på GitHub (MIT)',
@@ -1229,7 +1247,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p3Title: 'Privat bliver på din maskine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
       p4Title: 'Løbende verificeret',
-      p4Body: 'Alle 19 offentlige danske datakilder (13 officielle åbne API’er + 6 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
+      p4Body: 'Alle 20 offentlige danske datakilder (13 officielle åbne API’er + 7 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
       verifyChecking: 'Automatisk kildeverificering aktiv · /status.json',
       verifyAllOk: 'offentlige kilder verificeret',
       verifyPartial: 'offentlige kilder live',
@@ -1285,6 +1303,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcLoveDesc: 'Søg og læs officielle danske lovparagraffer (§)',
       svcSvoemName: 'Svømmehaller',
       svcSvoemDesc: '104+ danske svømmehaller, bassiner, priser & live SvømKBH-tider',
+      svcPriserName: 'Danske Priser',
+      svcPriserDesc: 'Prisjagt (inkl. Proshop), Komplett, Elgiganten & Power i DKK',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Læseadgang til saldi, forbrug og abonnementer',
       svcDbaLocName: 'DBA.dk Sælger',
@@ -1313,7 +1333,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Tekst og link kopieret — indsæt i en gruppe eller besked på Theta',
       shareCopiedMeningspunktet: 'Tekst og link kopieret — indsæt på Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Hverdagens Danmark, forbundet. 19 åbne danske MCP-moduler (37 værktøjer) + 100 % lokal privat tilstand.',
+        'DK-MCP — Hverdagens Danmark, forbundet. 20 åbne danske MCP-moduler (40 værktøjer) + 100 % lokal privat tilstand.',
       seoKeywords:
         'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hostet · GDPR',
@@ -1520,6 +1540,18 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['svoemmehal_search', 'svoemmehal_info'],
+        },
+        priser: {
+          badge: 'Hostet · Prisjagt · Komplett · Elgiganten · Power',
+          title: 'Danske Priser (Elektronik & detail)',
+          sub: 'Sammenlign live priser i DKK og lagerstatus på tværs af Prisjagt.dk (100+ danske butikker inkl. Proshop, CompuMail, Føniks & CDON), Komplett.dk (officielt UCP-katalog), Elgiganten.dk og Power.dk.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Sammenlign i ét opslag', 'Spørg: "Find de bedste danske priser på en RTX 5060 gaming-laptop på Prisjagt, Komplett, Elgiganten og Power."'],
+            ['Se alle butikstilbud', 'Kalder priser_offers på et Prisjagt-produkt og sammenligner Proshop, Komplett, Elgiganten, fragt og lagerstatus side om side.'],
+          ],
+          code: mcpUrl,
+          tools: ['priser_search', 'priser_offers', 'priser_product'],
         },
         cvr: {
           badge: 'Hostet · Erhvervsstyrelsen',
@@ -2038,7 +2070,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       ? [
           {
             q: 'Hvad er DK-MCP?',
-            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 19 offentlige danske datakilder (37 værktøjer) som elpriser, Boligsiden/BBR, Motorregister, CVR, DMI vejr, Retsinformation og DBA.',
+            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 20 offentlige danske datakilder (40 værktøjer) som elpriser, Boligsiden/BBR, Motorregister, Danske Priser (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI vejr, Retsinformation og DBA.',
           },
           {
             q: 'Gemmer dkmcp.dk persondata eller cookies?',
@@ -2052,7 +2084,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       : [
           {
             q: 'What is DK-MCP?',
-            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 19 public Danish data sources (37 tools), including electricity prices, Boligsiden/BBR, Motorregister, CVR, DMI weather, Retsinformation, and DBA.',
+            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 20 public Danish data sources (40 tools), including electricity prices, Boligsiden/BBR, Motorregister, Danish Prices (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI weather, Retsinformation, and DBA.',
           },
           {
             q: 'Does dkmcp.dk store personal data or use cookies?',
@@ -2099,6 +2131,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           'Elpriser & CO2 (Energinet DK1/DK2)',
           'Boligsiden, BBR, Lejebolig & Realkredit',
           'DBA.dk & GulogGratis.dk',
+          'Danske Priser (Prisjagt incl. Proshop, Komplett UCP, Elgiganten & Power)',
           'Motorregister (DMR nummerplade)',
           'CVR Register & Adressevælger (DAR)',
           'DMI Harmonie Weather, Sea Temp & Pollen/AQI',
@@ -2116,7 +2149,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         documentation: `${canonicalOrigin}/llms.txt`,
         termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
         description:
-          'Public stateless read-only Model Context Protocol server exposing 19 Danish public data modules (37 tools) with zero login, zero cookies, and zero user tracking.',
+          'Public stateless read-only Model Context Protocol server exposing 20 Danish public data modules (40 tools) with zero login, zero cookies, and zero user tracking.',
         provider: { '@id': 'https://skarnlabs.dk/#organization' },
       },
       {
@@ -3797,9 +3830,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
             </a>
           </div>
           <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
-            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">19</span></button>
+            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">20</span></button>
             <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">6</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">5</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">6</span></button>
             <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">4</span></button>
             <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">4</span></button>
           </div>
@@ -3812,6 +3845,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
               <button class="svc-btn" type="button" data-cat="daily" data-service="vejr">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="vejr"></span><span data-i18n="svcVejrName">${c.svcVejrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" data-service="priser">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="priser"></span><span data-i18n="svcPriserName">${c.svcPriserName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcPriserDesc">${c.svcPriserDesc}</span>
               </button>
               <button class="svc-btn" type="button" data-cat="shop" data-service="dba_public">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dba"></span><span data-i18n="svcDbaPubName">${c.svcDbaPubName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
@@ -5034,6 +5071,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           name: 'tilbud_search',
           description: 'Search weekly Danish supermarket and retail offers (eTilbudsavis) across Netto, Føtex, Bilka, REMA 1000, Lidl and more.',
           inputSchema: { type: 'object', properties: { query: { type: 'string' }, city: { type: 'string' } }, required: ['query'] },
+        },
+        {
+          name: 'priser_search',
+          description: 'Compare live Danish retail and electronics prices in DKK across Prisjagt.dk (incl. Proshop), Komplett.dk, Elgiganten.dk, and Power.dk.',
+          inputSchema: { type: 'object', properties: { query: { type: 'string' }, maxPrice: { type: 'number' } }, required: ['query'] },
         },
         {
           name: 'love_search',

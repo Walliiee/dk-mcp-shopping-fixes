@@ -4,17 +4,18 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **19 public Danish modules (37 tools)** — DBA & GulogGratis search, Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
+- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **20 public Danish modules (40 tools)** — DBA & GulogGratis search, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
 - **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
 
 ---
 
-## Services included (23 modules)
+## Services included (24 modules)
 
 | Module | What it does | Public Hosted (`dkmcp.dk`) | Local (`dk-mcp`) |
 | --- | --- | :---: | :---: |
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
 | **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
+| **`priser`** | **Danske Priser**: live Danish retail & electronics price comparison across **Prisjagt.dk** (100+ shops incl. **Proshop**, CompuMail, Føniks, CDON), **Komplett.dk** (official UCP catalog), **Elgiganten.dk**, and **Power.dk** | Full (3 tools) | Full (3 tools) |
 | **`bolig`** | **Boligsiden.dk, Byggegrunde, BBR, Lejebolig.dk & Realkredit**: search homes & building plots (`helårsgrund`/`fritidsgrund`, `lotAreaMin/Max`), BBR facts, past sales, postcode rent medians (`kr./m²`), & live Danish mortgage rates (Fastforrentet, F-kort, F3, F5 + monthly payment estimates) | Full (5 tools) | Full (5 tools) |
 | **`bil`** | **Motorregister (DMR)** via license plate (`nummerplade`): vehicle specs, trailer weight, full periodic inspection (`syn`) & odometer history, insurance & debt check | Full (1 tool) | Full (1 tool) |
 | **`tilbud`** | **Tilbudsaviser (eTilbudsavis)**: live weekly supermarket & retail flyers across Netto, Føtex, Bilka, REMA 1000, Lidl, Meny, SuperBrugsen, Kvickly, jem & fix, Bauhaus… | Full (2 tools) | Full (2 tools) |
@@ -155,13 +156,13 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 37 tools, 10 cross-service workflow prompts)
+- `POST /mcp` — Stateless Streamable HTTP MCP (20 public zero-PII modules, 40 tools, 10 cross-service workflow prompts)
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
 - `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 14 portable playbooks)
 - `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
 - `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
-- `GET /status.json` — Cached automated live verification snapshot across all 19 public Danish sources, split by reliability tier (**13 official open APIs** + **6 commercial sites**)
+- `GET /status.json` — Cached automated live verification snapshot across all 20 public Danish sources, split by reliability tier (**13 official open APIs** + **7 commercial sites**)
 - `GET /stats` — Anonymous integer usage counters & live Denmark pulse
 - `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
@@ -173,13 +174,13 @@ node dist/index.js serve-http --port 3000
 # Update a local installation (~/.dk-mcp)
 node dist/index.js update
 
-# Run live read-only smoke checks across all 19 public Danish sources
+# Run live read-only smoke checks across all 20 public Danish sources
 npm run test:live
 # Or also verify the deployed public endpoint:
 node dist/index.js check-live --url https://dkmcp.dk/mcp
 ```
 
-All 19 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
+All 20 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
 
 ---
 
@@ -187,7 +188,7 @@ All 19 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,hav,luft,bolig,bil,tilbud,love,svoemmehal` |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal` |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
 | `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |
 | `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` | | Holdsport login (local only) |
@@ -202,4 +203,4 @@ All 19 public sources are also verified automatically every week via GitHub Acti
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, or any other listed public or commercial Danish service. Weather, marine, and air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, GulogGratis, Prisjagt/Prisjakt, Komplett, Elgiganten/Elkjøp, Power, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, or any other listed public or commercial Danish service. Weather, marine, and air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.

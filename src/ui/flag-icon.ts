@@ -154,7 +154,7 @@ const SITE_WEBMANIFEST = Buffer.from(
       name: 'DK-MCP — Everyday Denmark, connected',
       short_name: 'DK-MCP',
       description:
-        'Open-source MCP server for everyday life in Denmark by Skarnlabs. 19 public Danish modules (37 tools) plus 100% local personal connectors.',
+        'Open-source MCP server for everyday life in Denmark by Skarnlabs. 20 public Danish modules (40 tools) plus 100% local personal connectors.',
       start_url: '/',
       display: 'browser',
       background_color: '#f8f8f5',

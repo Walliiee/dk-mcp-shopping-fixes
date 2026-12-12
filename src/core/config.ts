@@ -30,6 +30,7 @@ export const ALL_SERVICES = [
   'tilbud',
   'love',
   'svoemmehal',
+  'priser',
 ] as const;
 export type ServiceName = (typeof ALL_SERVICES)[number];
 
@@ -53,6 +54,7 @@ export const PUBLIC_SERVICES: readonly ServiceName[] = [
   'tilbud',
   'love',
   'svoemmehal',
+  'priser',
 ];
 
 export function parseEnabledServices(raw?: string): Set<ServiceName> {
