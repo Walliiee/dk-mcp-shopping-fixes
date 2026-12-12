@@ -53,13 +53,34 @@ interface LandingCopy {
   step2Desc: string;
   step3Title: string;
   step3Desc: string;
-  demoLabel: string;
-  demoSubHtml: string;
-  flow1: string;
-  flow3Default: string;
-  flow4: string;
-  demoIdle: string;
-  demoCalling: string;
+  heroCta: string;
+  heroHow: string;
+  stageOneBadge: string;
+  stageSub: string;
+  stageAuto: string;
+  stagePlay: string;
+  stageAsk: string;
+  stageHub: string;
+  stageLiveTag: string;
+  stageLocalTag: string;
+  stageLiveSample: string;
+  stageLocalEnc: string;
+  stageCalling: string;
+  stageAnswer: string;
+  stageProto: string;
+  stageMore: string;
+  spec1K: string;
+  spec1T: string;
+  spec1D: string;
+  spec2K: string;
+  spec2T: string;
+  spec2DHtml: string;
+  spec3K: string;
+  spec3T: string;
+  spec3D: string;
+  spec4K: string;
+  spec4T: string;
+  spec4D: string;
   servicesH2: string;
   epigraph: string;
   pubPill: string;
@@ -123,15 +144,15 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       description:
         'One open-source MCP server for everyday life in Denmark, crafted by Skarnlabs. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
       navConnect: 'Connect',
-      navLive: 'Live test',
+      navLive: 'Live demo',
       navServices: 'Services',
-      eyebrow: 'Skarnlabs Open Protocol · Zero Login · Zero Tracking',
+      eyebrow: 'One MCP · 15 Danish Services · Free & Open',
       h1: 'Everyday Denmark, quietly connected.',
       poemHtml:
-        'Between school plans and soccer rain, cheap midnight kilowatts and things outgrown in the cellar — one open-source MCP server bringing <strong>the rhythm of Danish life</strong> to whichever AI assistant you already use.',
+        'Add <strong>one link</strong> to your AI assistant. Ask about electricity prices, REMA deals, school plans, weather, DBA, or your bank — without juggling 15 apps.',
       worksWith: 'Works with:',
       anyClient: 'Any MCP client',
-      endpointLabel: 'Public MCP Endpoint (Streamable HTTP)',
+      endpointLabel: 'One Public MCP Endpoint · Streamable HTTP',
       onlinePill: 'Online · 11 public modules · 20 tools',
       copyUrl: 'Copy URL',
       copyShort: 'Copy',
@@ -140,19 +161,40 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       copiedJson: 'Copied MCP JSON config',
       copiedInstaller: 'Copied 1-line installer',
       copiedGeneric: 'Copied to clipboard',
-      step1Title: 'Copy the URL',
+      step1Title: 'Copy one link',
       step1Desc: 'No signup, no API key, no cookies. Open to all.',
-      step2Title: 'Add to your AI',
-      step2Desc: 'Paste into Claude, ChatGPT, Cursor, VS Code, or any MCP client.',
-      step3Title: 'Ask Denmark',
-      step3Desc: 'DBA, Elpriser & CO2, CVR, REMA 1000, DR, Folketinget & more.',
-      demoLabel: 'Live Interactive Demo',
-      demoSubHtml: 'Press any button to run a real <code>POST /mcp</code> query against live Danish data.',
-      flow1: '1. Your AI Client',
-      flow3Default: '3. Danish API',
-      flow4: '4. Live Answer ✓',
-      demoIdle: 'Click any button above to watch a live Danish MCP tool call in action.',
-      demoCalling: 'Calling',
+      step2Title: 'Paste into your AI',
+      step2Desc: 'Works in Claude, ChatGPT, Cursor, VS Code, or any MCP client.',
+      step3Title: 'Ask in plain Danish',
+      step3Desc: 'One server routes to Elpriser, REMA, DBA, CVR, DR & local tools.',
+      heroCta: 'Copy MCP link',
+      heroHow: 'How to connect →',
+      stageOneBadge: '1 MCP',
+      stageSub: '· 15 sub-MCPs',
+      stageAuto: '❚❚ Auto',
+      stagePlay: '▶ Play',
+      stageAsk: 'Ask',
+      stageHub: 'ONE MCP · dk-mcp',
+      stageLiveTag: 'Live',
+      stageLocalTag: 'Local',
+      stageLiveSample: 'Live · Sample',
+      stageLocalEnc: 'Local · Encrypted',
+      stageCalling: 'Calling /mcp',
+      stageAnswer: 'Answer',
+      stageProto: 'Protocol',
+      stageMore: '+6 more: Nemlig · Adresser · Folketinget · DST · Valuta · Helligdage',
+      spec1K: '01 · ONE SERVER',
+      spec1T: 'Streamable HTTP + stdio',
+      spec1D: 'One modular MCP server routing 15 Danish domains — stateless HTTP in the cloud, full stdio on your desk.',
+      spec2K: '02 · HARD BOUNDARY',
+      spec2T: 'Zero-PII public split',
+      spec2DHtml: 'Personal tools (<code>bank_*</code>, <code>aula_*</code>, <code>dba_publish_*</code>) are physically excluded from the hosted server.',
+      spec3K: '03 · LOCAL CRYPTO',
+      spec3T: 'AES-256-GCM Keychain',
+      spec3D: 'MitID and PSD2 Open Banking tokens stay encrypted on your machine. Nothing personal ever leaves.',
+      spec4K: '04 · SAFE WRITES',
+      spec4T: 'Human-in-the-loop',
+      spec4D: 'Every write action — publishing ads, replying, RSVPs — previews first and waits for your explicit approval.',
       servicesH2: 'Open in the cloud. Private on your desk.',
       epigraph:
         "What belongs to Denmark stays open here. What belongs to you — your bank, your kids' school, your messages — stays encrypted on your own machine.",
@@ -409,15 +451,15 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       description:
         'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
       navConnect: 'Forbind',
-      navLive: 'Live test',
+      navLive: 'Live demo',
       navServices: 'Tjenester',
-      eyebrow: 'Skarnlabs Open Protocol · Ingen Login · Ingen Tracking',
+      eyebrow: 'Én MCP · 15 danske tjenester · Gratis & åben',
       h1: 'Hverdagens Danmark, stille forbundet.',
       poemHtml:
-        'Mellem ugeplaner og fodboldregn, billige nattetimer og ting der er vokset ud af kælderen — én open-source MCP-server der forbinder <strong>rytmen i dansk hverdag</strong> med den AI-assistent du allerede bruger.',
+        'Tilføj <strong>ét link</strong> til din AI-assistent. Spørg om elpriser, REMA-tilbud, skoleplaner, vejr, DBA eller din bank — uden at skifte mellem 15 apps.',
       worksWith: 'Virker med:',
       anyClient: 'Enhver MCP-klient',
-      endpointLabel: 'Offentligt MCP-endpoint (Streamable HTTP)',
+      endpointLabel: 'Ét offentligt MCP-endpoint · Streamable HTTP',
       onlinePill: 'Online · 11 offentlige moduler · 20 værktøjer',
       copyUrl: 'Kopiér URL',
       copyShort: 'Kopiér',
@@ -426,19 +468,40 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       copiedJson: 'MCP JSON-konfig kopieret',
       copiedInstaller: '1-linjers installer kopieret',
       copiedGeneric: 'Kopieret til udklipsholder',
-      step1Title: 'Kopiér URL’en',
+      step1Title: 'Kopiér ét link',
       step1Desc: 'Ingen konto, ingen API-nøgle, ingen cookies. Åben for alle.',
-      step2Title: 'Tilføj til din AI',
-      step2Desc: 'Indsæt i Claude, ChatGPT, Cursor, VS Code eller en anden MCP-klient.',
-      step3Title: 'Spørg Danmark',
-      step3Desc: 'DBA, elpriser & CO2, CVR, REMA 1000, DR, Folketinget m.m.',
-      demoLabel: 'Live interaktiv demo',
-      demoSubHtml: 'Tryk på en knap for at køre en ægte <code>POST /mcp</code>-forespørgsel mod live danske data.',
-      flow1: '1. Din AI-klient',
-      flow3Default: '3. Dansk API',
-      flow4: '4. Live svar ✓',
-      demoIdle: 'Klik på en knap ovenfor for at se et live dansk MCP-kald i aktion.',
-      demoCalling: 'Kalder',
+      step2Title: 'Indsæt i din AI',
+      step2Desc: 'Virker i Claude, ChatGPT, Cursor, VS Code eller en anden MCP-klient.',
+      step3Title: 'Spørg på helt almindeligt dansk',
+      step3Desc: 'Én server router til Elpriser, REMA, DBA, CVR, DR & lokale værktøjer.',
+      heroCta: 'Kopiér MCP-link',
+      heroHow: 'Sådan forbinder du →',
+      stageOneBadge: '1 MCP',
+      stageSub: '· 15 under-MCP’er',
+      stageAuto: '❚❚ Auto',
+      stagePlay: '▶ Afspil',
+      stageAsk: 'Spørg',
+      stageHub: 'ÉN MCP · dk-mcp',
+      stageLiveTag: 'Live',
+      stageLocalTag: 'Lokal',
+      stageLiveSample: 'Live · Eksempel',
+      stageLocalEnc: 'Lokal · Krypteret',
+      stageCalling: 'Kalder /mcp',
+      stageAnswer: 'Svar',
+      stageProto: 'Protokol',
+      stageMore: '+6 mere: Nemlig · Adresser · Folketinget · DST · Valuta · Helligdage',
+      spec1K: '01 · ÉN SERVER',
+      spec1T: 'Streamable HTTP + stdio',
+      spec1D: 'Én modulær MCP-server over 15 danske domæner — stateless HTTP i skyen, fuld stdio på dit skrivebord.',
+      spec2K: '02 · HÅRD GRÆNSE',
+      spec2T: 'Zero-PII opdeling',
+      spec2DHtml: 'Personlige værktøjer (<code>bank_*</code>, <code>aula_*</code>, <code>dba_publish_*</code>) er fysisk udelukket fra den hostede server.',
+      spec3K: '03 · LOKAL KRYPTO',
+      spec3T: 'AES-256-GCM Nøglering',
+      spec3D: 'MitID- og PSD2-tokens forbliver krypteret på din egen maskine. Intet personligt forlader den nogensinde.',
+      spec4K: '04 · SIKRE HANDLINGER',
+      spec4T: 'Manuel godkendelse',
+      spec4D: 'Enhver ændring — udgivelse af annoncer, svar, tilmeldinger — vises først og afventer din godkendelse.',
       servicesH2: 'Åben i skyen. Privat på dit skrivebord.',
       epigraph:
         'Det der tilhører Danmark forbliver åbent her. Det der tilhører dig — din bank, dine børns skole, dine beskeder — forbliver krypteret på din egen maskine.',
@@ -740,7 +803,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     }
     a { color: inherit; text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .wrap { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 26px max(18px, 4vw) 88px; }
+    .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 26px max(18px, 4vw) 88px; }
     ${SKARNLABS_SHARDS_CSS}
 
     /* Signature Skarnlabs chamfered plate */
@@ -755,8 +818,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
-    @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    @keyframes signalTravel { 0% { left: -24%; opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
 
     .fade-1 { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
     .fade-2 { animation: fadeUp .5s .07s cubic-bezier(.16,1,.3,1) both; }
@@ -816,19 +879,20 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     }
     .lang-btn.active { background: var(--ink-card); color: var(--sig); }
 
-    /* Hero */
-    .hero { padding: 48px 0 28px; }
+    /* Hero — Apple-clean two-column split */
+    .hero { padding: 44px 0 28px; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.15fr); gap: 34px; align-items: center; margin-bottom: 30px; }
     .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       padding: 6px 13px;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
       color: var(--on-dark);
     }
     .dot {
@@ -839,36 +903,210 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       animation: pulseDot 2.4s ease-in-out infinite;
     }
     h1 {
-      font-size: clamp(38px, 6vw, 60px);
+      font-size: clamp(36px, 4.7vw, 54px);
       line-height: 1.02;
       letter-spacing: -0.038em;
-      margin: 0 0 20px;
+      margin: 0 0 18px;
       font-weight: 900;
-      max-width: 16ch;
+      max-width: 14ch;
     }
     .poem {
-      font-size: clamp(17px, 2.1vw, 19.5px);
+      font-size: clamp(16.5px, 1.8vw, 18.5px);
       color: var(--muted);
-      max-width: 58ch;
-      margin: 0 0 18px;
-      line-height: 1.6;
+      max-width: 44ch;
+      margin: 0 0 22px;
+      line-height: 1.58;
       font-weight: 500;
     }
     .poem strong { color: var(--ink); font-weight: 700; }
+    .hero-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 22px; }
+    .hero-link { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink); padding: 10px 4px; }
     .clients-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
-      margin: 0 0 30px;
+      margin: 0;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
     }
-    .client-chip { padding: 4px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; }
+    .client-chip { padding: 3px 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; }
+
+    /* Autonomous Hero Demo Stage */
+    .stage {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 18px 20px 20px;
+      box-shadow: 0 1px 2px rgba(10,10,10,0.03), 0 18px 44px rgba(10,10,10,0.06);
+    }
+    .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; }
+    .stage-id { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; color: var(--ink); }
+    .one-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; background: var(--ink-card); color: var(--sig); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+    .stage-sub { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .play-btn {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color .15s ease, color .15s ease;
+    }
+    .play-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+    .prompt-bubble {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 10px 13px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      transition: opacity .22s ease, transform .24s cubic-bezier(.22,1,.36,1);
+    }
+    .prompt-bubble.swap { opacity: 0.35; transform: translateY(3px); }
+    .prompt-who { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); flex-shrink: 0; }
+    .prompt-text { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; line-height: 1.4; }
+
+    /* One-MCP Router Strip */
+    .router-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+    }
+    .hub-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--ink-card);
+      color: var(--sig);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+    .hub-pill .dot { width: 6px; height: 6px; }
+    .router-wire { position: relative; flex: 1; height: 2px; background: var(--line); overflow: hidden; min-width: 20px; }
+    .router-wire::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -24%;
+      width: 34%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--ink), transparent);
+      animation: signalTravel 1.5s cubic-bezier(.4,0,.2,1) infinite;
+    }
+    .active-sub-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: all .2s ease;
+    }
+
+    /* 9 Curated Sub-MCP Dock */
+    .sub-dock { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+    .sub-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      opacity: 0.76;
+      transition: transform .18s cubic-bezier(.22,1,.36,1), background .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease, box-shadow .18s ease;
+    }
+    .sub-chip:hover { opacity: 1; border-color: var(--ink); color: var(--ink); }
+    .sub-chip.active {
+      opacity: 1;
+      background: var(--ink-card);
+      color: var(--on-dark);
+      border-color: var(--ink-card);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(10,10,10,0.14);
+    }
+    .sub-chip-l { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sub-dot { width: 5px; height: 5px; background: transparent; flex-shrink: 0; transition: background .2s ease; }
+    .sub-chip.active .sub-dot { background: var(--sig); }
+    .sub-scope { font-family: var(--font-mono); font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.65; }
+    .sub-chip.active .sub-scope { color: var(--sig); opacity: 1; }
+    .stage-more { font-family: var(--font-mono); font-size: 0.64rem; color: var(--muted); margin-bottom: 11px; letter-spacing: 0.02em; }
+
+    /* Answer / Protocol Console */
+    .console { background: var(--ink-card); color: #e8e8e2; overflow: hidden; }
+    .console-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: #171719;
+      font-size: 11px;
+      color: var(--on-dark-muted);
+    }
+    .console-meta { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); min-width: 0; }
+    .mode-tag { padding: 2px 7px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-family: var(--font-mono); }
+    .mode-tag.live { background: rgba(234,255,0,0.14); color: var(--sig); border: 1px solid rgba(234,255,0,0.32); }
+    .mode-tag.local { background: rgba(255,255,255,0.08); color: var(--on-dark); border: 1px solid rgba(255,255,255,0.16); }
+    .seg { display: inline-flex; background: #0d0d0e; border: 1px solid rgba(255,255,255,0.14); padding: 2px; gap: 2px; }
+    .seg button {
+      background: transparent;
+      color: var(--on-dark-muted);
+      border: 0;
+      padding: 3px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+    }
+    .seg button.on { background: var(--sig); color: var(--ink); }
+    .demo-out {
+      padding: 13px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      height: 146px;
+      overflow-y: auto;
+      margin: 0;
+      color: #e8e8e2;
+      transition: opacity .18s ease;
+    }
+    .demo-out.loading { background: linear-gradient(90deg, #111112 25%, #1d1d20 50%, #111112 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; color: var(--on-dark-muted); }
+    .stage-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: var(--line); }
+    .stage-progress-fill { height: 100%; width: 0%; background: var(--ink-card); transition: width .1s linear; }
 
     /* Connect Plate */
     .connect { padding: 26px 28px; color: var(--on-dark); }
@@ -907,6 +1145,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     button.btn:active { transform: scale(0.98); }
     button.btn.secondary { background: transparent; color: var(--on-dark); border: 1px solid rgba(255, 255, 255, 0.22); }
     button.btn.secondary:hover { border-color: var(--sig); color: var(--sig); }
+    button.btn.ink-primary { background: var(--ink-card); color: var(--sig); }
 
     /* Animated 3-step onboarding bar */
     .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
@@ -918,33 +1157,13 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .step-title { font-weight: 700; font-size: 14px; color: var(--on-dark); }
     .step-desc { font-size: 12.5px; color: var(--on-dark-muted); margin: 0; }
 
-    /* Live Demo Box */
-    .demo { margin-top: 20px; background: var(--surface); border: 1px solid var(--line); padding: 22px 24px; }
-    .demo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .demo-label { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
-    .demo-sub { font-size: 14px; color: var(--muted); font-weight: 500; }
-    .demo-sub code { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; background: var(--surface-alt); color: var(--ink); padding: 1px 5px; }
-    .demo-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
-    .demo-tab {
-      background: var(--bg);
-      color: var(--ink);
-      border: 1px solid var(--line);
-      padding: 7px 12px;
-      font-family: var(--font-mono);
-      font-size: 0.69rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background .15s ease, color .15s ease, border-color .15s ease;
-    }
-    .demo-tab:hover { border-color: var(--ink); }
-    .demo-tab.running { background: var(--ink-card); color: var(--sig); border-color: var(--ink-card); }
-    .demo-flow { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.69rem; font-weight: 600; color: var(--muted); margin: 14px 0 11px; flex-wrap: wrap; }
-    .flow-node { padding: 4px 9px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); transition: all .2s ease; }
-    .flow-node.lit { background: var(--ink-card); color: var(--sig); border-color: var(--ink-card); }
-    .demo-out { background: var(--ink-card); color: #e8e8e2; padding: 15px 17px; font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; min-height: 84px; margin: 0; overflow-x: auto; }
-    .demo-out.loading { background: linear-gradient(90deg, #111112 25%, #1d1d20 50%, #111112 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
+    /* Under the hood — Apple-style quiet technical depth */
+    .specs { margin-top: 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .spec { background: var(--surface); border: 1px solid var(--line); padding: 15px 16px; }
+    .spec-k { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700; color: var(--ink); letter-spacing: 0.08em; margin-bottom: 6px; }
+    .spec-t { font-size: 14px; font-weight: 800; color: var(--ink); margin-bottom: 4px; letter-spacing: -0.015em; }
+    .spec-d { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 0; }
+    .spec-d code { font-family: var(--font-mono); font-size: 11.5px; background: var(--surface-alt); color: var(--ink); padding: 1px 4px; }
 
     /* Sections */
     section { margin-top: 60px; }
@@ -1016,16 +1235,71 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .studio-btn.outline { background: transparent; color: var(--on-dark); border: 1px solid rgba(255, 255, 255, 0.24); }
     .studio-btn.outline:hover { border-color: var(--sig); color: var(--sig); }
 
-    /* Modal Popup */
-    .backdrop { position: fixed; inset: 0; background: rgba(10, 10, 10, 0.56); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
-    .backdrop.open { display: flex; }
-    .modal { background: var(--ink-card); color: var(--on-dark); max-width: 580px; width: 100%; padding: 26px 28px; animation: modalIn .22s cubic-bezier(.16,1,.3,1) both; max-height: 90vh; overflow-y: auto; }
+    /* Modal Popup — smooth enter/exit transitions */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.56);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .24s cubic-bezier(.22,1,.36,1), visibility 0s linear .24s, backdrop-filter .24s cubic-bezier(.22,1,.36,1), -webkit-backdrop-filter .24s cubic-bezier(.22,1,.36,1);
+    }
+    .backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: opacity .26s cubic-bezier(.22,1,.36,1), visibility 0s linear 0s, backdrop-filter .26s cubic-bezier(.22,1,.36,1), -webkit-backdrop-filter .26s cubic-bezier(.22,1,.36,1);
+    }
+    .modal {
+      background: var(--ink-card);
+      color: var(--on-dark);
+      max-width: 580px;
+      width: 100%;
+      padding: 26px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+      transition: transform .22s cubic-bezier(.4,0,.2,1), opacity .18s ease;
+      will-change: transform, opacity;
+    }
+    .backdrop.open .modal {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: transform .28s cubic-bezier(.22,1,.36,1), opacity .22s ease;
+    }
     .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
-    .modal-close { background: var(--sig); color: var(--ink); border: 0; padding: 7px 11px; font-family: var(--font-mono); font-size: 14px; font-weight: 700; cursor: pointer; }
+    .modal-close { background: var(--sig); color: var(--ink); border: 0; padding: 7px 11px; font-family: var(--font-mono); font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .15s ease, transform .15s ease; }
+    .modal-close:hover { opacity: 0.88; }
+    .modal-close:active { transform: scale(0.92); }
     .modal h3 { margin: 6px 0 6px; font-size: 22px; letter-spacing: -0.02em; font-weight: 900; color: var(--on-dark); }
     .modal-sub { font-size: 14px; color: var(--on-dark-muted); }
     .modal-steps { display: grid; gap: 9px; margin: 16px 0; }
-    .m-step { display: flex; gap: 12px; align-items: flex-start; padding: 11px 13px; background: var(--ink-soft); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .m-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 11px 13px;
+      background: var(--ink-soft);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .24s ease, transform .28s cubic-bezier(.22,1,.36,1);
+    }
+    .backdrop.open .m-step { opacity: 1; transform: translateY(0); }
+    .backdrop.open .m-step:nth-child(1) { transition-delay: .05s; }
+    .backdrop.open .m-step:nth-child(2) { transition-delay: .10s; }
+    .backdrop.open .m-step:nth-child(3) { transition-delay: .15s; }
     .m-num { width: 22px; height: 22px; background: var(--sig); color: var(--ink); font-size: 10.5px; font-weight: 700; font-family: var(--font-mono); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
     .m-title { font-weight: 700; font-size: 14px; color: var(--on-dark); }
     .m-desc { font-size: 13px; color: var(--on-dark-muted); margin-top: 2px; }
@@ -1039,10 +1313,23 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink-card); color: var(--sig); padding: 10px 16px; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0; transform: translateY(8px); transition: all .18s ease; pointer-events: none; z-index: 60; }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    @media (max-width: 940px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 24px; }
+      .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 780px) {
-      .stepper, .split { grid-template-columns: 1fr; }
+      .stepper, .split, .specs { grid-template-columns: 1fr; }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
+      .sub-dock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step, .prompt-bubble, .sub-chip {
+        transition-duration: .01ms !important;
+        transition-delay: 0s !important;
+        transform: none !important;
+      }
+      .router-wire::after { animation: none !important; }
     }
   </style>
 </head>
@@ -1057,8 +1344,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         <span class="mark__sub">DK-MCP</span>
       </a>
       <nav class="nav">
-        <a href="#try" data-i18n="navConnect">${c.navConnect}</a>
         <a href="#live" data-i18n="navLive">${c.navLive}</a>
+        <a href="#try" data-i18n="navConnect">${c.navConnect}</a>
         <a href="#services" data-i18n="navServices">${c.navServices}</a>
         <a href="https://github.com/thrugz/dk-mcp">GitHub</a>
         <div class="lang-switch" role="group" aria-label="Language">
@@ -1068,21 +1355,106 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       </nav>
     </header>
 
-    <div class="hero fade-2" id="try">
-      <div class="plate plate-sm eyebrow"><span class="dot"></span><span data-i18n="eyebrow">${c.eyebrow}</span></div>
-      <h1 data-i18n="h1">${c.h1}</h1>
-      <p class="poem" data-i18n-html="poemHtml">${c.poemHtml}</p>
-      <div class="clients-row">
-        <span data-i18n="worksWith">${c.worksWith}</span>
-        <span class="client-chip">Claude</span>
-        <span class="client-chip">ChatGPT</span>
-        <span class="client-chip">Cursor</span>
-        <span class="client-chip">VS Code</span>
-        <span class="client-chip">Windsurf</span>
-        <span class="client-chip" data-i18n="anyClient">${c.anyClient}</span>
+    <div class="hero fade-2">
+      <div class="hero-grid">
+        <div>
+          <div class="plate plate-sm eyebrow"><span class="dot"></span><span data-i18n="eyebrow">${c.eyebrow}</span></div>
+          <h1 data-i18n="h1">${c.h1}</h1>
+          <p class="poem" data-i18n-html="poemHtml">${c.poemHtml}</p>
+          <div class="hero-actions">
+            <button class="btn ink-primary plate-sm" onclick="copyText(MCP_URL, COPY[LANG].copiedUrl)" data-i18n="heroCta">${c.heroCta}</button>
+            <a class="hero-link" href="#try" data-i18n="heroHow">${c.heroHow}</a>
+          </div>
+          <div class="clients-row">
+            <span data-i18n="worksWith">${c.worksWith}</span>
+            <span class="client-chip">Claude</span>
+            <span class="client-chip">ChatGPT</span>
+            <span class="client-chip">Cursor</span>
+            <span class="client-chip">VS Code</span>
+            <span class="client-chip">Windsurf</span>
+          </div>
+        </div>
+
+        <div class="stage" id="live" onmouseenter="setDemoHover(true)" onmouseleave="setDemoHover(false)">
+          <div class="stage-head">
+            <div class="stage-id">
+              <span class="one-badge plate-sm" data-i18n="stageOneBadge">${c.stageOneBadge}</span>
+              <span>dk-mcp</span>
+              <span class="stage-sub" data-i18n="stageSub">${c.stageSub}</span>
+            </div>
+            <button class="play-btn" id="demoPlayBtn" onclick="toggleAutoPlay()" aria-label="Pause auto demo" data-i18n="stageAuto">${c.stageAuto}</button>
+          </div>
+
+          <div class="prompt-bubble" id="demoPromptWrap">
+            <span class="prompt-who" data-i18n="stageAsk">${c.stageAsk}</span>
+            <span class="prompt-text" id="demoPrompt">Hvornår er strømmen billigst til opvaskemaskinen i DK2 i aften?</span>
+          </div>
+
+          <div class="router-bar" aria-label="Active MCP routing">
+            <span class="hub-pill plate-sm"><span class="dot"></span><span data-i18n="stageHub">${c.stageHub}</span></span>
+            <span class="router-wire" aria-hidden="true"></span>
+            <span class="active-sub-pill" id="activeSubPill">⚡ Elpriser</span>
+          </div>
+
+          <div class="sub-dock" id="subDock" role="tablist" aria-label="Active Danish sub-MCP modules">
+            <button class="sub-chip active" data-id="elpriser" onclick="selectScenario('elpriser')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>⚡ Elpriser</span>
+              <span class="sub-scope" data-i18n="stageLiveTag">${c.stageLiveTag}</span>
+            </button>
+            <button class="sub-chip" data-id="aula" onclick="selectScenario('aula')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>🏫 Aula</span>
+              <span class="sub-scope" data-i18n="stageLocalTag">${c.stageLocalTag}</span>
+            </button>
+            <button class="sub-chip" data-id="rema" onclick="selectScenario('rema')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>🛒 REMA 1000</span>
+              <span class="sub-scope" data-i18n="stageLiveTag">${c.stageLiveTag}</span>
+            </button>
+            <button class="sub-chip" data-id="bank" onclick="selectScenario('bank')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>🏦 Bank</span>
+              <span class="sub-scope" data-i18n="stageLocalTag">${c.stageLocalTag}</span>
+            </button>
+            <button class="sub-chip" data-id="vejr" onclick="selectScenario('vejr')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>🌦 DMI Vejr</span>
+              <span class="sub-scope" data-i18n="stageLiveTag">${c.stageLiveTag}</span>
+            </button>
+            <button class="sub-chip" data-id="holdsport" onclick="selectScenario('holdsport')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>⚽ Holdsport</span>
+              <span class="sub-scope" data-i18n="stageLocalTag">${c.stageLocalTag}</span>
+            </button>
+            <button class="sub-chip" data-id="dba" onclick="selectScenario('dba')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>🚲 DBA.dk</span>
+              <span class="sub-scope" data-i18n="stageLiveTag">${c.stageLiveTag}</span>
+            </button>
+            <button class="sub-chip" data-id="dr" onclick="selectScenario('dr')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>📰 DR Nyheder</span>
+              <span class="sub-scope" data-i18n="stageLiveTag">${c.stageLiveTag}</span>
+            </button>
+            <button class="sub-chip" data-id="cvr" onclick="selectScenario('cvr')">
+              <span class="sub-chip-l"><span class="sub-dot"></span>🏢 CVR</span>
+              <span class="sub-scope" data-i18n="stageLiveTag">${c.stageLiveTag}</span>
+            </button>
+          </div>
+          <div class="stage-more" data-i18n="stageMore">${c.stageMore}</div>
+
+          <div class="console plate-sm">
+            <div class="console-bar">
+              <div class="console-meta">
+                <span class="mode-tag live" id="demoModeTag">${c.stageCalling}</span>
+                <span id="demoToolRoute">dk-mcp › elpriser_cheapest</span>
+              </div>
+              <div class="seg" role="group" aria-label="Output view mode">
+                <button id="viewSimple" class="on" onclick="setDemoView('simple')" data-i18n="stageAnswer">${c.stageAnswer}</button>
+                <button id="viewProto" onclick="setDemoView('proto')" data-i18n="stageProto">${c.stageProto}</button>
+              </div>
+            </div>
+            <pre class="demo-out" id="demoOut">…</pre>
+          </div>
+
+          <div class="stage-progress" aria-hidden="true"><div class="stage-progress-fill" id="demoProgress"></div></div>
+        </div>
       </div>
 
-      <div class="plate connect">
+      <div class="plate connect fade-3" id="try">
         <div class="connect-head">
           <div class="connect-label" data-i18n="endpointLabel">${c.endpointLabel}</div>
           <div class="live-pill"><span class="dot"></span><span data-i18n="onlinePill">${c.onlinePill}</span></div>
@@ -1110,31 +1482,27 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         </div>
       </div>
 
-      <div class="demo fade-3" id="live">
-        <div class="demo-top">
-          <div>
-            <div class="demo-label" data-i18n="demoLabel">${c.demoLabel}</div>
-            <div class="demo-sub" data-i18n-html="demoSubHtml">${c.demoSubHtml}</div>
-          </div>
-          <div class="demo-tabs">
-            <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, 'Energinet DayAheadPrices', this)">⚡ Elpriser</button>
-            <button class="demo-tab" onclick="runDemo('elpriser_greenest', {area:'DK2'}, 'Energinet CO2', this)">🌱 Grøn strøm</button>
-            <button class="demo-tab" onclick="runDemo('cvr_lookup', {cvr:'24256790'}, 'CVR Register', this)">🏢 CVR</button>
-            <button class="demo-tab" onclick="runDemo('dk_news', {section:'allenyheder',limit:4}, 'DR Nyheder', this)">📰 DR Nyheder</button>
-            <button class="demo-tab" onclick="runDemo('rema_search', {dealsOnly:true,limit:5}, 'REMA 1000', this)">🛒 REMA Tilbud</button>
-            <button class="demo-tab" onclick="runDemo('dba_search', {query:'ladcykel',limit:3}, 'DBA.dk', this)">🚲 DBA</button>
-          </div>
+      <div class="specs fade-3" aria-label="Technical architecture">
+        <div class="spec">
+          <div class="spec-k" data-i18n="spec1K">${c.spec1K}</div>
+          <div class="spec-t" data-i18n="spec1T">${c.spec1T}</div>
+          <p class="spec-d" data-i18n="spec1D">${c.spec1D}</p>
         </div>
-        <div class="demo-flow">
-          <span class="flow-node" id="fn1" data-i18n="flow1">${c.flow1}</span>
-          <span>→</span>
-          <span class="flow-node" id="fn2">2. mcp.skarnlabs.dk/mcp</span>
-          <span>→</span>
-          <span class="flow-node" id="fn3" data-i18n="flow3Default">${c.flow3Default}</span>
-          <span>→</span>
-          <span class="flow-node" id="fn4" data-i18n="flow4">${c.flow4}</span>
+        <div class="spec">
+          <div class="spec-k" data-i18n="spec2K">${c.spec2K}</div>
+          <div class="spec-t" data-i18n="spec2T">${c.spec2T}</div>
+          <p class="spec-d" data-i18n-html="spec2DHtml">${c.spec2DHtml}</p>
         </div>
-        <pre class="demo-out plate-sm" id="demoOut" data-i18n="demoIdle">${c.demoIdle}</pre>
+        <div class="spec">
+          <div class="spec-k" data-i18n="spec3K">${c.spec3K}</div>
+          <div class="spec-t" data-i18n="spec3T">${c.spec3T}</div>
+          <p class="spec-d" data-i18n="spec3D">${c.spec3D}</p>
+        </div>
+        <div class="spec">
+          <div class="spec-k" data-i18n="spec4K">${c.spec4K}</div>
+          <div class="spec-t" data-i18n="spec4T">${c.spec4T}</div>
+          <p class="spec-d" data-i18n="spec4D">${c.spec4D}</p>
+        </div>
       </div>
     </div>
 
@@ -1248,7 +1616,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
   </div>
 
   <!-- Animated Service Onboarding Modal -->
-  <div class="backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="backdrop" id="modalBackdrop" aria-hidden="true" onclick="if(event.target===this)closeModal()">
     <div class="plate modal" role="dialog" aria-modal="true">
       <div class="modal-head">
         <div>
@@ -1293,6 +1661,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       });
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
+      if (typeof demoAuto !== 'undefined') {
+        const playBtn = document.getElementById('demoPlayBtn');
+        if (playBtn) playBtn.textContent = demoAuto ? dict.stageAuto : dict.stagePlay;
+        if (typeof refreshDemoConsole === 'function') refreshDemoConsole();
+      }
       if (activeServiceKey && document.getElementById('modalBackdrop').classList.contains('open')) {
         openService(activeServiceKey);
       }
@@ -1340,47 +1713,238 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       document.getElementById('mCode').textContent = s.code;
       document.getElementById('mCopyBtn').onclick = () => copyText(s.code, COPY[LANG].copiedGeneric);
       document.getElementById('mTools').innerHTML = s.tools.map(t => '<span class="m-tool">' + t + '</span>').join('');
-      document.getElementById('modalBackdrop').classList.add('open');
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.setAttribute('aria-hidden', 'false');
+      void backdrop.offsetWidth;
+      backdrop.classList.add('open');
     }
 
     function closeModal() {
       activeServiceKey = null;
-      document.getElementById('modalBackdrop').classList.remove('open');
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
-    async function runDemo(toolName, args, sourceLabel, btn) {
-      document.querySelectorAll('.demo-tab').forEach(b => b.classList.remove('running'));
-      btn.classList.add('running');
+    const SCENARIOS = [
+      {
+        id: 'elpriser',
+        subLabel: '⚡ Elpriser',
+        live: true,
+        prompt: 'Hvornår er strømmen billigst til opvaskemaskinen i DK2 i aften?',
+        tool: 'elpriser_cheapest',
+        args: { area: 'DK2', hours: 2 },
+        fallback: 'Cheapest 2h window in DK2 (Energinet):\\n  02:00 – 04:00 · avg 0.41 kr/kWh (spot)\\n  Peak today: 18:00 · 1.89 kr/kWh\\n  Savings vs peak: ~78% lower spot price.'
+      },
+      {
+        id: 'aula',
+        subLabel: '🏫 Aula',
+        live: false,
+        prompt: 'Hvad skal Maja huske i skolen i morgen?',
+        tool: 'aula_today',
+        args: { child: 'Maja' },
+        fallback: 'Maja (3.B · Nordvangskolen) — I morgen:\\n  • 08:15 Idræt: Husk indendørssko og drikkedunk\\n  • 11:30 Tur til biblioteket (EasyIQ ugeplan)\\n  • Ny besked fra Mette: Juleklip på fredag kl. 13'
+      },
+      {
+        id: 'rema',
+        subLabel: '🛒 REMA 1000',
+        live: true,
+        prompt: 'Hvad er på tilbud i REMA 1000 lige nu?',
+        tool: 'rema_search',
+        args: { dealsOnly: true, limit: 4 },
+        fallback: 'REMA 1000 · Aktuelle kampagnetilbud:\\n  • Arla ØKO Letmælk 1L — 10,00 kr (spar 4,95)\\n  • Hakket oksekød 8-12% 400g — 35,00 kr\\n  • Danske øko æbler 1 kg — 15,00 kr'
+      },
+      {
+        id: 'bank',
+        subLabel: '🏦 Bank (PSD2)',
+        live: false,
+        prompt: 'Hvad bruger vi på faste abonnementer om måneden?',
+        tool: 'bank_spending_summary',
+        args: { days: 30 },
+        fallback: 'Faste danske abonnementer (seneste 30d · read-only):\\n  • FitnessX .............. 299 kr\\n  • Netflix Denmark ....... 149 kr\\n  • Spotify Family ........ 169 kr\\n  • Telmore Mobil ......... 199 kr\\n  Total: 816 kr/md (9.792 kr/år)'
+      },
+      {
+        id: 'vejr',
+        subLabel: '🌦 DMI Vejr',
+        live: true,
+        prompt: 'Skal børnene have regntøj med i Aarhus i morgen?',
+        tool: 'dk_weather',
+        args: { place: 'Aarhus', days: 2 },
+        fallback: 'DMI Harmonie · Aarhus:\\n  Today: 8°C · 6 m/s SW · scattered showers (2.4 mm)\\n  Tomorrow: 6°C · 9 m/s W · rain 07:00–13:00 (5.8 mm)\\n  Verdict: Ja — regntøj og gummistøvler.'
+      },
+      {
+        id: 'holdsport',
+        subLabel: '⚽ Holdsport',
+        live: false,
+        prompt: 'Hvornår har U12 træning, og er vi tilmeldt?',
+        tool: 'holdsport_activities',
+        args: { days: 7 },
+        fallback: 'U12 Drenge · AGF Fodbold (næste 7 dage):\\n  • Tir 17:00 Træning (Fredensvang) — Tilmeldt ✓\\n  • Tor 17:00 Træning (Fredensvang) — Afventer svar\\n  • Lør 10:30 Udekamp mod Lyseng — Tilmeldt ✓'
+      },
+      {
+        id: 'dba',
+        subLabel: '🚲 DBA.dk',
+        live: true,
+        prompt: 'Find brugte ladcykler på DBA lige nu',
+        tool: 'dba_search',
+        args: { query: 'ladcykel', limit: 3 },
+        fallback: 'DBA.dk · "ladcykel" (3 latest):\\n  1. Christiania Light el-ladcykel — 14.500 kr (Kbh N)\\n  2. Babboe Curve-E m/ kaleche — 11.900 kr (Aarhus C)\\n  3. Bullitt Clockwork — 16.000 kr (Frederiksberg)'
+      },
+      {
+        id: 'dr',
+        subLabel: '📰 DR Nyheder',
+        live: true,
+        prompt: 'Giv mig et kort overblik over dagens nyheder fra DR',
+        tool: 'dk_news',
+        args: { section: 'allenyheder', limit: 4 },
+        fallback: 'DR Nyheder · Seneste overskrifter:\\n  • Nye tal fra Danmarks Statistik viser faldende inflation\\n  • Elpriserne falder i weekenden efter blæsevejr\\n  • Folketinget førstebehandler nyt udspil om folkeskolen'
+      },
+      {
+        id: 'cvr',
+        subLabel: '🏢 CVR',
+        live: true,
+        prompt: 'Tjek CVR på Novo Nordisk før jeg sender faktura',
+        tool: 'cvr_lookup',
+        args: { cvr: '24256790' },
+        fallback: 'NOVO NORDISK A/S (CVR 24256790)\\n  Status: NORMAL · Aktieselskab (A/S)\\n  Address: Novo Allé 1, 2880 Bagsværd\\n  Reklamebeskyttelse: Nej'
+      }
+    ];
+
+    const DEMO_INTERVAL_MS = 5200;
+    const liveCache = {};
+    let demoIdx = 0;
+    let demoView = 'simple';
+    let demoAuto = true;
+    let demoHovered = false;
+    let demoElapsed = 0;
+    let demoRunToken = 0;
+
+    function renderConsole(s, entry) {
+      const dict = COPY[LANG];
       const out = document.getElementById('demoOut');
-      const f = [1,2,3,4].map(n => document.getElementById('fn' + n));
-      f.forEach(el => el.classList.remove('lit'));
-      f[2].textContent = '3. ' + sourceLabel;
+      const modeTag = document.getElementById('demoModeTag');
+      const routeEl = document.getElementById('demoToolRoute');
+      routeEl.textContent = 'dk-mcp › ' + s.tool;
+      if (s.live) {
+        modeTag.className = 'mode-tag live';
+        modeTag.textContent = entry.liveOk ? ('Live · ' + entry.ms + 'ms') : dict.stageLiveSample;
+      } else {
+        modeTag.className = 'mode-tag local';
+        modeTag.textContent = dict.stageLocalEnc;
+      }
+      out.classList.remove('loading');
+      if (demoView === 'proto') {
+        const req = {
+          jsonrpc: '2.0',
+          id: demoIdx + 1,
+          method: 'tools/call',
+          params: { name: s.tool, arguments: s.args }
+        };
+        const transport = s.live ? 'POST /mcp (Streamable HTTP · stateless)' : 'stdio (local dk-mcp · Keychain vault)';
+        out.textContent = '// ' + transport + '\\n→ ' + JSON.stringify(req) + '\\n\\n← ' + entry.text;
+      } else {
+        out.textContent = entry.text;
+      }
+    }
+
+    function refreshDemoConsole() {
+      const s = SCENARIOS[demoIdx];
+      const entry = s.live ? (liveCache[s.id] || { text: s.fallback, liveOk: false, ms: null }) : { text: s.fallback, liveOk: false, ms: null };
+      renderConsole(s, entry);
+    }
+
+    async function selectScenario(id) {
+      const idx = SCENARIOS.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      demoIdx = idx;
+      demoElapsed = 0;
+      document.getElementById('demoProgress').style.width = '0%';
+      const s = SCENARIOS[idx];
+      const token = ++demoRunToken;
+
+      document.querySelectorAll('#subDock .sub-chip').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-id') === s.id);
+      });
+      document.getElementById('activeSubPill').textContent = s.subLabel;
+
+      const wrap = document.getElementById('demoPromptWrap');
+      wrap.classList.add('swap');
+      setTimeout(() => {
+        if (token !== demoRunToken) return;
+        document.getElementById('demoPrompt').textContent = s.prompt;
+        wrap.classList.remove('swap');
+      }, 90);
+
+      if (!s.live) {
+        renderConsole(s, { text: s.fallback, liveOk: false, ms: null });
+        return;
+      }
+
+      if (liveCache[s.id]) {
+        renderConsole(s, liveCache[s.id]);
+        return;
+      }
+
+      const out = document.getElementById('demoOut');
+      const modeTag = document.getElementById('demoModeTag');
+      document.getElementById('demoToolRoute').textContent = 'dk-mcp › ' + s.tool;
+      modeTag.className = 'mode-tag live';
+      modeTag.textContent = COPY[LANG].stageCalling;
       out.classList.add('loading');
-      out.textContent = COPY[LANG].demoCalling + ' ' + toolName + '…';
+      out.textContent = 'POST /mcp → ' + s.tool + '…';
 
-      f[0].classList.add('lit');
-      setTimeout(() => f[1].classList.add('lit'), 120);
-      setTimeout(() => f[2].classList.add('lit'), 260);
-
+      const t0 = performance.now();
       try {
         const res = await fetch('/mcp', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } })
+          body: JSON.stringify({ jsonrpc: '2.0', id: idx + 1, method: 'tools/call', params: { name: s.tool, arguments: s.args } })
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const raw = await res.text();
         const dataLine = raw.split('\\n').find(l => l.startsWith('data: '));
         const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
-        const text = parsed?.result?.content?.[0]?.text || raw;
-        f[3].classList.add('lit');
-        out.classList.remove('loading');
-        out.textContent = text;
-      } catch (e) {
-        out.classList.remove('loading');
-        out.textContent = 'Error: ' + e.message;
+        const text = parsed?.result?.content?.[0]?.text || s.fallback;
+        const entry = { text: text.trim(), ms: Math.max(1, Math.round(performance.now() - t0)), liveOk: true };
+        liveCache[s.id] = entry;
+        if (token === demoRunToken) renderConsole(s, entry);
+      } catch (_) {
+        const entry = { text: s.fallback, ms: null, liveOk: false };
+        liveCache[s.id] = entry;
+        if (token === demoRunToken) renderConsole(s, entry);
       }
     }
+
+    function setDemoView(mode) {
+      demoView = mode;
+      document.getElementById('viewSimple').classList.toggle('on', mode === 'simple');
+      document.getElementById('viewProto').classList.toggle('on', mode === 'proto');
+      refreshDemoConsole();
+    }
+
+    function toggleAutoPlay() {
+      demoAuto = !demoAuto;
+      const btn = document.getElementById('demoPlayBtn');
+      btn.textContent = demoAuto ? COPY[LANG].stageAuto : COPY[LANG].stagePlay;
+      btn.setAttribute('aria-label', demoAuto ? 'Pause auto demo' : 'Resume auto demo');
+    }
+
+    function setDemoHover(h) { demoHovered = h; }
+
+    setInterval(() => {
+      const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');
+      if (!demoAuto || demoHovered || modalOpen) return;
+      demoElapsed += 100;
+      const pct = Math.min(100, (demoElapsed / DEMO_INTERVAL_MS) * 100);
+      document.getElementById('demoProgress').style.width = pct + '%';
+      if (demoElapsed >= DEMO_INTERVAL_MS) {
+        const next = SCENARIOS[(demoIdx + 1) % SCENARIOS.length];
+        selectScenario(next.id);
+      }
+    }, 100);
+
+    selectScenario(SCENARIOS[0].id);
 
     function copyText(text, msg) {
       navigator.clipboard.writeText(text).then(() => {
