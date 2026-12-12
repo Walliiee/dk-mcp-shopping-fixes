@@ -82,6 +82,17 @@ interface LandingCopy {
   pubTag: string;
   pubH3: string;
   pubSub: string;
+  catAll: string;
+  catDaily: string;
+  catShop: string;
+  catHome: string;
+  catSociety: string;
+  svcShowAll: string;
+  svcShowLess: string;
+  svcSuggestName: string;
+  svcSuggestDesc: string;
+  svcPrivacyTileName: string;
+  svcPrivacyTileDesc: string;
   privTag: string;
   privH3: string;
   privSub: string;
@@ -257,6 +268,17 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       pubTag: 'Hosted · 19 modules · 36 tools',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
+      catAll: 'All',
+      catDaily: 'Daily & weather',
+      catShop: 'Shopping & prices',
+      catHome: 'Home, car & law',
+      catSociety: 'Society & data',
+      svcShowAll: 'Show all 19 modules',
+      svcShowLess: 'Show fewer',
+      svcSuggestName: 'Missing a Danish source?',
+      svcSuggestDesc: 'Suggest a module or open a PR on GitHub (MIT)',
+      svcPrivacyTileName: 'Keychain & privacy',
+      svcPrivacyTileDesc: 'AES-256-GCM locally — never touches our server',
       privTag: 'Local only · +4 modules',
       privH3: 'Personal accounts',
       privSub: 'Encrypted locally. You approve every write.',
@@ -719,6 +741,17 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       pubTag: 'Hostet · 19 moduler · 36 værktøjer',
       pubH3: 'Offentlige danske data',
       pubSub: 'Read-only, uden konto og uden cookies.',
+      catAll: 'Alle',
+      catDaily: 'Hverdag & vejr',
+      catShop: 'Indkøb & priser',
+      catHome: 'Bolig, bil & love',
+      catSociety: 'Samfund & data',
+      svcShowAll: 'Vis alle 19 moduler',
+      svcShowLess: 'Vis færre',
+      svcSuggestName: 'Mangler en dansk kilde?',
+      svcSuggestDesc: 'Foreslå et modul eller åbn en PR på GitHub (MIT)',
+      svcPrivacyTileName: 'Nøglering & privatliv',
+      svcPrivacyTileDesc: 'AES-256-GCM lokalt — rammer aldrig vores server',
       privTag: 'Kun lokalt · +4 moduler',
       privH3: 'Personlige konti',
       privSub: 'Krypteret lokalt. Du godkender hver ændring.',
@@ -1638,9 +1671,18 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     h2 { font-size: clamp(24px, 3.2vw, 30px); letter-spacing: -0.028em; margin: 0 0 8px; font-weight: 800; line-height: 1.15; }
     .section-sub { color: var(--muted); font-size: 15.5px; margin: 0 0 28px; max-width: 58ch; }
 
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+    .services-stack { display: grid; gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; min-width: 0; }
     .card.soft { background: var(--surface-soft); }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px 24px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .card-head-copy { min-width: 0; flex: 1 1 240px; }
     .card-tag {
       font-family: var(--font-mono);
       font-size: 11px;
@@ -1651,7 +1693,9 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       margin-bottom: 6px;
     }
     .card h3 { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.02em; font-weight: 700; }
-    .card-sub { font-size: 13.5px; color: var(--muted); margin: 0 0 16px; }
+    .card-sub { font-size: 13.5px; color: var(--muted); margin: 0; }
+    .local-install { flex: 1 1 400px; max-width: 470px; min-width: 0; }
+    .local-install .install-note { margin-bottom: 0; }
 
     .install-row {
       display: flex;
@@ -1675,44 +1719,99 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .install-note { font-size: 12px; color: var(--muted); margin: 0 0 16px; }
     .install-note code { font-family: var(--font-mono); color: var(--ink); }
 
-    .svc-list { border-top: 1px solid var(--line); }
+    .svc-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .svc-filter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-height: 34px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background .16s ease, color .16s ease, border-color .16s ease;
+    }
+    .svc-filter:hover { color: var(--ink); border-color: var(--line-strong); }
+    .svc-filter:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .svc-filter.on {
+      background: var(--ink);
+      color: var(--on-dark);
+      border-color: var(--ink);
+    }
+    .svc-filter-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    .svc-grid-wrap {
+      margin: 0 -24px -24px;
+      border-top: 1px solid var(--line);
+      border-radius: 0 0 11px 11px;
+      overflow: hidden;
+    }
+    .svc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-right: -1px;
+      margin-bottom: -1px;
+    }
     .svc-btn {
       position: relative;
       width: 100%;
+      min-width: 0;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 4px;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 4px;
+      padding: 14px 18px 15px;
       border: 0;
+      border-right: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
       background: transparent;
       color: var(--ink);
       cursor: pointer;
       text-align: left;
+      text-decoration: none;
       font-family: inherit;
-      transition: padding-left .22s cubic-bezier(.16,1,.3,1);
+      transition: background .16s ease;
     }
-    .svc-btn::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      bottom: -1px;
+    .svc-btn:hover { background: var(--bg); text-decoration: none; }
+    .card.soft .svc-btn:hover { background: rgba(255, 255, 255, 0.58); }
+    .svc-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; background: var(--bg); }
+    .svc-btn:hover .svc-arrow, .svc-btn:focus-visible .svc-arrow { transform: translateX(3px); color: var(--ink); }
+    .svc-btn[hidden] { display: none; }
+    .svc-head {
       width: 100%;
-      height: 1px;
-      background: var(--ink);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform .3s cubic-bezier(.16,1,.3,1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    .svc-btn:last-child { border-bottom: 0; }
-    .svc-btn:last-child::after { display: none; }
-    .svc-btn:hover { padding-left: 10px; }
-    .svc-btn:hover::after { transform: scaleX(1); }
-    .svc-btn:hover .svc-arrow { transform: translateX(4px); color: var(--ink); }
-    .svc-name { font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 7px; }
-    .svc-desc { font-size: 12.5px; color: var(--muted); display: block; }
-    .svc-arrow { font-size: 13px; color: var(--muted); flex-shrink: 0; transition: transform .22s cubic-bezier(.16,1,.3,1), color .2s ease; }
+    .svc-name {
+      font-weight: 600;
+      font-size: 13.5px;
+      line-height: 1.3;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .svc-desc { font-size: 12.5px; line-height: 1.42; color: var(--muted); display: block; }
+    .svc-arrow { font-size: 13px; color: var(--muted); flex-shrink: 0; transition: transform .18s cubic-bezier(.16,1,.3,1), color .16s ease; }
     .svc-dot {
       width: 6px;
       height: 6px;
@@ -1724,19 +1823,47 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .svc-dot.ok { background: #1e9e56; }
     .svc-dot.degraded { background: #d97706; }
 
+    .svc-btn.svc-meta-tile {
+      background: rgba(241, 241, 236, 0.45);
+      justify-content: center;
+    }
+    .card.soft .svc-btn.svc-meta-tile { background: rgba(255, 255, 255, 0.34); }
+    .svc-btn.svc-meta-tile:hover { background: var(--surface-soft); }
+    .card.soft .svc-btn.svc-meta-tile:hover { background: rgba(255, 255, 255, 0.72); }
+    .svc-btn.svc-span-2 { grid-column: span 2; }
+
+    .svc-mobile-toggle {
+      display: none;
+      width: 100%;
+      padding: 13px 16px;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background .16s ease;
+    }
+    .svc-mobile-toggle:hover { background: var(--surface-soft); }
+    .svc-mobile-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
     .verify-bar {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      margin: 0 0 14px;
-      padding: 6px 10px;
+      margin: 0;
+      padding: 6px 11px;
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 999px;
       background: var(--bg);
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--muted);
       text-decoration: none;
+      white-space: nowrap;
       transition: border-color .15s ease, color .15s ease;
     }
     .verify-bar:hover { border-color: var(--line-strong); color: var(--ink); text-decoration: none; }
@@ -2046,19 +2173,44 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       line-height: 1.5;
     }
 
+    @media (max-width: 820px) {
+      .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .svc-btn.svc-span-2 { grid-column: span 1; }
+    }
     @media (max-width: 760px) {
-      .split, .privacy-grid, .stats-grid { grid-template-columns: 1fr; }
+      .privacy-grid, .stats-grid { grid-template-columns: 1fr; }
+      .local-install { max-width: none; flex-basis: 100%; }
+      .verify-bar { white-space: normal; }
       .horizon-grid { grid-template-columns: repeat(2, 1fr); }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
       .hero { padding: 40px 0 28px; }
       .decode { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
     }
+    @media (max-width: 600px) {
+      .card { padding: 20px; }
+      .svc-grid-wrap { margin: 0 -20px -20px; }
+      .svc-grid { grid-template-columns: 1fr; }
+      .svc-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        margin-bottom: 12px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .svc-filters::-webkit-scrollbar { display: none; }
+      .svc-filter { min-height: 38px; }
+      .svc-grid.mobile-collapsed .svc-btn[data-cat]:nth-of-type(n+7),
+      .svc-grid.mobile-collapsed .svc-meta-tile { display: none; }
+      .svc-mobile-toggle.show-on-mobile { display: block; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
+      .svc-btn, .svc-arrow, .svc-filter { transition: none !important; }
       .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
     }
   </style>
@@ -2172,125 +2324,155 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     <section id="services">
       <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
       <p class="section-sub" data-i18n="servicesSub">${c.servicesSub}</p>
-      <div class="split">
+      <div class="services-stack">
         <div class="card">
-          <div class="card-tag" data-i18n="pubTag">${c.pubTag}</div>
-          <h3 data-i18n="pubH3">${c.pubH3}</h3>
-          <p class="card-sub" data-i18n="pubSub">${c.pubSub}</p>
-          <a class="verify-bar" id="verifyBar" href="/status.json">
-            <span class="verify-dot" id="verifyDot"></span>
-            <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
-          </a>
-          <div class="svc-list">
-            <button class="svc-btn" onclick="openService('dba_public')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="dba"></span><span data-i18n="svcDbaPubName">${c.svcDbaPubName}</span></span><span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('elpriser')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="elpriser"></span><span data-i18n="svcElName">${c.svcElName}</span></span><span class="svc-desc" data-i18n="svcElDesc">${c.svcElDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('rema')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="rema"></span><span data-i18n="svcRemaName">${c.svcRemaName}</span></span><span class="svc-desc" data-i18n="svcRemaDesc">${c.svcRemaDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('cvr')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="cvr"></span><span data-i18n="svcCvrName">${c.svcCvrName}</span></span><span class="svc-desc" data-i18n="svcCvrDesc">${c.svcCvrDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('adresser')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="adresser"></span><span data-i18n="svcAddrName">${c.svcAddrName}</span></span><span class="svc-desc" data-i18n="svcAddrDesc">${c.svcAddrDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('vejr')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="vejr"></span><span data-i18n="svcVejrName">${c.svcVejrName}</span></span><span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('dr')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="dr"></span><span data-i18n="svcDrName">${c.svcDrName}</span></span><span class="svc-desc" data-i18n="svcDrDesc">${c.svcDrDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('folketinget')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="folketinget"></span><span data-i18n="svcFtName">${c.svcFtName}</span></span><span class="svc-desc" data-i18n="svcFtDesc">${c.svcFtDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('dst')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="dst"></span><span data-i18n="svcDstName">${c.svcDstName}</span></span><span class="svc-desc" data-i18n="svcDstDesc">${c.svcDstDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('kalender')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="kalender"></span><span data-i18n="svcKalName">${c.svcKalName}</span></span><span class="svc-desc" data-i18n="svcKalDesc">${c.svcKalDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('valuta')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="valuta"></span><span data-i18n="svcValName">${c.svcValName}</span></span><span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('guloggratis')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="guloggratis"></span><span data-i18n="svcGgName">${c.svcGgName}</span></span><span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('hav')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="hav"></span><span data-i18n="svcHavName">${c.svcHavName}</span></span><span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('luft')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="luft"></span><span data-i18n="svcLuftName">${c.svcLuftName}</span></span><span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('bolig')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="bolig"></span><span data-i18n="svcBoligName">${c.svcBoligName}</span></span><span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('bil')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="bil"></span><span data-i18n="svcBilName">${c.svcBilName}</span></span><span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('tilbud')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="tilbud"></span><span data-i18n="svcTilbudName">${c.svcTilbudName}</span></span><span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('love')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="love"></span><span data-i18n="svcLoveName">${c.svcLoveName}</span></span><span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('svoemmehal')">
-              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="svoemmehal"></span><span data-i18n="svcSvoemName">${c.svcSvoemName}</span></span><span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
+          <div class="card-head">
+            <div class="card-head-copy">
+              <div class="card-tag" data-i18n="pubTag">${c.pubTag}</div>
+              <h3 data-i18n="pubH3">${c.pubH3}</h3>
+              <p class="card-sub" data-i18n="pubSub">${c.pubSub}</p>
+            </div>
+            <a class="verify-bar" id="verifyBar" href="/status.json">
+              <span class="verify-dot" id="verifyDot"></span>
+              <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
+            </a>
+          </div>
+          <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
+            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all" onclick="filterPublicServices('all')"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">19</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily" onclick="filterPublicServices('daily')"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">6</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop" onclick="filterPublicServices('shop')"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">5</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home" onclick="filterPublicServices('home')"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">4</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society" onclick="filterPublicServices('society')"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">4</span></button>
+          </div>
+          <div class="svc-grid-wrap">
+            <div class="svc-grid mobile-collapsed" id="pubGrid">
+              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('elpriser')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="elpriser"></span><span data-i18n="svcElName">${c.svcElName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcElDesc">${c.svcElDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('vejr')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="vejr"></span><span data-i18n="svcVejrName">${c.svcVejrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('dba_public')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dba"></span><span data-i18n="svcDbaPubName">${c.svcDbaPubName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('tilbud')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="tilbud"></span><span data-i18n="svcTilbudName">${c.svcTilbudName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" onclick="openService('bolig')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bolig"></span><span data-i18n="svcBoligName">${c.svcBoligName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="society" onclick="openService('cvr')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="cvr"></span><span data-i18n="svcCvrName">${c.svcCvrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcCvrDesc">${c.svcCvrDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('rema')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="rema"></span><span data-i18n="svcRemaName">${c.svcRemaName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcRemaDesc">${c.svcRemaDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('guloggratis')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="guloggratis"></span><span data-i18n="svcGgName">${c.svcGgName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('hav')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="hav"></span><span data-i18n="svcHavName">${c.svcHavName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('luft')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="luft"></span><span data-i18n="svcLuftName">${c.svcLuftName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('svoemmehal')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="svoemmehal"></span><span data-i18n="svcSvoemName">${c.svcSvoemName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('kalender')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="kalender"></span><span data-i18n="svcKalName">${c.svcKalName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcKalDesc">${c.svcKalDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" onclick="openService('bil')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bil"></span><span data-i18n="svcBilName">${c.svcBilName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" onclick="openService('adresser')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="adresser"></span><span data-i18n="svcAddrName">${c.svcAddrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcAddrDesc">${c.svcAddrDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" onclick="openService('love')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="love"></span><span data-i18n="svcLoveName">${c.svcLoveName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="society" onclick="openService('dr')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dr"></span><span data-i18n="svcDrName">${c.svcDrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcDrDesc">${c.svcDrDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="society" onclick="openService('folketinget')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="folketinget"></span><span data-i18n="svcFtName">${c.svcFtName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcFtDesc">${c.svcFtDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="society" onclick="openService('dst')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dst"></span><span data-i18n="svcDstName">${c.svcDstName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcDstDesc">${c.svcDstDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('valuta')">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="valuta"></span><span data-i18n="svcValName">${c.svcValName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span>
+              </button>
+              <a class="svc-btn svc-meta-tile svc-span-2" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
+                <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
+              </a>
+            </div>
+            <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false" onclick="toggleMobileServices()">${c.svcShowAll}</button>
           </div>
         </div>
 
         <div class="card soft" id="local">
-          <div class="card-tag" data-i18n="privTag">${c.privTag}</div>
-          <h3 data-i18n="privH3">${c.privH3}</h3>
-          <p class="card-sub" data-i18n="privSub">${c.privSub}</p>
-          <div class="install-row">
-            <pre class="cmd">curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh</pre>
-            <button class="btn ghost" onclick="copyText('curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh', COPY[LANG].copiedInstaller, this)" data-i18n="copyShort">${c.copyShort}</button>
+          <div class="card-head">
+            <div class="card-head-copy">
+              <div class="card-tag" data-i18n="privTag">${c.privTag}</div>
+              <h3 data-i18n="privH3">${c.privH3}</h3>
+              <p class="card-sub" data-i18n="privSub">${c.privSub}</p>
+            </div>
+            <div class="local-install">
+              <div class="install-row">
+                <pre class="cmd">curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh</pre>
+                <button class="btn ghost" onclick="copyText('curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh', COPY[LANG].copiedInstaller, this)" data-i18n="copyShort">${c.copyShort}</button>
+              </div>
+              <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
+            </div>
           </div>
-          <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
-          <div class="svc-list">
-            <button class="svc-btn" onclick="openService('bank')">
-              <span><span class="svc-name" data-i18n="svcBankName">${c.svcBankName}</span><span class="svc-desc" data-i18n="svcBankDesc">${c.svcBankDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('dba_local')">
-              <span><span class="svc-name" data-i18n="svcDbaLocName">${c.svcDbaLocName}</span><span class="svc-desc" data-i18n="svcDbaLocDesc">${c.svcDbaLocDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('aula')">
-              <span><span class="svc-name" data-i18n="svcAulaName">${c.svcAulaName}</span><span class="svc-desc" data-i18n="svcAulaDesc">${c.svcAulaDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('holdsport')">
-              <span><span class="svc-name" data-i18n="svcHoldsportName">${c.svcHoldsportName}</span><span class="svc-desc" data-i18n="svcHoldsportDesc">${c.svcHoldsportDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
-            <button class="svc-btn" onclick="openService('nemlig')">
-              <span><span class="svc-name" data-i18n="svcNemligName">${c.svcNemligName}</span><span class="svc-desc" data-i18n="svcNemligDesc">${c.svcNemligDesc}</span></span>
-              <span class="svc-arrow">→</span>
-            </button>
+          <div class="svc-grid-wrap">
+            <div class="svc-grid">
+              <button class="svc-btn" type="button" onclick="openService('bank')">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcBankName">${c.svcBankName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcBankDesc">${c.svcBankDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" onclick="openService('dba_local')">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcDbaLocName">${c.svcDbaLocName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcDbaLocDesc">${c.svcDbaLocDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" onclick="openService('aula')">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcAulaName">${c.svcAulaName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcAulaDesc">${c.svcAulaDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" onclick="openService('holdsport')">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcHoldsportName">${c.svcHoldsportName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcHoldsportDesc">${c.svcHoldsportDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" onclick="openService('nemlig')">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcNemligName">${c.svcNemligName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcNemligDesc">${c.svcNemligDesc}</span>
+              </button>
+              <a class="svc-btn svc-meta-tile" href="#privacy">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcPrivacyTileName">${c.svcPrivacyTileName}</span><span class="svc-arrow" aria-hidden="true">↓</span></span>
+                <span class="svc-desc" data-i18n="svcPrivacyTileDesc">${c.svcPrivacyTileDesc}</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -2387,8 +2569,42 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     const COPY = ${JSON.stringify(allCopy)};
     let LANG = ${JSON.stringify(lang)};
     let activeServiceKey = null;
+    let activeServiceCat = 'all';
+    let pubMobileExpanded = false;
     let statusSnapshot = null;
     let statsSnapshot = null;
+
+    function syncMobileServicesToggle() {
+      const grid = document.getElementById('pubGrid');
+      const toggle = document.getElementById('pubMobileToggle');
+      if (!grid || !toggle) return;
+      const isAll = activeServiceCat === 'all';
+      grid.classList.toggle('mobile-collapsed', isAll && !pubMobileExpanded);
+      toggle.classList.toggle('show-on-mobile', isAll);
+      toggle.setAttribute('aria-expanded', pubMobileExpanded ? 'true' : 'false');
+      toggle.textContent = pubMobileExpanded ? COPY[LANG].svcShowLess : COPY[LANG].svcShowAll;
+    }
+
+    function filterPublicServices(cat) {
+      activeServiceCat = cat || 'all';
+      document.querySelectorAll('.svc-filter[data-filter]').forEach((btn) => {
+        const on = btn.getAttribute('data-filter') === activeServiceCat;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('#pubGrid .svc-btn[data-cat]').forEach((btn) => {
+        const match = activeServiceCat === 'all' || btn.getAttribute('data-cat') === activeServiceCat;
+        btn.hidden = !match;
+      });
+      const suggest = document.getElementById('pubSuggestTile');
+      if (suggest) suggest.hidden = activeServiceCat !== 'all';
+      syncMobileServicesToggle();
+    }
+
+    function toggleMobileServices() {
+      pubMobileExpanded = !pubMobileExpanded;
+      syncMobileServicesToggle();
+    }
 
     function applyLang(next) {
       if (!COPY[next]) return;
@@ -2406,6 +2622,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       });
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
+      syncMobileServicesToggle();
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
       if (typeof renderDecode === 'function') renderDecode(false, false);
       if (typeof renderVerificationStatus === 'function' && statusSnapshot) renderVerificationStatus(statusSnapshot);

@@ -251,6 +251,9 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /\/stats/);
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
+    assert.match(htmlText, /data-filter="daily"/);
+    assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
+    assert.match(htmlText, /Show all 19 modules/);
     assert.match(htmlText, /Boligsiden, Byggegrunde &amp; Leje|Boligsiden, Byggegrunde & Leje/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
     assert.match(htmlText, /#EAFF00/);
@@ -268,6 +271,9 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(daText, /Hverdagens Danmark, forbundet/);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
+    assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
+    assert.match(daText, /Vis alle 19 moduler/);
+    assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
