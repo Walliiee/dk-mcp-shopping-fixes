@@ -51,15 +51,14 @@ interface LandingCopy {
   statsCallsAllTime: string;
   statsInstallsLabel: string;
   statsInstallsSub: string;
-  statsEurLabel: string;
+  statsDataLabel: string;
+  statsDataVal: string;
+  statsDataSub: string;
   statsTopLabel: string;
   statsTopEmpty: string;
   statsUptimeLabel: string;
   statsJsonLink: string;
   statsNote: string;
-  statsDaysUntil: string;
-  statsHolidayToday: string;
-  statsLoading: string;
   statsUnavailable: string;
   moduleNames: Record<string, string>;
   copyUrl: string;
@@ -206,16 +205,15 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       statsCallsAllTime: 'total served',
       statsInstallsLabel: 'Local installer',
       statsInstallsSub: '/install.sh fetches',
-      statsEurLabel: '1 EUR → DKK',
+      statsDataLabel: 'User data stored',
+      statsDataVal: '0 bytes',
+      statsDataSub: '0 cookies · 0 IPs · 0 queries',
       statsTopLabel: 'Most called modules',
       statsTopEmpty: 'Waiting for the first call — click a tab above or connect your AI.',
       statsUptimeLabel: 'Uptime',
       statsJsonLink: 'GET /stats →',
       statsNote:
         'Only anonymous tool ticks are counted — zero IPs, zero queries, zero cookies. Personal modules (Bank, Aula, Holdsport, Nemlig) run 100% locally and never touch our server — we couldn’t tell you what anyone bought or traded if we tried.',
-      statsDaysUntil: '{days}d until {name}',
-      statsHolidayToday: 'Today: {name}',
-      statsLoading: 'Loading…',
       statsUnavailable: '—',
       moduleNames: {
         dba: 'DBA.dk',
@@ -669,16 +667,15 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       statsCallsAllTime: 'i alt betjent',
       statsInstallsLabel: 'Lokal installer',
       statsInstallsSub: '/install.sh hentninger',
-      statsEurLabel: '1 EUR → DKK',
+      statsDataLabel: 'Gemt brugerdata',
+      statsDataVal: '0 bytes',
+      statsDataSub: '0 cookies · 0 IP’er · 0 forespørgsler',
       statsTopLabel: 'Mest kaldte moduler',
       statsTopEmpty: 'Venter på første kald — klik på en fane ovenfor eller forbind din AI.',
       statsUptimeLabel: 'Oppetid',
       statsJsonLink: 'GET /stats →',
       statsNote:
         'Kun anonyme heltal tælles — ingen IP’er, ingen forespørgsler, ingen cookies. Personlige moduler (Bank, Aula, Holdsport, Nemlig) kører 100 % lokalt og rammer aldrig vores server — vi kan bogstaveligt talt ikke se, hvad nogen køber eller handler for.',
-      statsDaysUntil: '{days} dage til {name}',
-      statsHolidayToday: 'I dag: {name}',
-      statsLoading: 'Henter…',
       statsUnavailable: '—',
       moduleNames: {
         dba: 'DBA.dk',
@@ -2113,9 +2110,9 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
             <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
           </div>
           <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsEurLabel">${c.statsEurLabel}</div>
-            <div class="stats-val" id="statEurVal">${c.statsLoading}</div>
-            <div class="stats-sub" id="statHolidaySub">ECB</div>
+            <div class="stats-label" data-i18n="statsDataLabel">${c.statsDataLabel}</div>
+            <div class="stats-val" data-i18n="statsDataVal">${c.statsDataVal}</div>
+            <div class="stats-sub" data-i18n="statsDataSub">${c.statsDataSub}</div>
           </div>
         </div>
         <div class="stats-bottom">
@@ -2682,38 +2679,18 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           });
         }
       }
-
-      const p = data.pulse;
-      const eurEl = document.getElementById('statEurVal');
-      const holEl = document.getElementById('statHolidaySub');
-      if (p) {
-        if (eurEl) eurEl.textContent = typeof p.eurDkk === 'number' ? fmtStatNum(p.eurDkk, 2) + ' kr' : dash;
-        if (holEl) {
-          if (p.nextHoliday) {
-            const hName = LANG === 'da' ? p.nextHoliday.name : (p.nextHoliday.englishName || p.nextHoliday.name);
-            const tpl = p.nextHoliday.daysUntil === 0 ? dict.statsHolidayToday : dict.statsDaysUntil;
-            holEl.textContent = tpl.replace('{days}', String(p.nextHoliday.daysUntil)).replace('{name}', hName);
-          } else {
-            holEl.textContent = typeof p.eurDkk === 'number' ? 'ECB · ' + fmtStatNum(p.eurDkk, 4) : 'ECB';
-          }
-        }
-      }
     }
 
-    async function loadPublicStats(countersOnly) {
+    async function loadPublicStats() {
       try {
-        const res = await fetch(countersOnly ? '/stats?pulse=0' : '/stats', { cache: 'no-store' });
+        const res = await fetch('/stats?pulse=0', { cache: 'no-store' });
         if (!res.ok) return;
-        const data = await res.json();
-        if (countersOnly && statsSnapshot && statsSnapshot.pulse && !data.pulse) {
-          data.pulse = statsSnapshot.pulse;
-        }
-        statsSnapshot = data;
+        statsSnapshot = await res.json();
         renderPublicStats(statsSnapshot);
       } catch (e) {}
     }
 
-    void loadPublicStats(false);
+    void loadPublicStats();
 
     /* Choreographed scroll reveals */
     (function initScrollReveals() {
