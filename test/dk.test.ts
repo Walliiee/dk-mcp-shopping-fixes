@@ -7,24 +7,43 @@ import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
 import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
 import { maskIban, signEnableBankingJwt } from '../src/modules/bank/client.js';
+import { normalizePlate } from '../src/modules/bil/client.js';
+import { normalizeAddressTypes } from '../src/modules/bolig/client.js';
 import { renderCompany } from '../src/modules/cvr/client.js';
 import { aggregateHourly, findCheapestWindow } from '../src/modules/elpriser/client.js';
 import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
+import { parseParagraffer } from '../src/modules/love/client.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
 import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 18);
-  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema');
-  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema']);
+  assert.equal(all.size, 22);
+  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love');
+  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema', 'bolig', 'bil', 'tilbud', 'love']);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
   assert.equal(isWriteEnabled('elpriser', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('bolig', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('bil', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('tilbud', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('love', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('dr', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('dba', {}), false);
+});
+
+test('bolig, bil, and love helpers normalize inputs and parse Retsinformation XML paragraphs', () => {
+  assert.equal(normalizeAddressTypes('ejerlejlighed, rækkehus, hus'), 'condo,terraced house,villa');
+  assert.equal(normalizePlate('ab 12 345'), 'AB12345');
+  assert.throws(() => normalizePlate('!'), /valid Danish license plate/i);
+  const paras = parseParagraffer(
+    '<Paragraf><Explicatus>§ 1.</Explicatus><Stk><Exitus><Linea><Char>Loven gælder for leje.</Char></Linea></Exitus></Stk></Paragraf>',
+  );
+  assert.equal(paras.length, 1);
+  assert.equal(paras[0]!.number, '1');
+  assert.match(paras[0]!.text, /Loven gælder for leje\./);
 });
 
 test('Enable Banking RS256 JWT signs and verifies with RSA keypair and masks IBAN', () => {
@@ -191,7 +210,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
   }
 });
 
-test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 32 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -209,6 +228,7 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const htmlText = await html.text();
     assert.match(htmlText, /Everyday Denmark, quietly connected\./);
+    assert.match(htmlText, /Boligsiden &amp; BBR|Boligsiden & BBR/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
     assert.match(htmlText, /#EAFF00/);
     assert.match(htmlText, /Schibsted Grotesk/);
@@ -221,7 +241,10 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
       headers: { accept: 'text/html', 'accept-language': 'da,en;q=0.8' },
     });
     assert.equal(daHtml.status, 200);
-    assert.match(await daHtml.text(), /Hverdagens Danmark, stille forbundet\./);
+    const daText = await daHtml.text();
+    assert.match(daText, /Hverdagens Danmark, stille forbundet\./);
+    assert.match(daText, /Nummerplade \(Motorregister\)/);
+    assert.match(daText, /Danske Love \(Retsinformation\)/);
 
     const installRes = await fetch(`${base}/install.sh`);
     assert.equal(installRes.status, 200);
@@ -252,6 +275,7 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
       'ft_search_politicians',
       'dst_search_tables',
       'dst_table_info',
+      'dst_query_data',
       'dk_currency_convert',
       'dk_holidays',
       'rema_search',
@@ -259,6 +283,13 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
       'gg_get_listing',
       'dk_sea_temp',
       'dk_pollen_aqi',
+      'bolig_search',
+      'bolig_bbr',
+      'bil_lookup',
+      'tilbud_search',
+      'tilbud_catalogs',
+      'love_search',
+      'love_read',
     ]) {
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }

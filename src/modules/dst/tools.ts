@@ -73,4 +73,45 @@ export function registerDstTools(server: McpServer, client: DstClient = new DstC
       }
     },
   );
+
+  server.registerTool(
+    'dst_query_data',
+    {
+      title: 'Query Danmarks Statistik data',
+      description:
+        'Fetch live official numbers from a Statistics Denmark (StatBank) table via POST /v1/data. Call dst_table_info first to see exact variable codes and value IDs (e.g. tableId="FOLK1A", variables=[{code:"OMRÅDE", values:["000"]}, {code:"Tid", values:["2025K4","2026K4"]}]). Supports "*" or "(-3)" (last 3 periods).',
+      inputSchema: {
+        tableId: z.string().min(2).describe('StatBank table ID, e.g. "FOLK1A", "PRIS111"'),
+        variables: z
+          .array(
+            z.object({
+              code: z.string().min(1).describe('Variable code from dst_table_info, e.g. "OMRÅDE", "Tid"'),
+              values: z.array(z.string().min(1)).min(1).describe('Value codes, e.g. ["000"] or ["*"] or ["(-4)"]'),
+            }),
+          )
+          .min(1)
+          .describe('Variable selections for the query'),
+        maxRows: z.number().int().min(1).max(150).default(40).describe('Maximum data rows to return'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ tableId, variables, maxRows }) => {
+      try {
+        const result = await client.queryData(tableId, variables, maxRows);
+        if (!result.rows.length) return ok(`No data rows returned for ${tableId.toUpperCase()}.`);
+        const shown = result.rows.map((r) => r.join(' | '));
+        const truncated = result.totalRows > result.rows.length ? `\n… (${result.totalRows - result.rows.length} more rows omitted; narrow variables or raise maxRows)` : '';
+        return ok(
+          [
+            `Danmarks Statistik [${tableId.toUpperCase()}] — ${result.rows.length} of ${result.totalRows} rows:`,
+            result.header.join(' | '),
+            '---',
+            ...shown,
+          ].join('\n') + truncated,
+        );
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
 }

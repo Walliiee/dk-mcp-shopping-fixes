@@ -106,6 +106,14 @@ interface LandingCopy {
   svcHavDesc: string;
   svcLuftName: string;
   svcLuftDesc: string;
+  svcBoligName: string;
+  svcBoligDesc: string;
+  svcBilName: string;
+  svcBilDesc: string;
+  svcTilbudName: string;
+  svcTilbudDesc: string;
+  svcLoveName: string;
+  svcLoveDesc: string;
   svcBankName: string;
   svcBankDesc: string;
   svcDbaLocName: string;
@@ -165,7 +173,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 14 modules',
+      pubTag: 'Hosted · 18 modules · 32 tools',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       privTag: 'Local only · +4 modules',
@@ -202,7 +210,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcFtName: 'Folketinget',
       svcFtDesc: 'Parliamentary bills, laws & politicians',
       svcDstName: 'Danmarks Statistik',
-      svcDstDesc: 'Search official StatBank datasets',
+      svcDstDesc: 'Search & query live official StatBank data',
       svcKalName: 'Helligdage',
       svcKalDesc: 'Public holidays, week numbers & school breaks',
       svcValName: 'Valuta',
@@ -213,6 +221,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcHavDesc: 'Sea temperatures & wave heights at Danish beaches',
       svcLuftName: 'Luft, Pollen & Dagslys',
       svcLuftDesc: 'Birch/grass pollen, European AQI & daylight hours',
+      svcBoligName: 'Boligsiden & BBR',
+      svcBoligDesc: 'Homes for sale, BBR facts, past sales & municipal taxes',
+      svcBilName: 'Nummerplade (Motorregister)',
+      svcBilDesc: 'Vehicle specs, trailer weight, syn/odometer history & debt check',
+      svcTilbudName: 'Tilbudsaviser',
+      svcTilbudDesc: 'Weekly flyers across Netto, Føtex, Bilka, Lidl, REMA & more',
+      svcLoveName: 'Danske Love (Retsinformation)',
+      svcLoveDesc: 'Search & read official Danish law paragraphs (§)',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only balances, spending & subscriptions',
       svcDbaLocName: 'DBA.dk Seller',
@@ -230,7 +246,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Source (MIT)',
       footerLeftHtml: `© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · MIT · v${version}`,
-      footerRight: 'Not affiliated with DBA, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
+      footerRight: 'Not affiliated with DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
       modalCopy: 'Copy',
       modalDone: 'Close',
       modalToolsLabel: 'Tools',
@@ -298,14 +314,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         dst: {
           badge: 'Hosted · Statistikbanken',
           title: 'Danmarks Statistik',
-          sub: 'Search and inspect official Statistics Denmark tables (inflation, housing, population, wages).',
+          sub: 'Search, inspect, and query live official Statistics Denmark numbers (inflation, housing, population, wages).',
           steps: [
             ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
-            ['Find any dataset', 'Ask: "Find Danmarks Statistik-tabeller om boligpriser eller inflation."'],
-            ['Inspect dimensions', 'Shows exact variables and Statistikbanken links.'],
+            ['Find any dataset', 'Ask: "Hvad er Danmarks befolkningstal i 2026 fra Danmarks Statistik?"'],
+            ['Pull live numbers', 'Queries Statistikbanken POST /v1/data directly for real tables and series.'],
           ],
           code: mcpUrl,
-          tools: ['dst_search_tables', 'dst_table_info'],
+          tools: ['dst_search_tables', 'dst_table_info', 'dst_query_data'],
         },
         kalender: {
           badge: 'Hosted · Denmark Calendar',
@@ -366,6 +382,54 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['dk_pollen_aqi'],
+        },
+        bolig: {
+          badge: 'Hosted · Boligsiden & BBR',
+          title: 'Boligsiden & BBR',
+          sub: 'Search Danish homes for sale, and look up official BBR building facts, energy labels, past sales & municipal tax rates for any address.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Search homes for sale', 'Ask: "Find ejerlejligheder i 2100 under 5 mio. kr. sorteret efter kr/m²."'],
+            ['Inspect any BBR record', 'Ask: "Slå BBR, opførelsesår og tidligere handler op for Strandvejen 100, 2900."'],
+          ],
+          code: mcpUrl,
+          tools: ['bolig_search', 'bolig_bbr'],
+        },
+        bil: {
+          badge: 'Hosted · Motorregister (DMR)',
+          title: 'Nummerplade (Motorregister)',
+          sub: 'Look up any Danish vehicle by license plate: specs, trailer weight, full inspection (syn) & odometer history, insurance & debt check.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Check before buying', 'Ask: "Slå nummerpladen AB12345 op — tjek syn, km-historik, trækvægt og restgæld."'],
+            ['Full inspection trail', 'Shows periodic syn dates, workshops, faults, and odometer readings.'],
+          ],
+          code: mcpUrl,
+          tools: ['bil_lookup'],
+        },
+        tilbud: {
+          badge: 'Hosted · eTilbudsavis',
+          title: 'Tilbudsaviser',
+          sub: 'Search live weekly supermarket & retail flyers across Netto, Føtex, Bilka, REMA 1000, Lidl, Meny, SuperBrugsen, Kvickly & jem & fix.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Find weekly grocery deals', 'Ask: "Hvor er kaffe og smør billigst på tilbud i København i denne uge?"'],
+            ['Browse active catalogs', 'Lists currently running weekly flyers near any Danish city.'],
+          ],
+          code: mcpUrl,
+          tools: ['tilbud_search', 'tilbud_catalogs'],
+        },
+        love: {
+          badge: 'Hosted · Retsinformation.dk',
+          title: 'Danske Love (Retsinformation)',
+          sub: 'Search official Danish legislation and read exact statutory paragraphs (§) straight from Retsinformation.dk XML.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Look up any Danish law', 'Ask: "Hvad siger Lejeloven om depositum og fraflytning?"'],
+            ['Verbatim statutory text', 'Reads real § paragraphs and links directly to Retsinformation.dk.'],
+          ],
+          code: mcpUrl,
+          tools: ['love_search', 'love_read'],
         },
         cvr: {
           badge: 'Hosted · Erhvervsstyrelsen',
@@ -499,7 +563,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 14 moduler',
+      pubTag: 'Hostet · 18 moduler · 32 værktøjer',
       pubH3: 'Offentlige danske data',
       pubSub: 'Read-only, uden konto og uden cookies.',
       privTag: 'Kun lokalt · +4 moduler',
@@ -536,7 +600,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcFtName: 'Folketinget',
       svcFtDesc: 'Lovforslag, sager og politikere',
       svcDstName: 'Danmarks Statistik',
-      svcDstDesc: 'Søg officielle Statistikbanken-tabeller',
+      svcDstDesc: 'Søg og hent live tal fra Statistikbanken',
       svcKalName: 'Helligdage',
       svcKalDesc: 'Helligdage, ugenumre og skoleferier',
       svcValName: 'Valuta',
@@ -547,6 +611,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcHavDesc: 'Badevandstemperatur og bølgehøjde ved danske strande',
       svcLuftName: 'Luft, pollen & dagslys',
       svcLuftDesc: 'Birke-/græspollen, luftkvalitet (AQI) og dagslængde',
+      svcBoligName: 'Boligsiden & BBR',
+      svcBoligDesc: 'Boliger til salg, BBR-fakta, tinglyste handler og kommuneskat',
+      svcBilName: 'Nummerplade (Motorregister)',
+      svcBilDesc: 'Bildata, trækvægt, syns-/km-historik og gældstjek',
+      svcTilbudName: 'Tilbudsaviser',
+      svcTilbudDesc: 'Ugens tilbud i Netto, Føtex, Bilka, Lidl, REMA m.fl.',
+      svcLoveName: 'Danske Love (Retsinformation)',
+      svcLoveDesc: 'Søg og læs officielle danske lovparagraffer (§)',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only saldi, forbrug og abonnementer',
       svcDbaLocName: 'DBA.dk Sælger',
@@ -564,7 +636,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Kildekode (MIT)',
       footerLeftHtml: `© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · MIT · v${version}`,
-      footerRight: 'Ikke tilknyttet DBA, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
+      footerRight: 'Ikke tilknyttet DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
       modalCopy: 'Kopiér',
       modalDone: 'Luk',
       modalToolsLabel: 'Værktøjer',
@@ -632,14 +704,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         dst: {
           badge: 'Hostet · Statistikbanken',
           title: 'Danmarks Statistik',
-          sub: 'Søg og gennemse officielle Statistikbanken-tabeller (inflation, boliger, befolkning, løn).',
+          sub: 'Søg, gennemse og hent live tal fra Statistikbanken (inflation, boliger, befolkning, løn).',
           steps: [
             ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
-            ['Find et datasæt', 'Spørg: "Find Danmarks Statistik-tabeller om boligpriser eller inflation."'],
-            ['Se dimensioner', 'Viser præcise variable og direkte links til Statistikbanken.'],
+            ['Find et datasæt', 'Spørg: "Hvad er Danmarks befolkningstal i 2026 fra Danmarks Statistik?"'],
+            ['Hent rigtige tal', 'Kalder Statistikbankens POST /v1/data direkte for tidsserier og tabeller.'],
           ],
           code: mcpUrl,
-          tools: ['dst_search_tables', 'dst_table_info'],
+          tools: ['dst_search_tables', 'dst_table_info', 'dst_query_data'],
         },
         kalender: {
           badge: 'Hostet · Dansk kalender',
@@ -700,6 +772,54 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['dk_pollen_aqi'],
+        },
+        bolig: {
+          badge: 'Hostet · Boligsiden & BBR',
+          title: 'Boligsiden & BBR',
+          sub: 'Søg danske boliger til salg og slå BBR-data, energimærke, tidligere handler og kommuneskat op på enhver adresse.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Søg boliger til salg', 'Spørg: "Find ejerlejligheder i 2100 under 5 mio. kr. sorteret efter kr/m²."'],
+            ['Slå BBR op', 'Spørg: "Slå BBR, opførelsesår og tidligere handler op for Strandvejen 100, 2900."'],
+          ],
+          code: mcpUrl,
+          tools: ['bolig_search', 'bolig_bbr'],
+        },
+        bil: {
+          badge: 'Hostet · Motorregister (DMR)',
+          title: 'Nummerplade (Motorregister)',
+          sub: 'Slå enhver dansk bil op via nummerplade: specifikationer, trækvægt, fuld syns- & km-historik, forsikring og restgæld.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Tjek før du køber', 'Spørg: "Slå nummerpladen AB12345 op — tjek syn, km-historik, trækvægt og restgæld."'],
+            ['Komplet synshistorik', 'Viser periodiske syn, synssteder, fejl og kilometertal over tid.'],
+          ],
+          code: mcpUrl,
+          tools: ['bil_lookup'],
+        },
+        tilbud: {
+          badge: 'Hostet · eTilbudsavis',
+          title: 'Tilbudsaviser',
+          sub: 'Søg live ugetilbud på tværs af Netto, Føtex, Bilka, REMA 1000, Lidl, Meny, SuperBrugsen, Kvickly & jem & fix.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Find ugens billigste tilbud', 'Spørg: "Hvor er kaffe og smør billigst på tilbud i København i denne uge?"'],
+            ['Se aktive tilbudsaviser', 'Lister alle igangværende ugeaviser nær din by.'],
+          ],
+          code: mcpUrl,
+          tools: ['tilbud_search', 'tilbud_catalogs'],
+        },
+        love: {
+          badge: 'Hostet · Retsinformation.dk',
+          title: 'Danske Love (Retsinformation)',
+          sub: 'Søg i officiel dansk lovgivning og læs præcise lovparagraffer (§) direkte fra Retsinformation.dk XML.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Slå enhver dansk lov op', 'Spørg: "Hvad siger Lejeloven om depositum og fraflytning?"'],
+            ['Præcis lovtekst', 'Læser rigtige §-paragraffer og linker direkte til Retsinformation.dk.'],
+          ],
+          code: mcpUrl,
+          tools: ['love_search', 'love_read'],
         },
         cvr: {
           badge: 'Hostet · Erhvervsstyrelsen',
@@ -1516,6 +1636,22 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
             </button>
             <button class="svc-btn" onclick="openService('luft')">
               <span><span class="svc-name" data-i18n="svcLuftName">${c.svcLuftName}</span><span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span></span>
+              <span class="svc-arrow">→</span>
+            </button>
+            <button class="svc-btn" onclick="openService('bolig')">
+              <span><span class="svc-name" data-i18n="svcBoligName">${c.svcBoligName}</span><span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span></span>
+              <span class="svc-arrow">→</span>
+            </button>
+            <button class="svc-btn" onclick="openService('bil')">
+              <span><span class="svc-name" data-i18n="svcBilName">${c.svcBilName}</span><span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span></span>
+              <span class="svc-arrow">→</span>
+            </button>
+            <button class="svc-btn" onclick="openService('tilbud')">
+              <span><span class="svc-name" data-i18n="svcTilbudName">${c.svcTilbudName}</span><span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span></span>
+              <span class="svc-arrow">→</span>
+            </button>
+            <button class="svc-btn" onclick="openService('love')">
+              <span><span class="svc-name" data-i18n="svcLoveName">${c.svcLoveName}</span><span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
           </div>

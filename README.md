@@ -4,24 +4,37 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://mcp.skarnlabs.dk/mcp` in Claude Web, Mobile, or Desktop for **11 public Danish tools** — DBA search & price checks, CVR company lookup, official Danish addresses (Adressevælger), DMI Harmonie weather, and Energinet electricity spot prices. **Zero login, zero cookies, zero personal data.**
-- **Full personal power (100% Local on your machine):** Run `dk-mcp` locally (or install the 1-click `.mcpb` Desktop Extension) to add **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
+- **Try instantly (Hosted Public Read-Only):** Connect `https://mcp.skarnlabs.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **18 public Danish modules (32 tools)** — DBA & GulogGratis search, Boligsiden & BBR, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
+- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
 
 ---
 
-## Services included (9 modules)
+## Services included (22 modules)
 
 | Module | What it does | Public Hosted (`mcp.skarnlabs.dk`) | Local (`dk-mcp`) |
 | --- | --- | :---: | :---: |
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
-| **`bank`** | Read-only Danish/EU banking via **Enable Banking (PSD2)**: live balances, transactions, Danish spending breakdown (Netto, Rema, DSB, MobilePay…) & recurring subscription detection. Zero payment tools, zero stored transactions | — | Read-only (7 tools) |
-| **`aula`** | Danish school & daycare (MitID without browser): today's digest, weekplans (EasyIQ, Meebook, Min Uddannelse, Huskelisten), calendar, invitations, messages, sick/pickup | — | Full (16 tools) |
+| **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
+| **`bolig`** | **Boligsiden.dk & BBR**: search Danish homes for sale + look up BBR building facts, energy label, previous sold prices & municipal tax rates for any address | Full (2 tools) | Full (2 tools) |
+| **`bil`** | **Motorregister (DMR)** via license plate (`nummerplade`): vehicle specs, trailer weight, full periodic inspection (`syn`) & odometer history, insurance & debt check | Full (1 tool) | Full (1 tool) |
+| **`tilbud`** | **Tilbudsaviser (eTilbudsavis)**: live weekly supermarket & retail flyers across Netto, Føtex, Bilka, REMA 1000, Lidl, Meny, SuperBrugsen, Kvickly, jem & fix, Bauhaus… | Full (2 tools) | Full (2 tools) |
+| **`love`** | **Retsinformation.dk**: search official Danish legislation and read exact statutory paragraphs (`§`) straight from XML (`Lejeloven`, `Ferieloven`, `Funktionærloven`…) | Full (2 tools) | Full (2 tools) |
+| **`elpriser`** | Energinet `DayAheadPrices` hourly spot prices + `CO2EmisProg` for DK1 & DK2, cheapest & greenest windows | Full (3 tools) | Full (3 tools) |
+| **`rema`** | Live REMA 1000 Denmark product prices, dietary/organic labels & campaign deals | Full (1 tool) | Full (1 tool) |
+| **`cvr`** | Danish Central Business Register (`apicvr.dk`): company lookup, fuzzy search, owners, management, status & `reklamebeskyttelse` | Full (2 tools) | Full (2 tools) |
+| **`adresser`** | Klimadatastyrelsen **Adressevælger** (official post-Oct-2026 DAWA replacement): phonetic search, DAR UUIDs, municipality code & WGS84 | Full (2 tools) | Full (2 tools) |
+| **`vejr`** | Official **DMI Harmonie** weather model for any Danish city or address | Full (1 tool) | Full (1 tool) |
+| **`hav`** | **Vinterbadning & Strand**: live sea surface temperature (°C) & waves for Amager Strand, Bellevue, Aarhus Havnebad, Skagen, Cold Hawaii… | Full (1 tool) | Full (1 tool) |
+| **`luft`** | **Pollen, AQI & Daylight**: birch/grass/alder/mugwort pollen, European AQI, PM2.5, UV & Danish sunrise/sunset | Full (1 tool) | Full (1 tool) |
+| **`dr`** | **DR Nyheder** live Danish news headlines across 8 sections | Full (1 tool) | Full (1 tool) |
+| **`folketinget`** | **Folketinget** (`oda.ft.dk`): official Danish Parliament bills, cases & politicians | Full (2 tools) | Full (2 tools) |
+| **`dst`** | **Danmarks Statistik** (`api.statbank.dk/v1`): search tables, inspect variables & query live official statistical data | Full (3 tools) | Full (3 tools) |
+| **`kalender`** | Official Danish public holidays, today's ISO week (`uge X`) & school break calendar | Full (1 tool) | Full (1 tool) |
+| **`valuta`** | Live ECB exchange rates & DKK currency converter | Full (1 tool) | Full (1 tool) |
+| **`bank`** | Read-only Danish/EU banking via **Enable Banking (PSD2)**: live balances, transactions, Danish spending breakdown & recurring subscription detection | — | Read-only (7 tools) |
+| **`aula`** | Danish school & daycare (MitID without browser): today's digest, merged weekplans (EasyIQ, Meebook, Min Uddannelse), calendar, invitations, messages, sick/pickup | — | Full (16 tools) |
 | **`holdsport`** | Danish sports clubs: teams, activities, RSVPs (Tilmeld / Afmeld), message center & team chat (never marks read) | — | Full (6 tools) |
 | **`nemlig`** | Nemlig.com grocery search (with organic filter) & basket management — checkout always stays with you on nemlig.com | — | Full (5 tools) |
-| **`elpriser`** | Energinet `DayAheadPrices` hourly spot prices for DK1 & DK2 + cheapest N-hour window finder | Full (2 tools) | Full (2 tools) |
-| **`cvr`** | Danish Central Business Register (via `apicvr.dk`): company lookup, fuzzy name & address search, owners, management, status & reklamebeskyttelse | Full (2 tools) | Full (2 tools) |
-| **`adresser`** | Klimadatastyrelsen's **Adressevælger** (official post-Oct-2026 DAWA replacement): phonetic address search, DAR UUIDs, municipality code & WGS84 coordinates | Full (2 tools) | Full (2 tools) |
-| **`vejr`** | Official **DMI Harmonie** weather model (via Open-Meteo) for any Danish city or address | Full (1 tool) | Full (1 tool) |
 
 Plus cross-service **`dk_status`** and the **`dk_week_overview`** prompt!
 
@@ -29,23 +42,31 @@ Plus cross-service **`dk_status`** and the **`dk_week_overview`** prompt!
 
 ## Option A: Try the hosted public server (10 seconds, zero install)
 
-In Claude (Web, Mobile, or Desktop) → **Settings → Connectors → Add custom connector**:
+Add this Streamable HTTP MCP URL to Claude, ChatGPT, Cursor, VS Code, or any MCP client:
 
 ```
 https://mcp.skarnlabs.dk/mcp
 ```
 
 No account, no cookies, no personal data. Try asking:
-- *"Hvad koster en brugt Bugaboo Fox 3 på DBA?"*
-- *"Hvornår er strømmen billigst i DK2 i aften til opvaskemaskinen (2 timer)?"*
-- *"Slå CVR 24256790 op og tjek ejere og status."*
-- *"Hvordan bliver vejret i Aarhus de næste 3 dage?"*
+- *"Hvad koster en brugt ladcykel på DBA og GulogGratis?"*
+- *"Slå BBR, energimærke og tidligere handler op for Strandvejen 100, 2900."*
+- *"Slå nummerpladen AB12345 op — tjek syn, km-historik, trækvægt og restgæld."*
+- *"Hvor er kaffe og smør billigst på tilbud i København i denne uge?"*
+- *"Hvad siger Lejeloven om depositum?"*
+- *"Hvornår er strømmen billigst og grønnest i DK2 i aften?"*
 
 ---
 
 ## Option B: Run locally for all personal Danish services (100% private)
 
-Requires **Node.js 22.13+**.
+Requires **Node.js 22.13+**. One-line installer (macOS / Linux):
+
+```sh
+curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh
+```
+
+Or manually:
 
 ```sh
 git clone https://github.com/thrugz/dk-mcp.git
@@ -112,8 +133,9 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (only the 11 public zero-PII tools)
-- `GET /` — Landing page (HTML for browsers, JSON discovery for agents)
+- `POST /mcp` — Stateless Streamable HTTP MCP (18 public zero-PII modules, 32 tools)
+- `GET /` — Bilingual EN/DA Skarnlabs landing page (HTML for browsers, JSON discovery for agents)
+- `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
 - Built-in per-IP rate limiting (`DK_HTTP_RATE_LIMIT`, default `30` req/min)
 

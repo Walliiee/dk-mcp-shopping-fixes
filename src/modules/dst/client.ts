@@ -55,4 +55,47 @@ export class DstClient {
     if (!res.ok) throw new Error(`StatBank tableinfo(${id}) answered HTTP ${res.status}`);
     return (await res.json()) as DstTableInfo;
   }
+
+  async queryData(
+    tableId: string,
+    variables: { code: string; values: string[] }[],
+    maxRows = 40,
+  ): Promise<{ header: string[]; rows: string[][]; totalRows: number }> {
+    const id = tableId.trim().toUpperCase();
+    if (!/^[A-Z0-9_]+$/.test(id)) throw new Error(`Invalid StatBank table id "${tableId}".`);
+    const res = await this.fetchImpl(`${BASE}/data`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'text/csv, text/plain' },
+      body: JSON.stringify({
+        table: id,
+        format: 'CSV',
+        lang: 'da',
+        variables,
+      }),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      let detail = text.trim().slice(0, 300);
+      try {
+        const parsed = JSON.parse(text) as { message?: string; errorTypeCode?: string };
+        if (parsed.message) detail = parsed.message;
+      } catch {
+        // plain text error
+      }
+      throw new Error(`StatBank data(${id}) HTTP ${res.status}: ${detail}`);
+    }
+    const lines = text
+      .replace(/^\uFEFF/, '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (!lines.length) return { header: [], rows: [], totalRows: 0 };
+    const header = lines[0]!.split(';');
+    const allRows = lines.slice(1).map((l) => l.split(';'));
+    return {
+      header,
+      rows: allRows.slice(0, Math.min(Math.max(maxRows, 1), 150)),
+      totalRows: allRows.length,
+    };
+  }
 }
