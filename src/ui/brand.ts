@@ -33,48 +33,37 @@ export const SKARNLABS_SHARDS_CSS = `
       pointer-events: none;
       will-change: clip-path;
     }
-    .shard[data-i="0"] { background: rgba(17, 17, 18, 0.048); }
-    .shard[data-i="1"] { background: rgba(17, 17, 18, 0.032); }
-    .shard[data-i="2"] { background: rgba(82, 82, 76, 0.042); }
-    .shard[data-i="3"] { background: rgba(17, 17, 18, 0.024); }
+    .shard[data-i="0"] { background: rgba(20, 20, 18, 0.032); }
+    .shard[data-i="1"] { background: rgba(20, 20, 18, 0.024); }
+    .shard[data-i="2"] { background: rgba(82, 82, 76, 0.022); }
 `;
 
 export const SKARNLABS_SHARDS_HTML = `
   <div class="shard" data-i="0" aria-hidden="true"></div>
   <div class="shard" data-i="1" aria-hidden="true"></div>
   <div class="shard" data-i="2" aria-hidden="true"></div>
-  <div class="shard" data-i="3" aria-hidden="true"></div>
 `;
 
 export const SKARNLABS_SHARDS_SCRIPT = `
     (function initScrollShards() {
       const els = Array.from(document.querySelectorAll('.shard'));
       if (!els.length) return;
-      // 4 scroll scenes x 4 shards x 5-vertex viewport percentage polygons
+      // 3 anchored edge shards: gentle vertical tilt/breathing on scroll, never crossing side-to-side
       const SCENES = [
         [
-          [[68, 0], [100, 0], [100, 44], [84, 52], [60, 18]],
-          [[0, 56], [24, 46], [34, 78], [14, 100], [0, 100]],
-          [[76, 62], [100, 50], [100, 88], [86, 100], [66, 86]],
-          [[0, 0], [28, 0], [16, 22], [4, 28], [0, 18]]
+          [[74, 0], [100, 0], [100, 38], [88, 44], [68, 12]],
+          [[0, 62], [20, 56], [26, 84], [12, 100], [0, 100]],
+          [[82, 68], [100, 60], [100, 100], [80, 100], [74, 86]]
         ],
         [
-          [[52, 0], [92, 0], [100, 26], [76, 40], [46, 14]],
-          [[0, 30], [18, 20], [30, 58], [10, 76], [0, 68]],
-          [[62, 54], [100, 38], [100, 76], [78, 94], [54, 74]],
-          [[8, 82], [38, 74], [48, 100], [18, 100], [0, 94]]
+          [[72, 0], [100, 0], [100, 46], [85, 50], [66, 18]],
+          [[0, 54], [22, 48], [28, 78], [14, 100], [0, 100]],
+          [[80, 62], [100, 54], [100, 100], [78, 100], [72, 80]]
         ],
         [
-          [[0, 8], [32, 0], [46, 24], [22, 44], [0, 36]],
-          [[66, 10], [100, 0], [100, 52], [80, 60], [58, 34]],
-          [[0, 66], [28, 58], [40, 88], [18, 100], [0, 100]],
-          [[56, 76], [90, 66], [100, 92], [74, 100], [48, 94]]
-        ],
-        [
-          [[14, 0], [50, 0], [38, 28], [12, 34], [0, 14]],
-          [[74, 18], [100, 8], [100, 62], [82, 72], [64, 42]],
-          [[0, 50], [22, 42], [34, 74], [12, 94], [0, 84]],
-          [[58, 66], [100, 56], [100, 100], [68, 100], [48, 86]]
+          [[76, 0], [100, 0], [100, 34], [90, 42], [70, 10]],
+          [[0, 48], [18, 44], [24, 74], [10, 96], [0, 96]],
+          [[78, 58], [100, 50], [100, 100], [76, 100], [70, 76]]
         ]
       ];
 
@@ -113,7 +102,7 @@ export const SKARNLABS_SHARDS_SCRIPT = `
       if (reduced) return;
 
       const tick = () => {
-        current += (target - current) * 0.14;
+        current += (target - current) * 0.1;
         if (Math.abs(target - current) < 0.0004) {
           current = target;
           render(current);
