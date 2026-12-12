@@ -70,7 +70,7 @@ export const SKARNLABS_SHARDS_SCRIPT = `
       const toPoly = (pts) => 'polygon(' + pts.map(([x, y]) => x.toFixed(2) + '% ' + y.toFixed(2) + '%').join(', ') + ')';
       const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
-      const render = (p) => {
+      const render = (p, mx, my) => {
         const clamped = Math.max(0, Math.min(1, p));
         const maxIdx = SCENES.length - 1;
         const scaled = clamped * maxIdx;
@@ -81,10 +81,17 @@ export const SKARNLABS_SHARDS_SCRIPT = `
         for (let i = 0; i < els.length; i++) {
           const a = from[i];
           const b = to[i];
-          const pts = a.map(([ax, ay], k) => [
-            ax + (b[k][0] - ax) * localT,
-            ay + (b[k][1] - ay) * localT
-          ]);
+          const depth = (i + 1) * 0.55;
+          const pts = a.map(([ax, ay], k) => {
+            const bx = ax + (b[k][0] - ax) * localT;
+            const by = ay + (b[k][1] - ay) * localT;
+            const onEdgeX = bx <= 0.1 || bx >= 99.9;
+            const onEdgeY = by <= 0.1 || by >= 99.9;
+            return [
+              onEdgeX ? bx : bx + mx * depth,
+              onEdgeY ? by : by + my * depth
+            ];
+          });
           els[i].style.clipPath = toPoly(pts);
         }
       };
@@ -97,28 +104,41 @@ export const SKARNLABS_SHARDS_SCRIPT = `
 
       let current = getTarget();
       let target = current;
+      let curX = 0, curY = 0, tgtX = 0, tgtY = 0;
       let raf = 0;
-      render(current);
+      render(current, 0, 0);
       if (reduced) return;
 
       const tick = () => {
-        current += (target - current) * 0.1;
-        if (Math.abs(target - current) < 0.0004) {
+        current += (target - current) * 0.09;
+        curX += (tgtX - curX) * 0.06;
+        curY += (tgtY - curY) * 0.06;
+        const settled =
+          Math.abs(target - current) < 0.0003 &&
+          Math.abs(tgtX - curX) < 0.005 &&
+          Math.abs(tgtY - curY) < 0.005;
+        if (settled) {
           current = target;
-          render(current);
+          curX = tgtX;
+          curY = tgtY;
+          render(current, curX, curY);
           raf = 0;
           return;
         }
-        render(current);
+        render(current, curX, curY);
         raf = requestAnimationFrame(tick);
       };
 
-      const onScroll = () => {
-        target = getTarget();
-        if (!raf) raf = requestAnimationFrame(tick);
+      const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+      const onScroll = () => { target = getTarget(); wake(); };
+      const onMove = (e) => {
+        tgtX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 2.2;
+        tgtY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 2.2;
+        wake();
       };
 
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', onScroll, { passive: true });
+      window.addEventListener('pointermove', onMove, { passive: true });
     })();
 `;

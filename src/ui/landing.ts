@@ -34,6 +34,12 @@ interface LandingCopy {
   h1: string;
   lead: string;
   worksLine: string;
+  horizonKicker: string;
+  hzPower: string;
+  hzWeather: string;
+  hzSea: string;
+  hzTime: string;
+  hzWeekPrefix: string;
   copyUrl: string;
   copyShort: string;
   copiedUrl: string;
@@ -135,6 +141,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       h1: 'Everyday Denmark, quietly connected.',
       lead: 'Electricity prices, DBA, CVR, weather, news, and your own personal accounts — directly inside the AI you already use.',
       worksLine: 'No login, no tracking. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
+      horizonKicker: 'Denmark, right now — live through this server',
+      hzPower: 'Power · DK2',
+      hzWeather: 'Copenhagen',
+      hzSea: 'Amager Sea',
+      hzTime: 'Denmark',
+      hzWeekPrefix: 'Week',
       copyUrl: 'Copy URL',
       copyShort: 'Copy',
       copiedUrl: 'Copied MCP URL',
@@ -463,6 +475,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       h1: 'Hverdagens Danmark, stille forbundet.',
       lead: 'Elpriser, DBA, CVR, vejr, nyheder og dine egne personlige konti — direkte i den AI, du allerede bruger.',
       worksLine: 'Ingen konto, ingen tracking. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
+      horizonKicker: 'Danmark lige nu — live gennem denne server',
+      hzPower: 'Strøm · DK2',
+      hzWeather: 'København',
+      hzSea: 'Amager Hav',
+      hzTime: 'Danmark',
+      hzWeekPrefix: 'Uge',
       copyUrl: 'Kopiér URL',
       copyShort: 'Kopiér',
       copiedUrl: 'MCP-URL kopieret',
@@ -960,11 +978,137 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       color: var(--muted);
     }
 
+    /* Kinetic editorial reveals */
+    @keyframes maskRise {
+      from { clip-path: inset(0 0 100% 0); transform: translateY(18px); opacity: 0; }
+      to { clip-path: inset(0 0 0 0); transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeLift {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalUnfold {
+      from { opacity: 0; transform: translateY(18px) scale(0.975); clip-path: inset(8% 0 0 0 round 14px); }
+      to { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 0 0 0 round 14px); }
+    }
+    @keyframes outReveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero h1 { animation: maskRise .75s cubic-bezier(.16,1,.3,1) both; }
+    .hero .lead { animation: fadeLift .7s .1s cubic-bezier(.16,1,.3,1) both; }
+    .hero .connect { animation: fadeLift .7s .18s cubic-bezier(.16,1,.3,1) both; }
+    .hero .works-line { animation: fadeLift .7s .24s cubic-bezier(.16,1,.3,1) both; }
+    .horizon { animation: fadeLift .8s .3s cubic-bezier(.16,1,.3,1) both; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity .65s cubic-bezier(.16,1,.3,1), transform .65s cubic-bezier(.16,1,.3,1);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+    .rule-draw {
+      height: 1px;
+      background: var(--line);
+      transform-origin: left;
+      transform: scaleX(0);
+      transition: transform .9s cubic-bezier(.16,1,.3,1);
+    }
+    .rule-draw.in { transform: scaleX(1); }
+
+    /* Live "Denmark, right now" Horizon Instrument */
+    .horizon {
+      margin-top: 44px;
+    }
+    .horizon-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .horizon-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .hz-tile {
+      position: relative;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 15px 16px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+      overflow: hidden;
+      transition: transform .22s cubic-bezier(.16,1,.3,1), border-color .2s ease, box-shadow .22s ease;
+    }
+    .hz-tile::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--ink);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .32s cubic-bezier(.16,1,.3,1);
+    }
+    .hz-tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-strong);
+      box-shadow: 0 10px 24px rgba(20, 20, 19, 0.05);
+    }
+    .hz-tile:hover::after { transform: scaleX(1); }
+    .hz-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .hz-sig {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      transition: background .4s ease, box-shadow .4s ease;
+    }
+    .hz-tile.live .hz-sig {
+      background: #141413;
+      box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.75);
+    }
+    .hz-val {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      min-height: 24px;
+      transition: opacity .35s ease, transform .35s cubic-bezier(.16,1,.3,1);
+    }
+    .hz-val.updating { opacity: 0.35; transform: translateY(4px); }
+    .hz-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* Quiet Live Try */
     .try-box {
-      margin-top: 56px;
-      padding-top: 36px;
-      border-top: 1px solid var(--line);
+      margin-top: 48px;
+      padding-top: 32px;
     }
     .section-kicker {
       font-family: var(--font-mono);
@@ -986,9 +1130,9 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: border-color .15s ease, background .15s ease, color .15s ease;
+      transition: transform .18s cubic-bezier(.16,1,.3,1), border-color .15s ease, background .15s ease, color .15s ease;
     }
-    .demo-tab:hover { border-color: var(--line-strong); background: var(--surface-soft); }
+    .demo-tab:hover { border-color: var(--line-strong); background: var(--surface-soft); transform: translateY(-1px); }
     .demo-tab.running { background: var(--ink); color: var(--on-dark); border-color: var(--ink); }
     .demo-out {
       background: var(--surface);
@@ -1005,6 +1149,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       overflow-x: auto;
     }
     .demo-out.muted { color: var(--muted); }
+    .demo-out.fresh { animation: outReveal .32s cubic-bezier(.16,1,.3,1) both; }
 
     /* Services Directory */
     section { margin-top: 72px; }
@@ -1050,6 +1195,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     .svc-list { border-top: 1px solid var(--line); }
     .svc-btn {
+      position: relative;
       width: 100%;
       display: flex;
       justify-content: space-between;
@@ -1063,13 +1209,28 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       cursor: pointer;
       text-align: left;
       font-family: inherit;
-      transition: padding-left .14s ease, color .14s ease;
+      transition: padding-left .22s cubic-bezier(.16,1,.3,1);
+    }
+    .svc-btn::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 1px;
+      background: var(--ink);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .3s cubic-bezier(.16,1,.3,1);
     }
     .svc-btn:last-child { border-bottom: 0; }
-    .svc-btn:hover { padding-left: 8px; }
+    .svc-btn:last-child::after { display: none; }
+    .svc-btn:hover { padding-left: 10px; }
+    .svc-btn:hover::after { transform: scaleX(1); }
+    .svc-btn:hover .svc-arrow { transform: translateX(4px); color: var(--ink); }
     .svc-name { font-weight: 600; font-size: 14px; display: block; }
     .svc-desc { font-size: 12.5px; color: var(--muted); display: block; }
-    .svc-arrow { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+    .svc-arrow { font-size: 13px; color: var(--muted); flex-shrink: 0; transition: transform .22s cubic-bezier(.16,1,.3,1), color .2s ease; }
 
     /* Privacy, GDPR & EU Hosting */
     .privacy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -1145,6 +1306,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       z-index: 50;
     }
     .backdrop.open { display: flex; }
+    .backdrop.open .modal { animation: modalUnfold .32s cubic-bezier(.16,1,.3,1) both; }
     .modal {
       background: var(--surface);
       color: var(--ink);
@@ -1204,9 +1366,15 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     @media (max-width: 760px) {
       .split, .privacy-grid { grid-template-columns: 1fr; }
+      .horizon-grid { grid-template-columns: repeat(2, 1fr); }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
       .hero { padding: 48px 0 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero h1, .hero .lead, .hero .connect, .hero .works-line, .horizon, .backdrop.open .modal, .demo-out.fresh { animation: none !important; }
+      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .rule-draw { transform: scaleX(1) !important; transition: none !important; }
     }
   </style>
 </head>
@@ -1238,11 +1406,40 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
       <div class="connect">
         <div class="url-box" id="mcpUrl">${mcpUrl}</div>
-        <button class="btn" onclick="copyText(MCP_URL, COPY[LANG].copiedUrl)" data-i18n="copyUrl">${c.copyUrl}</button>
+        <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
       </div>
       <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
 
+      <div class="horizon" aria-label="Live Danish signals">
+        <div class="horizon-head">
+          <div class="section-kicker" style="margin:0" data-i18n="horizonKicker">${c.horizonKicker}</div>
+        </div>
+        <div class="horizon-grid">
+          <button class="hz-tile" id="hzPowerTile" onclick="triggerFromHorizon('elpriser_cheapest', {area:'DK2',hours:2})">
+            <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
+            <div class="hz-val" id="hzPowerVal">—</div>
+            <div class="hz-sub" id="hzPowerSub">Energinet</div>
+          </button>
+          <button class="hz-tile" id="hzWeatherTile" onclick="triggerFromHorizon('dk_weather', {place:'København',days:1})">
+            <div class="hz-label"><span data-i18n="hzWeather">${c.hzWeather}</span><span class="hz-sig"></span></div>
+            <div class="hz-val" id="hzWeatherVal">—</div>
+            <div class="hz-sub" id="hzWeatherSub">DMI Harmonie</div>
+          </button>
+          <button class="hz-tile" id="hzSeaTile" onclick="triggerFromHorizon('dk_sea_temp', {spot:'amager strand'})">
+            <div class="hz-label"><span data-i18n="hzSea">${c.hzSea}</span><span class="hz-sig"></span></div>
+            <div class="hz-val" id="hzSeaVal">—</div>
+            <div class="hz-sub" id="hzSeaSub">Amager Strand</div>
+          </button>
+          <button class="hz-tile live" id="hzTimeTile" onclick="triggerFromHorizon('dk_holidays', {})">
+            <div class="hz-label"><span data-i18n="hzTime">${c.hzTime}</span><span class="hz-sig"></span></div>
+            <div class="hz-val" id="hzTimeVal">—</div>
+            <div class="hz-sub" id="hzTimeSub">—</div>
+          </button>
+        </div>
+      </div>
+
       <div class="try-box" id="live">
+        <div class="rule-draw" style="margin-bottom:32px"></div>
         <div class="section-kicker" data-i18n="demoTitle">${c.demoTitle}</div>
         <div class="demo-tabs">
           <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, this)" data-i18n="demoBtnEl">${c.demoBtnEl}</button>
@@ -1463,6 +1660,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       });
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
+      if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
       if (activeServiceKey && document.getElementById('modalBackdrop').classList.contains('open')) {
         openService(activeServiceKey);
       }
@@ -1511,28 +1709,51 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
+    async function callMcpTool(toolName, args) {
+      const res = await fetch('/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } })
+      });
+      const raw = await res.text();
+      const dataLine = raw.split('\\n').find(l => l.startsWith('data: '));
+      const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
+      return parsed?.result?.content?.[0]?.text || raw;
+    }
+
     async function runDemo(toolName, args, btn) {
       document.querySelectorAll('.demo-tab').forEach(b => b.classList.remove('running'));
-      btn.classList.add('running');
+      if (btn) btn.classList.add('running');
       const out = document.getElementById('demoOut');
+      out.classList.remove('fresh');
       out.classList.add('muted');
       out.textContent = COPY[LANG].demoCalling + '…';
 
       try {
-        const res = await fetch('/mcp', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } })
-        });
-        const raw = await res.text();
-        const dataLine = raw.split('\\n').find(l => l.startsWith('data: '));
-        const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
-        const text = parsed?.result?.content?.[0]?.text || raw;
+        const text = await callMcpTool(toolName, args);
         out.classList.remove('muted');
         out.textContent = text;
+        void out.offsetWidth;
+        out.classList.add('fresh');
       } catch (e) {
         out.classList.remove('muted');
         out.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    function triggerFromHorizon(toolName, args) {
+      const liveEl = document.getElementById('live');
+      if (liveEl) liveEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      runDemo(toolName, args, null);
+    }
+
+    function copyHeroUrl() {
+      const btn = document.getElementById('heroCopyBtn');
+      copyText(MCP_URL, COPY[LANG].copiedUrl);
+      if (btn) {
+        btn.textContent = '✓ ' + COPY[LANG].copiedGeneric;
+        clearTimeout(window._hc);
+        window._hc = setTimeout(() => { btn.textContent = COPY[LANG].copyUrl; }, 1800);
       }
     }
 
@@ -1545,6 +1766,81 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         window._tt = setTimeout(() => t.classList.remove('show'), 2000);
       });
     }
+
+    /* Live Copenhagen clock + ISO week */
+    function updateDenmarkClock() {
+      const now = new Date();
+      const timeStr = new Intl.DateTimeFormat('da-DK', {
+        timeZone: 'Europe/Copenhagen',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(now).replace('.', ':');
+      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      const vEl = document.getElementById('hzTimeVal');
+      const sEl = document.getElementById('hzTimeSub');
+      if (vEl) vEl.textContent = timeStr;
+      if (sEl) sEl.textContent = COPY[LANG].hzWeekPrefix + ' ' + week + ' · CET';
+    }
+    updateDenmarkClock();
+    setInterval(updateDenmarkClock, 15000);
+
+    /* Silently hydrate live Danish signals through this server's own /mcp endpoint */
+    (function hydrateHorizon() {
+      const setTile = (tileId, valId, subId, val, sub) => {
+        const tile = document.getElementById(tileId);
+        const vEl = document.getElementById(valId);
+        const sEl = document.getElementById(subId);
+        if (!vEl) return;
+        vEl.classList.add('updating');
+        setTimeout(() => {
+          vEl.textContent = val;
+          if (sub && sEl) sEl.textContent = sub;
+          vEl.classList.remove('updating');
+          if (tile) tile.classList.add('live');
+        }, 120);
+      };
+
+      callMcpTool('elpriser_cheapest', { area: 'DK2', hours: 2 }).then((txt) => {
+        const m = txt.match(/([0-9]+[.,][0-9]+)\s*(?:DKK|kr)\/kWh/i);
+        const hr = txt.match(/(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+        if (m) setTile('hzPowerTile', 'hzPowerVal', 'hzPowerSub', m[1].replace('.', ',') + ' kr/kWh', hr ? hr[1] + '–' + hr[2] : 'Energinet DK2');
+      }).catch(() => {});
+
+      callMcpTool('dk_weather', { place: 'København', days: 1 }).then((txt) => {
+        const temp = txt.match(/(-?\d+(?:[.,]\d+)?)\s*°C/);
+        const wind = txt.match(/(\d+(?:[.,]\d+)?)\s*m\/s/);
+        if (temp) setTile('hzWeatherTile', 'hzWeatherVal', 'hzWeatherSub', temp[1].replace('.', ',') + '°C', wind ? wind[1].replace('.', ',') + ' m/s · DMI' : 'DMI Harmonie');
+      }).catch(() => {});
+
+      callMcpTool('dk_sea_temp', { spot: 'amager strand' }).then((txt) => {
+        const temp = txt.match(/(-?\d+(?:[.,]\d+)?)\s*°C/);
+        const wave = txt.match(/(\d+(?:[.,]\d+)?)\s*m\b/);
+        if (temp) setTile('hzSeaTile', 'hzSeaVal', 'hzSeaSub', temp[1].replace('.', ',') + '°C', wave ? wave[1].replace('.', ',') + ' m · Amager' : 'Amager Strand');
+      }).catch(() => {});
+    })();
+
+    /* Choreographed scroll reveals */
+    (function initScrollReveals() {
+      const targets = document.querySelectorAll('section, .studio, .rule-draw');
+      targets.forEach((el) => { if (!el.classList.contains('rule-draw')) el.classList.add('reveal'); });
+      if (!('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('in'));
+        return;
+      }
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+      targets.forEach((el) => io.observe(el));
+    })();
     ${SKARNLABS_SHARDS_SCRIPT}
   </script>
 </body>
