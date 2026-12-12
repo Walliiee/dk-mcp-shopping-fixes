@@ -142,6 +142,47 @@ export function prefersMarkdown(acceptHeader: string | undefined): boolean {
   return mdQ > htmlQ || (mdQ === htmlQ && mdPos < htmlPos);
 }
 
+/**
+ * Parse HTTP `Accept` header and return true when the caller explicitly requests `application/json`
+ * with priority greater than `text/html` (so crawlers and social unfurlers sending `Accept: *\/*`
+ * or omitting `Accept` receive HTML with Open Graph metadata instead of JSON).
+ */
+export function prefersJson(acceptHeader: string | undefined): boolean {
+  if (!acceptHeader) return false;
+  let jsonQ = -1;
+  let htmlQ = -1;
+  let jsonPos = Number.POSITIVE_INFINITY;
+  let htmlPos = Number.POSITIVE_INFINITY;
+  const parts = acceptHeader.split(',');
+  for (let i = 0; i < parts.length; i++) {
+    const raw = parts[i]!.trim();
+    if (!raw) continue;
+    const [mediaRaw, ...params] = raw.split(';').map((p) => p.trim().toLowerCase());
+    let q = 1;
+    for (const p of params) {
+      if (p.startsWith('q=')) {
+        const parsed = Number.parseFloat(p.slice(2));
+        if (Number.isFinite(parsed)) q = parsed;
+      }
+    }
+    if (q <= 0) continue;
+    if (mediaRaw === 'application/json') {
+      if (q > jsonQ) {
+        jsonQ = q;
+        jsonPos = i;
+      }
+    } else if (mediaRaw === 'text/html') {
+      if (q > htmlQ) {
+        htmlQ = q;
+        htmlPos = i;
+      }
+    }
+  }
+  if (jsonQ < 0) return false;
+  if (htmlQ < 0) return true;
+  return jsonQ > htmlQ || (jsonQ === htmlQ && jsonPos < htmlPos);
+}
+
 export function estimateMarkdownTokens(markdown: string): number {
   return Math.max(1, Math.ceil(Buffer.byteLength(markdown, 'utf8') / 4));
 }
@@ -234,10 +275,13 @@ function escapeXml(s: string): string {
 }
 
 export function buildSitemapXml(origin: string, skills: HostedSkill[]): string {
-  const urls = [
-    `${origin}/`,
-    `${origin}/?lang=da`,
-    `${origin}/?lang=en`,
+  const hreflangAlternates = [
+    `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(`${origin}/?lang=en`)}" />`,
+    `    <xhtml:link rel="alternate" hreflang="da" href="${escapeXml(`${origin}/?lang=da`)}" />`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(`${origin}/`)}" />`,
+  ].join('\n');
+  const localizedPages = [`${origin}/`, `${origin}/?lang=da`, `${origin}/?lang=en`];
+  const otherUrls = [
     `${origin}/llms.txt`,
     `${origin}/llms-full.txt`,
     `${origin}/index.md`,
@@ -246,8 +290,11 @@ export function buildSitemapXml(origin: string, skills: HostedSkill[]): string {
     `${origin}/.well-known/agent-skills/index.json`,
     ...skills.map((s) => `${origin}/.well-known/agent-skills/${s.name}/SKILL.md`),
   ];
-  const entries = urls.map((u) => `  <url><loc>${escapeXml(u)}</loc></url>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+  const entries = [
+    ...localizedPages.map((u) => `  <url>\n    <loc>${escapeXml(u)}</loc>\n${hreflangAlternates}\n  </url>`),
+    ...otherUrls.map((u) => `  <url><loc>${escapeXml(u)}</loc></url>`),
+  ].join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries}\n</urlset>\n`;
 }
 
 export function buildLlmsTxt(origin: string, mcpUrl: string, version: string, skills: HostedSkill[]): string {

@@ -25,6 +25,7 @@ import {
   estimateMarkdownTokens,
   findHostedSkill,
   loadHostedSkills,
+  prefersJson,
   prefersMarkdown,
 } from './discovery.js';
 import { listPublicPromptNames, listPublicTools, LiveCheckReport, StatusMonitor } from './health-check.js';
@@ -242,6 +243,7 @@ function setBaseSecurityHeaders(res: ServerResponse, req: IncomingMessage, kind:
       "font-src 'self'",
       "img-src 'self' data:",
       "connect-src 'self'",
+      "manifest-src 'self'",
       "base-uri 'none'",
       "form-action 'none'",
       "frame-ancestors 'none'",
@@ -878,14 +880,17 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         });
         return;
       }
-      if ((req.headers.accept ?? '').includes('text/html')) {
-        const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
+      if (!prefersJson(req.headers.accept)) {
+        const queryLangRaw = (url.searchParams.get('lang') ?? '').trim().toLowerCase();
+        const explicitLang = queryLangRaw === 'da' || queryLangRaw === 'en' ? queryLangRaw : undefined;
+        const lang = detectLang(req.headers['accept-language'], explicitLang);
         const pulseSnap = await getSsrPulse();
         const statsSnap = stats.snapshot();
         const { html, scriptHash } = renderLandingPage({
           mcpUrl,
           version: VERSION,
           lang,
+          explicitLang,
           pulse: pulseSnap,
           stats: statsSnap,
         });

@@ -223,6 +223,18 @@ interface LandingCopy {
   studioBody: string;
   studioVisit: string;
   studioSource: string;
+  shareKicker: string;
+  shareHeading: string;
+  shareSub: string;
+  sharePostText: string;
+  sharePostTitle: string;
+  shareCopyLink: string;
+  shareNative: string;
+  shareCopiedLink: string;
+  shareCopiedTheta: string;
+  shareCopiedMeningspunktet: string;
+  ogImageAlt: string;
+  seoKeywords: string;
   euHeroPill: string;
   euSealTitle: string;
   euSealBody: string;
@@ -564,6 +576,21 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'DK-MCP is open-source giftware for Denmark. For private company MCP infrastructure — ERP, e-conomic, or internal agents — talk to us at Skarnlabs.',
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Source (MIT)',
+      shareKicker: 'Share DK-MCP',
+      shareHeading: 'Pass it on to a Danish group or colleague',
+      shareSub: 'Zero tracking pixels. Danish & open networks first.',
+      sharePostText:
+        'DK-MCP — one free, EU-hosted open-source MCP link connecting ChatGPT, Claude, Gemini & Cursor to live Danish data (Elpriser, Boligsiden/BBR, Motorregister, CVR, DMI, Retsinformation & more).',
+      sharePostTitle: 'DK-MCP — Everyday Denmark, connected (free EU-hosted MCP server)',
+      shareCopyLink: 'Copy link',
+      shareNative: 'Share…',
+      shareCopiedLink: 'Link copied',
+      shareCopiedTheta: 'Post copied — paste it into a Theta group or message',
+      shareCopiedMeningspunktet: 'Post copied — paste it on Meningspunktet',
+      ogImageAlt:
+        'DK-MCP — Everyday Denmark, connected. 19 public Danish MCP modules (37 tools) + 100% local personal mode.',
+      seoKeywords:
+        'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hosted · GDPR',
       euSealTitle: 'GDPR by design · EU',
       euSealBody: 'Stateless, zero cookies, hosted on European infrastructure. Built in Copenhagen.',
@@ -1274,6 +1301,21 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'DK-MCP er open-source til Danmark. Har din virksomhed brug for privat MCP-infrastruktur — ERP, e-conomic eller produktionsklare AI-agenter — så tag fat i Skarnlabs.',
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Kildekode (MIT)',
+      shareKicker: 'Del DK-MCP',
+      shareHeading: 'Del med en dansk gruppe eller kollega',
+      shareSub: 'Ingen tracking-pixels. Danske og åbne netværk først.',
+      sharePostText:
+        'DK-MCP — ét gratis, EU-hostet open-source MCP-link, der kobler ChatGPT, Claude, Gemini og Cursor på live danske data (Elpriser, Boligsiden/BBR, Motorregister, CVR, DMI, Retsinformation m.m.).',
+      sharePostTitle: 'DK-MCP — Hverdagens Danmark, forbundet (gratis EU-hostet MCP-server)',
+      shareCopyLink: 'Kopiér link',
+      shareNative: 'Del…',
+      shareCopiedLink: 'Link kopieret',
+      shareCopiedTheta: 'Tekst og link kopieret — indsæt i en gruppe eller besked på Theta',
+      shareCopiedMeningspunktet: 'Tekst og link kopieret — indsæt på Meningspunktet',
+      ogImageAlt:
+        'DK-MCP — Hverdagens Danmark, forbundet. 19 åbne danske MCP-moduler (37 værktøjer) + 100 % lokal privat tilstand.',
+      seoKeywords:
+        'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hostet · GDPR',
       euSealTitle: 'GDPR fra start · EU',
       euSealBody: 'Stateless, ingen cookies, hostet på europæisk infrastruktur. Bygget i København.',
@@ -1802,6 +1844,7 @@ export interface RenderLandingOptions {
   mcpUrl?: string;
   version: string;
   lang?: UiLang;
+  explicitLang?: UiLang;
   pulse?: DenmarkPulseSnapshot | null;
   stats?: Omit<PublicStatsResponse, 'pulse'> | null;
   now?: Date;
@@ -1943,6 +1986,17 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   }
   const metaDescription = previewBits.length ? `${previewBits.join(' · ')} — ${c.description}` : c.description;
   const canonicalOrigin = mcpUrl.replace(/\/mcp\/?$/, '');
+  const canonicalPageUrl = opts.explicitLang ? `${canonicalOrigin}/?lang=${opts.explicitLang}` : `${canonicalOrigin}/`;
+  const ogImageUrl = `${canonicalOrigin}/${lang === 'da' ? 'og-image-da.png' : 'og-image.png'}`;
+  const shareTargetUrl = lang === 'da' ? `${canonicalOrigin}/?lang=da` : `${canonicalOrigin}/`;
+  const ssrShareHrefs = {
+    theta: 'https://app.theta.dk',
+    meningspunktet: 'https://meningspunktet.dk/',
+    feddit: `https://feddit.dk/create_post?url=${encodeURIComponent(shareTargetUrl)}&title=${encodeURIComponent(c.sharePostTitle)}`,
+    mastodon: `https://share.joinmastodon.org/#text=${encodeURIComponent(`${c.sharePostText} ${shareTargetUrl}`)}`,
+    bluesky: `https://bsky.app/intent/compose?text=${encodeURIComponent(`${c.sharePostText} ${shareTargetUrl}`)}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareTargetUrl)}`,
+  };
 
   const initialStagePayload = ssrPower.rawEn
     ? {
@@ -1979,9 +2033,54 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
               )
               .join('')}`;
 
+  const faqEntries =
+    lang === 'da'
+      ? [
+          {
+            q: 'Hvad er DK-MCP?',
+            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 19 offentlige danske datakilder (37 værktøjer) som elpriser, Boligsiden/BBR, Motorregister, CVR, DMI vejr, Retsinformation og DBA.',
+          },
+          {
+            q: 'Gemmer dkmcp.dk persondata eller cookies?',
+            a: 'Nej. Den hostede server på dkmcp.dk/mcp er 100 % stateless, skrivebeskyttet og uden login, cookies eller brugertracking. Personlige moduler som Bank (PSD2), Aula (MitID), Holdsport og Nemlig kører udelukkende lokalt og krypteret på din egen computer.',
+          },
+          {
+            q: 'Hvilke AI-klienter virker med DK-MCP?',
+            a: 'DK-MCP understøtter standard MCP Streamable HTTP uden API-nøgle eller OAuth og virker direkte i ChatGPT, Claude, Gemini CLI, OpenAI Codex, Cursor, VS Code, Windsurf og andre MCP-klienter.',
+          },
+        ]
+      : [
+          {
+            q: 'What is DK-MCP?',
+            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 19 public Danish data sources (37 tools), including electricity prices, Boligsiden/BBR, Motorregister, CVR, DMI weather, Retsinformation, and DBA.',
+          },
+          {
+            q: 'Does dkmcp.dk store personal data or use cookies?',
+            a: 'No. The hosted server at dkmcp.dk/mcp is stateless, read-only, and runs with zero login, zero cookies, and zero user tracking. Personal connectors such as Bank (PSD2), Aula (MitID), Holdsport, and Nemlig run 100% locally and encrypted on your own machine.',
+          },
+          {
+            q: 'Which AI clients work with DK-MCP?',
+            a: 'DK-MCP uses standard MCP Streamable HTTP with no API key or OAuth required and works directly with ChatGPT, Claude, Gemini CLI, OpenAI Codex, Cursor, VS Code, Windsurf, and any MCP-compatible client.',
+          },
+        ];
+
   const jsonLd = safeJsonForScript({
     '@context': 'https://schema.org',
     '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': 'https://skarnlabs.dk/#organization',
+        name: 'Skarnlabs',
+        url: 'https://skarnlabs.dk',
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${canonicalOrigin}/#website`,
+        name: 'DK-MCP',
+        url: `${canonicalOrigin}/`,
+        inLanguage: ['da', 'en'],
+        publisher: { '@id': 'https://skarnlabs.dk/#organization' },
+      },
       {
         '@type': 'SoftwareApplication',
         name: 'DK-MCP',
@@ -1991,12 +2090,24 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         softwareVersion: opts.version,
         license: 'https://opensource.org/licenses/MIT',
         url: `${canonicalOrigin}/`,
+        image: ogImageUrl,
+        screenshot: ogImageUrl,
         codeRepository: 'https://github.com/thrugz/dk-mcp',
         inLanguage: ['da', 'en'],
         description: c.description,
+        featureList: [
+          'Elpriser & CO2 (Energinet DK1/DK2)',
+          'Boligsiden, BBR, Lejebolig & Realkredit',
+          'DBA.dk & GulogGratis.dk',
+          'Motorregister (DMR nummerplade)',
+          'CVR Register & Adressevælger (DAR)',
+          'DMI Harmonie Weather, Sea Temp & Pollen/AQI',
+          'Retsinformation (Danske Love), Folketinget & Danmarks Statistik',
+          'Local encrypted mode for Bank (PSD2), Aula (MitID), Holdsport & Nemlig',
+        ],
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'DKK' },
-        author: { '@type': 'Organization', name: 'Skarnlabs', url: 'https://skarnlabs.dk' },
+        author: { '@id': 'https://skarnlabs.dk/#organization' },
       },
       {
         '@type': 'WebAPI',
@@ -2006,7 +2117,19 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
         description:
           'Public stateless read-only Model Context Protocol server exposing 19 Danish public data modules (37 tools) with zero login, zero cookies, and zero user tracking.',
-        provider: { '@type': 'Organization', name: 'Skarnlabs', url: 'https://skarnlabs.dk' },
+        provider: { '@id': 'https://skarnlabs.dk/#organization' },
+      },
+      {
+        '@type': 'FAQPage',
+        inLanguage: lang,
+        mainEntity: faqEntries.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
       },
     ],
   });
@@ -2019,8 +2142,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   ${SKARNLABS_HEAD_ASSETS}
   <title>${escapeHtml(c.title)}</title>
   <meta name="application-name" content="DK-MCP" />
+  <meta name="author" content="Skarnlabs" />
+  <meta name="theme-color" content="#f8f8f5" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="description" content="${escapeHtml(metaDescription)}" />
-  <link rel="canonical" href="${escapeHtml(canonicalOrigin)}/" />
+  <meta name="keywords" content="${escapeHtml(c.seoKeywords)}" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="canonical" href="${escapeHtml(canonicalPageUrl)}" />
   <link rel="alternate" hreflang="en" href="${escapeHtml(canonicalOrigin)}/?lang=en" />
   <link rel="alternate" hreflang="da" href="${escapeHtml(canonicalOrigin)}/?lang=da" />
   <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalOrigin)}/" />
@@ -2028,17 +2156,23 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   <link rel="describedby" type="text/markdown" href="${escapeHtml(canonicalOrigin)}/llms.txt" />
   <meta property="og:site_name" content="DK-MCP" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="${escapeHtml(canonicalOrigin)}/" />
+  <meta property="og:locale" content="${lang === 'da' ? 'da_DK' : 'en_GB'}" />
+  <meta property="og:locale:alternate" content="${lang === 'da' ? 'en_GB' : 'da_DK'}" />
+  <meta property="og:url" content="${escapeHtml(canonicalPageUrl)}" />
   <meta property="og:title" content="${escapeHtml(c.title)}" />
   <meta property="og:description" content="${escapeHtml(metaDescription)}" />
-  <meta property="og:image" content="${escapeHtml(canonicalOrigin)}/og-image.png" />
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}" />
+  <meta property="og:image:secure_url" content="${escapeHtml(ogImageUrl)}" />
+  <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="DK-MCP — Everyday Denmark, connected (${escapeHtml(canonicalOrigin.replace(/^https?:\/\//, ''))})" />
+  <meta property="og:image:alt" content="${escapeHtml(c.ogImageAlt)}" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="${escapeHtml(canonicalPageUrl)}" />
   <meta name="twitter:title" content="${escapeHtml(c.title)}" />
   <meta name="twitter:description" content="${escapeHtml(metaDescription)}" />
-  <meta name="twitter:image" content="${escapeHtml(canonicalOrigin)}/og-image.png" />
+  <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
+  <meta name="twitter:image:alt" content="${escapeHtml(c.ogImageAlt)}" />
   <script type="application/ld+json">${jsonLd}</script>
   <style>
     :root {
@@ -3061,9 +3195,135 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .tech-row-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
     .tech-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
 
+    /* Quiet Danish-first Share Band (zero tracking pixels) */
+    .share-band {
+      margin-top: 48px;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: grid;
+      gap: 14px;
+    }
+    .share-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px 18px;
+      flex-wrap: wrap;
+    }
+    .share-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .share-title {
+      margin: 4px 0 2px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .share-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .share-utils {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .share-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .share-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease, color .15s ease;
+    }
+    .share-pill:hover {
+      text-decoration: none;
+      border-color: var(--ink);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+    .share-pill:active { transform: scale(0.97); }
+    .share-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .share-pill svg { display: block; width: 15px; height: 15px; flex-shrink: 0; }
+    .share-pill.primary {
+      background: var(--plate-bg);
+      border-color: var(--plate-bg);
+      color: var(--on-dark);
+    }
+    .share-pill.primary:hover {
+      background: #242426;
+      border-color: #242426;
+      color: var(--on-dark);
+    }
+    .share-pill.primary svg { color: var(--sig); }
+    .share-pill.subtle {
+      background: transparent;
+      border-color: var(--line);
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .share-pill.subtle:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--surface-soft);
+    }
+    .share-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--line-strong);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 600px) {
+      .share-sep { display: none; }
+    }
+    .share-util-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .share-util-btn:hover { border-color: var(--ink); background: var(--surface-soft); }
+    .share-util-btn[hidden] { display: none; }
+
     /* Grounded Skarnlabs Studio Band */
     .studio {
-      margin-top: 72px;
+      margin-top: 24px;
       padding: 28px 30px;
       color: var(--on-dark);
       display: flex;
@@ -3724,6 +3984,47 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       </details>
     </section>
 
+    <section class="share-band" id="share" aria-labelledby="shareHeading">
+      <div class="share-head">
+        <div>
+          <div class="share-kicker" data-i18n="shareKicker">${c.shareKicker}</div>
+          <h3 class="share-title" id="shareHeading" data-i18n="shareHeading">${c.shareHeading}</h3>
+          <p class="share-sub" data-i18n="shareSub">${c.shareSub}</p>
+        </div>
+        <div class="share-utils">
+          <button class="share-util-btn" type="button" id="shareCopyLinkBtn" data-i18n="shareCopyLink">${c.shareCopyLink}</button>
+          <button class="share-util-btn" type="button" id="shareNativeBtn" data-i18n="shareNative" hidden>${c.shareNative}</button>
+        </div>
+      </div>
+      <div class="share-row" role="group" aria-label="Share networks">
+        <a class="share-pill primary" data-share="theta" href="${escapeHtml(ssrShareHrefs.theta)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="7" ry="9.2"/><line x1="6.2" y1="12" x2="17.8" y2="12"/></svg>
+          <span>Theta</span>
+        </a>
+        <a class="share-pill" data-share="meningspunktet" href="${escapeHtml(ssrShareHrefs.meningspunktet)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-1.9 5.4A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5h.5a8.5 8.5 0 0 1 8 8.5Z"/><circle cx="12.5" cy="11.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+          <span>Meningspunktet</span>
+        </a>
+        <a class="share-pill" data-share="feddit" href="${escapeHtml(ssrShareHrefs.feddit)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 13.5c.8 1.5 2.1 2.2 3.5 2.2s2.7-.7 3.5-2.2"/><circle cx="9.2" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+          <span>Feddit.dk</span>
+        </a>
+        <a class="share-pill" data-share="mastodon" href="${escapeHtml(ssrShareHrefs.mastodon)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.3 13.9c-.3 1.5-2.6 3.1-5.2 3.4-1.4.2-2.7.3-4.2.2-2.3-.1-4.2-.6-4.2-.6 0 .2 0 .5.1.7.3 2.1 2.1 2.3 3.9 2.3 1.8.1 3.4-.4 3.4-.4l.1 1.6s-1.2.7-3.5.8c-1.2.1-2.8 0-4.6-.5-3.9-1-4.6-5.2-4.7-9.4v-2.7c0-4.3 2.8-5.6 2.8-5.6C6.6 3 9 2.7 11.9 2.7h.1c2.9 0 5.3.3 6.7 1 0 0 2.8 1.3 2.8 5.6 0 0 0 3.2-.2 4.6ZM18 8.9c0-1-.3-1.8-.8-2.4-.5-.6-1.3-.9-2.2-.9-1.1 0-1.9.4-2.4 1.3l-.5.9-.5-.9c-.5-.9-1.3-1.3-2.4-1.3-.9 0-1.6.3-2.2.9-.5.6-.8 1.4-.8 2.4v5h2V9.1c0-1 .4-1.5 1.3-1.5.9 0 1.4.6 1.4 1.8v2.7h2V9.4c0-1.2.5-1.8 1.4-1.8.9 0 1.3.5 1.3 1.5v4.8h2v-5Z"/></svg>
+          <span>Mastodon</span>
+        </a>
+        <span class="share-sep" aria-hidden="true"></span>
+        <a class="share-pill subtle" data-share="bluesky" href="${escapeHtml(ssrShareHrefs.bluesky)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 3.9C7.8 5.9 10.6 9.9 12 12.8c1.4-2.9 4.2-6.9 6.8-8.9 1.8-1.4 4.7-2.4 4.7.9 0 .7-.4 5.5-.6 6.3-.8 2.7-3.5 3.4-6 3 4.3.7 5.4 3.1 3 5.5-4.5 4.6-6.5-1.2-7-2.6-.1-.3-.2-.4-.2-.4s-.1.1-.2.4c-.5 1.4-2.5 7.2-7 2.6-2.4-2.4-1.3-4.8 3-5.5-2.5.4-5.2-.3-6-3-.2-.8-.6-5.6-.6-6.3 0-3.3 2.9-2.3 4.7-.9Z"/></svg>
+          <span>Bluesky</span>
+        </a>
+        <a class="share-pill subtle" data-share="linkedin" href="${escapeHtml(ssrShareHrefs.linkedin)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/></svg>
+          <span>LinkedIn</span>
+        </a>
+      </div>
+    </section>
+
     <div class="plate studio">
       <div class="studio-copy">
         <div class="studio-kicker">${SKARNLABS_LOGO_SVG}<span data-i18n="studioKicker">${c.studioKicker}</span></div>
@@ -3778,6 +4079,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
   const scriptBody = `
     const MCP_URL = ${safeJsonForScript(mcpUrl)};
+    const CANONICAL_ORIGIN = ${safeJsonForScript(canonicalOrigin)};
     const COPY = ${safeJsonForScript(allCopy)};
     const INITIAL_STAGE = ${safeJsonForScript(initialStagePayload)};
     let LANG = ${safeJsonForScript(lang)};
@@ -3905,6 +4207,33 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       }
     }
 
+    function getShareUrl() {
+      return LANG === 'da' ? CANONICAL_ORIGIN + '/?lang=da' : CANONICAL_ORIGIN + '/';
+    }
+
+    function syncShareLinks() {
+      const dict = COPY[LANG];
+      if (!dict) return;
+      const shareUrl = getShareUrl();
+      const post = dict.sharePostText + ' ' + shareUrl;
+      const hrefs = {
+        theta: 'https://app.theta.dk',
+        meningspunktet: 'https://meningspunktet.dk/',
+        feddit: 'https://feddit.dk/create_post?url=' + encodeURIComponent(shareUrl) + '&title=' + encodeURIComponent(dict.sharePostTitle),
+        mastodon: 'https://share.joinmastodon.org/#text=' + encodeURIComponent(post),
+        bluesky: 'https://bsky.app/intent/compose?text=' + encodeURIComponent(post),
+        linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareUrl),
+      };
+      document.querySelectorAll('a[data-share]').forEach((el) => {
+        const key = el.getAttribute('data-share');
+        if (key && hrefs[key]) el.setAttribute('href', hrefs[key]);
+      });
+      const nativeBtn = document.getElementById('shareNativeBtn');
+      if (nativeBtn && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        nativeBtn.hidden = false;
+      }
+    }
+
     function applyLang(next) {
       if (!COPY[next]) return;
       LANG = next;
@@ -3922,6 +4251,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       syncMobileServicesToggle();
+      syncShareLinks();
       if (typeof renderWorkflowGrid === 'function') renderWorkflowGrid();
       if (typeof renderClientSetup === 'function') renderClientSetup();
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
@@ -3955,6 +4285,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           if (low === 'en' || low.startsWith('en-')) { applyLang('en'); return; }
         }
       } catch (e) {}
+      syncShareLinks();
     })();
 
     function renderWorkflowGrid() {
@@ -4791,6 +5122,38 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         const installBtn = target.closest('#installCopyBtn');
         if (installBtn) {
           copyText('curl -fsSL https://dkmcp.dk/install.sh | sh', COPY[LANG].copiedInstaller, installBtn);
+          return;
+        }
+
+        const shareLink = target.closest('a[data-share]');
+        if (shareLink) {
+          const network = shareLink.getAttribute('data-share');
+          if (network === 'theta' || network === 'meningspunktet') {
+            const dict = COPY[LANG];
+            const post = dict.sharePostText + '\\n' + getShareUrl();
+            const msg = network === 'theta' ? dict.shareCopiedTheta : dict.shareCopiedMeningspunktet;
+            copyText(post, msg, shareLink);
+          }
+          return;
+        }
+
+        const copyLinkBtn = target.closest('#shareCopyLinkBtn');
+        if (copyLinkBtn) {
+          copyText(getShareUrl(), COPY[LANG].shareCopiedLink, copyLinkBtn);
+          return;
+        }
+
+        const nativeShareBtn = target.closest('#shareNativeBtn');
+        if (nativeShareBtn && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          const dict = COPY[LANG];
+          navigator.share({
+            title: dict.sharePostTitle,
+            text: dict.sharePostText,
+            url: getShareUrl(),
+          }).catch((err) => {
+            if (err && err.name === 'AbortError') return;
+            copyText(getShareUrl(), dict.shareCopiedLink, nativeShareBtn);
+          });
           return;
         }
 

@@ -117,6 +117,7 @@ export const DK_FLAG_PNG_64 = renderDkFlagPng(64);
 export const DK_FLAG_PNG_128 = renderDkFlagPng(128);
 export const DK_FLAG_PNG_180 = renderDkFlagPng(180);
 export const DK_FLAG_PNG_192 = renderDkFlagPng(192);
+export const DK_FLAG_PNG_512 = renderDkFlagPng(512);
 
 export const DK_FLAG_ICO = buildIco([
   { size: 16, png: DK_FLAG_PNG_16 },
@@ -131,20 +132,44 @@ export interface StaticIconAsset {
 
 const FLAG_SVG_BUFFER = Buffer.from(DK_FLAG_SVG, 'utf8');
 
-function loadOgImageBuffer(): Buffer {
+function loadAssetBuffer(filename: string, fallback: Buffer): Buffer {
   const here = dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    resolve(here, '..', '..', 'assets', 'og-image.png'),
-    resolve(here, '..', '..', '..', 'assets', 'og-image.png'),
-    resolve(process.cwd(), 'assets', 'og-image.png'),
+    resolve(here, '..', '..', 'assets', filename),
+    resolve(here, '..', '..', '..', 'assets', filename),
+    resolve(process.cwd(), 'assets', filename),
   ];
   for (const p of candidates) {
     if (existsSync(p)) return readFileSync(p);
   }
-  return DK_FLAG_PNG_192;
+  return fallback;
 }
 
-export const DK_OG_IMAGE_PNG = loadOgImageBuffer();
+export const DK_OG_IMAGE_PNG = loadAssetBuffer('og-image.png', DK_FLAG_PNG_192);
+export const DK_OG_IMAGE_DA_PNG = loadAssetBuffer('og-image-da.png', DK_OG_IMAGE_PNG);
+
+const SITE_WEBMANIFEST = Buffer.from(
+  JSON.stringify(
+    {
+      name: 'DK-MCP — Everyday Denmark, connected',
+      short_name: 'DK-MCP',
+      description:
+        'Open-source MCP server for everyday life in Denmark by Skarnlabs. 19 public Danish modules (37 tools) plus 100% local personal connectors.',
+      start_url: '/',
+      display: 'browser',
+      background_color: '#f8f8f5',
+      theme_color: '#f8f8f5',
+      icons: [
+        { src: '/favicon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/favicon-512.png', sizes: '512x512', type: 'image/png' },
+        { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+      ],
+    },
+    null,
+    2,
+  ),
+  'utf8',
+);
 
 export const DK_ICON_ROUTES: Record<string, StaticIconAsset> = {
   '/favicon.ico': { contentType: 'image/x-icon', body: DK_FLAG_ICO },
@@ -152,7 +177,10 @@ export const DK_ICON_ROUTES: Record<string, StaticIconAsset> = {
   '/icon.svg': { contentType: 'image/svg+xml; charset=utf-8', body: FLAG_SVG_BUFFER },
   '/favicon-32.png': { contentType: 'image/png', body: DK_FLAG_PNG_32 },
   '/favicon-192.png': { contentType: 'image/png', body: DK_FLAG_PNG_192 },
+  '/favicon-512.png': { contentType: 'image/png', body: DK_FLAG_PNG_512 },
   '/apple-touch-icon.png': { contentType: 'image/png', body: DK_FLAG_PNG_180 },
   '/icon.png': { contentType: 'image/png', body: DK_FLAG_PNG_128 },
   '/og-image.png': { contentType: 'image/png', body: DK_OG_IMAGE_PNG },
+  '/og-image-da.png': { contentType: 'image/png', body: DK_OG_IMAGE_DA_PNG },
+  '/site.webmanifest': { contentType: 'application/manifest+json; charset=utf-8', body: SITE_WEBMANIFEST },
 };

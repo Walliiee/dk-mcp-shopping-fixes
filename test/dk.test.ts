@@ -10,7 +10,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ALL_SERVICES, parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
 import { safeJsonForScript, sha256CspHash } from '../src/core/http-guard.js';
-import { prefersMarkdown } from '../src/discovery.js';
+import { prefersJson, prefersMarkdown } from '../src/discovery.js';
 import { createPublicHttpApp, extractClientIp, RateLimiter, runPublicHttp } from '../src/http-server.js';
 import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
 import { createServer } from '../src/server.js';
@@ -365,17 +365,66 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.equal(iconPngRes.headers.get('content-type'), 'image/png');
 
     assert.match(htmlText, /property="og:image" content="https:\/\/dkmcp\.dk\/og-image\.png"/);
+    assert.match(htmlText, /property="og:image:type" content="image\/png"/);
+    assert.match(htmlText, /property="og:locale" content="en_GB"/);
     assert.match(htmlText, /name="twitter:card" content="summary_large_image"/);
-    const ogRes = await fetch(`${base}/og-image.png`);
-    assert.equal(ogRes.status, 200);
-    assert.equal(ogRes.headers.get('content-type'), 'image/png');
-    const ogBuf = Buffer.from(await ogRes.arrayBuffer());
-    assert.deepEqual(Array.from(ogBuf.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
-    assert.equal(ogBuf.readUInt32BE(16), 1200);
-    assert.equal(ogBuf.readUInt32BE(20), 630);
-    const headOg = await fetch(`${base}/og-image.png`, { method: 'HEAD' });
-    assert.equal(headOg.status, 200);
-    assert.equal(headOg.headers.get('content-type'), 'image/png');
+    assert.match(htmlText, /name="twitter:image:alt"/);
+    assert.match(htmlText, /name="robots" content="index, follow, max-image-preview:large/);
+    assert.match(htmlText, /rel="manifest" href="\/site\.webmanifest"/);
+    assert.ok(ldJson['@graph'].some((n) => n['@type'] === 'Organization'));
+    assert.ok(ldJson['@graph'].some((n) => n['@type'] === 'WebSite'));
+    assert.ok(ldJson['@graph'].some((n) => n['@type'] === 'FAQPage'));
+
+    // Verify exact share network order: Theta & Danish/open networks first, Bluesky & LinkedIn last
+    const shareOrder = ['theta', 'meningspunktet', 'feddit', 'mastodon', 'bluesky', 'linkedin'];
+    const shareIndices = shareOrder.map((net) => htmlText.indexOf(`data-share="${net}"`));
+    for (let i = 0; i < shareOrder.length; i++) {
+      assert.ok(shareIndices[i]! > 0, `missing share link for ${shareOrder[i]}`);
+      if (i > 0) {
+        assert.ok(
+          shareIndices[i]! > shareIndices[i - 1]!,
+          `expected ${shareOrder[i]} after ${shareOrder[i - 1]}`,
+        );
+      }
+    }
+    assert.match(htmlText, /Share DK-MCP/);
+    assert.match(htmlText, /Copy link/);
+
+    for (const ogPath of ['/og-image.png', '/og-image-da.png']) {
+      const ogRes = await fetch(`${base}${ogPath}`);
+      assert.equal(ogRes.status, 200, ogPath);
+      assert.equal(ogRes.headers.get('content-type'), 'image/png');
+      assert.equal(ogRes.headers.get('cross-origin-resource-policy'), 'cross-origin');
+      const ogBuf = Buffer.from(await ogRes.arrayBuffer());
+      assert.deepEqual(Array.from(ogBuf.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+      assert.equal(ogBuf.readUInt32BE(16), 1200);
+      assert.equal(ogBuf.readUInt32BE(20), 630);
+      const headOg = await fetch(`${base}${ogPath}`, { method: 'HEAD' });
+      assert.equal(headOg.status, 200);
+      assert.equal(headOg.headers.get('content-type'), 'image/png');
+    }
+
+    const manifestRes = await fetch(`${base}/site.webmanifest`);
+    assert.equal(manifestRes.status, 200);
+    assert.match(manifestRes.headers.get('content-type') ?? '', /application\/manifest\+json/);
+    const manifestJson = (await manifestRes.json()) as { short_name: string; icons: { src: string }[] };
+    assert.equal(manifestJson.short_name, 'DK-MCP');
+    assert.ok(manifestJson.icons.some((i) => i.src === '/favicon-512.png'));
+    const icon512Res = await fetch(`${base}/favicon-512.png`);
+    assert.equal(icon512Res.status, 200);
+    assert.equal(icon512Res.headers.get('content-type'), 'image/png');
+
+    // Social unfurlers (Bluesky Cardyb, LinkedInBot, Slack, curl) sending Accept: */* must receive HTML with OG tags
+    const unfurlRes = await fetch(`${base}/?lang=da`, { headers: { accept: '*/*' } });
+    assert.equal(unfurlRes.status, 200);
+    assert.match(unfurlRes.headers.get('content-type') ?? '', /text\/html/);
+    const unfurlHtml = await unfurlRes.text();
+    assert.match(unfurlHtml, /<link rel="canonical" href="https:\/\/dkmcp\.dk\/\?lang=da" \/>/);
+    assert.match(unfurlHtml, /property="og:url" content="https:\/\/dkmcp\.dk\/\?lang=da"/);
+    assert.match(unfurlHtml, /property="og:locale" content="da_DK"/);
+    assert.match(unfurlHtml, /property="og:image" content="https:\/\/dkmcp\.dk\/og-image-da\.png"/);
+    assert.match(unfurlHtml, /https:\/\/feddit\.dk\/create_post\?url=https%3A%2F%2Fdkmcp\.dk%2F%3Flang%3Dda/);
+    assert.match(unfurlHtml, /https:\/\/www\.linkedin\.com\/sharing\/share-offsite\/\?url=https%3A%2F%2Fdkmcp\.dk%2F%3Flang%3Dda/);
 
     const daHtml = await fetch(`${base}/`, {
       headers: { accept: 'text/html', 'accept-language': 'da,en;q=0.8' },
@@ -387,6 +436,10 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.match(daText, /Boligtjek før køb/);
     assert.match(daText, /Lejer- &amp; depositumstjek|Lejer- & depositumstjek/);
     assert.match(daText, /<meta property="og:site_name" content="DK-MCP" \/>/);
+    assert.match(daText, /property="og:image" content="https:\/\/dkmcp\.dk\/og-image-da\.png"/);
+    assert.match(daText, /Del DK-MCP/);
+    assert.match(daText, /Del med en dansk gruppe eller kollega/);
+    assert.match(daText, /Kopiér link/);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
     assert.match(daText, /EU-hostet · GDPR/);
@@ -984,6 +1037,11 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
   assert.equal(prefersMarkdown('text/markdown, text/html'), true);
   assert.equal(prefersMarkdown('text/html, application/xhtml+xml, */*;q=0.8'), false);
   assert.equal(prefersMarkdown('application/json'), false);
+  assert.equal(prefersJson('application/json'), true);
+  assert.equal(prefersJson('application/json, text/html;q=0.5'), true);
+  assert.equal(prefersJson('text/html, application/xhtml+xml, */*;q=0.8'), false);
+  assert.equal(prefersJson('*/*'), false);
+  assert.equal(prefersJson(undefined), false);
 
   const server = createPublicHttpApp({ rateLimitPerMin: 60, statsFile: null, pulse: false });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
@@ -1004,6 +1062,8 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     assert.equal(sitemapRes.status, 200);
     assert.match(sitemapRes.headers.get('content-type') ?? '', /application\/xml/);
     const sitemap = await sitemapRes.text();
+    assert.match(sitemap, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
+    assert.match(sitemap, /<xhtml:link rel="alternate" hreflang="da" href="https:\/\/dkmcp\.dk\/\?lang=da" \/>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/llms\.txt<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/dk-tjek\/SKILL\.md<\/loc>/);
