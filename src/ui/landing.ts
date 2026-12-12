@@ -30,6 +30,12 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const EU_RING_MONO_SVG = `<svg class="eu-ring-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="12" cy="3.6" r="1.15"/><circle cx="16.2" cy="4.73" r="1.15"/><circle cx="19.27" cy="7.8" r="1.15"/><circle cx="20.4" cy="12" r="1.15"/><circle cx="19.27" cy="16.2" r="1.15"/><circle cx="16.2" cy="19.27" r="1.15"/><circle cx="12" cy="20.4" r="1.15"/><circle cx="7.8" cy="19.27" r="1.15"/><circle cx="4.73" cy="16.2" r="1.15"/><circle cx="3.6" cy="12" r="1.15"/><circle cx="4.73" cy="7.8" r="1.15"/><circle cx="7.8" cy="4.73" r="1.15"/></svg>`;
+
+const EU_FLAG_BADGE_SVG = `<svg class="eu-flag-dot" viewBox="0 0 100 100" width="16" height="16" aria-hidden="true"><defs><path id="dk-eu-s" d="M0 -5.6 L1.26 -1.73 L5.33 -1.73 L2.03 0.66 L3.29 4.53 L0 2.14 L-3.29 4.53 L-2.03 0.66 L-5.33 -1.73 L-1.26 -1.73 Z"/></defs><circle cx="50" cy="50" r="50" fill="#003399"/><g fill="#FFCC00"><use href="#dk-eu-s" x="50" y="18"/><use href="#dk-eu-s" x="66" y="22.3"/><use href="#dk-eu-s" x="77.7" y="34"/><use href="#dk-eu-s" x="82" y="50"/><use href="#dk-eu-s" x="77.7" y="66"/><use href="#dk-eu-s" x="66" y="77.7"/><use href="#dk-eu-s" x="50" y="82"/><use href="#dk-eu-s" x="34" y="77.7"/><use href="#dk-eu-s" x="22.3" y="66"/><use href="#dk-eu-s" x="18" y="50"/><use href="#dk-eu-s" x="22.3" y="34"/><use href="#dk-eu-s" x="34" y="22.3"/></g></svg>`;
+
+const EU_GDPR_SEAL_SVG = `<svg class="eu-seal-svg" viewBox="0 0 100 100" width="58" height="58" aria-hidden="true"><defs><path id="dk-eu-seal-s" d="M0 -4.2 L0.94 -1.3 L4 -1.3 L1.52 0.5 L2.47 3.4 L0 1.6 L-2.47 3.4 L-1.52 0.5 L-4 -1.3 L-0.94 -1.3 Z"/></defs><circle cx="50" cy="50" r="47.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><g fill="currentColor"><use href="#dk-eu-seal-s" x="50" y="11"/><use href="#dk-eu-seal-s" x="69.5" y="16.2"/><use href="#dk-eu-seal-s" x="83.8" y="30.5"/><use href="#dk-eu-seal-s" x="89" y="50"/><use href="#dk-eu-seal-s" x="83.8" y="69.5"/><use href="#dk-eu-seal-s" x="69.5" y="83.8"/><use href="#dk-eu-seal-s" x="50" y="89"/><use href="#dk-eu-seal-s" x="30.5" y="83.8"/><use href="#dk-eu-seal-s" x="16.2" y="69.5"/><use href="#dk-eu-seal-s" x="11" y="50"/><use href="#dk-eu-seal-s" x="16.2" y="30.5"/><use href="#dk-eu-seal-s" x="30.5" y="16.2"/></g><text x="50" y="49" text-anchor="middle" fill="currentColor" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="14.5" font-weight="800" letter-spacing="0.06em">GDPR</text><text x="50" y="62.5" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, ui-monospace, monospace" font-size="8.5" font-weight="600" letter-spacing="0.14em" opacity="0.72">EU · DK</text></svg>`;
+
 interface ServiceCopy {
   badge: string;
   title: string;
@@ -203,6 +209,12 @@ interface LandingCopy {
   studioBody: string;
   studioVisit: string;
   studioSource: string;
+  euHeroPill: string;
+  euSealTitle: string;
+  euSealBody: string;
+  euMadeLabel: string;
+  euMadeTitle: string;
+  euMadeBody: string;
   footerLeftHtml: string;
   footerRight: string;
   modalCopy: string;
@@ -527,6 +539,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'DK-MCP is open-source giftware for Denmark. For private company MCP infrastructure — ERP, e-conomic, or internal agents — talk to us at Skarnlabs.',
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Source (MIT)',
+      euHeroPill: 'EU-hosted · GDPR',
+      euSealTitle: 'GDPR by design · EU',
+      euSealBody: 'Stateless, zero cookies, hosted on European infrastructure. Built in Copenhagen.',
+      euMadeLabel: 'Made in Europe',
+      euMadeTitle: 'Proudly European',
+      euMadeBody: 'Built in Copenhagen. Hosted in Europe. Open-source (MIT).',
       footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
       footerRight: 'Not affiliated with DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
       modalCopy: 'Copy',
@@ -1002,6 +1020,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'DK-MCP er open-source til Danmark. Har din virksomhed brug for privat MCP-infrastruktur — ERP, e-conomic eller produktionsklare AI-agenter — så tag fat i Skarnlabs.',
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Kildekode (MIT)',
+      euHeroPill: 'EU-hostet · GDPR',
+      euSealTitle: 'GDPR fra start · EU',
+      euSealBody: 'Stateless, ingen cookies, hostet på europæisk infrastruktur. Bygget i København.',
+      euMadeLabel: 'Bygget i Europa',
+      euMadeTitle: 'Europæisk fra bunden',
+      euMadeBody: 'Bygget i København. Hostet i Europa. Open-source (MIT).',
       footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
       footerRight: 'Ikke tilknyttet DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
       modalCopy: 'Kopiér',
@@ -1794,11 +1818,33 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       font-size: 12px;
     }
     .btn.ghost:hover { color: var(--ink); border-color: var(--line-strong); opacity: 1; transform: translateY(-1px); }
+    .works-meta {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      flex-wrap: wrap;
+    }
     .works-line {
-      margin: 14px 0 0;
+      margin: 0;
       font-size: 13.5px;
       color: var(--muted);
     }
+    .eu-hero-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .18s ease;
+    }
+    .eu-hero-link:hover, .eu-hero-link:focus-visible { color: var(--ink); text-decoration: none; }
+    .eu-hero-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+    .eu-ring-icon { flex-shrink: 0; opacity: 0.8; }
     .client-strip {
       margin-top: 12px;
       display: flex;
@@ -2050,7 +2096,7 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
     h2 { font-size: clamp(24px, 3.2vw, 30px); letter-spacing: -0.028em; margin: 0 0 8px; font-weight: 800; line-height: 1.15; }
     .section-sub { color: var(--muted); font-size: 15.5px; margin: 0 0 28px; max-width: 58ch; }
 
-    .services-stack { display: grid; gap: 18px; }
+    .services-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; min-width: 0; }
     .card.soft { background: var(--surface-soft); }
     .card-head {
@@ -2257,6 +2303,79 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
     .verify-dot.degraded { background: #d97706; }
 
     /* Privacy, GDPR & Reliability */
+    .privacy-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .privacy-head .section-sub { margin-bottom: 0; }
+    .eu-seal {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--ink);
+      cursor: help;
+      border-radius: 50%;
+      outline: none;
+    }
+    .eu-seal-svg {
+      display: block;
+      opacity: 0.42;
+      transition: opacity .22s ease, transform .34s cubic-bezier(.16,1,.3,1);
+    }
+    .eu-seal:hover .eu-seal-svg,
+    .eu-seal:focus-visible .eu-seal-svg {
+      opacity: 0.82;
+      transform: rotate(-6deg);
+    }
+    .eu-seal:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .eu-pop {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      width: min(244px, calc(100vw - 40px));
+      padding: 11px 13px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(20, 20, 19, 0.09);
+      text-align: left;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .18s ease, transform .22s cubic-bezier(.16,1,.3,1);
+      z-index: 20;
+    }
+    .eu-pop-left { right: auto; left: 0; }
+    .eu-seal:hover .eu-pop,
+    .eu-seal:focus-visible .eu-pop,
+    .eu-made:hover .eu-pop,
+    .eu-made:focus-visible .eu-pop {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .eu-pop-title {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    .eu-pop-body {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--muted);
+    }
     .privacy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
     .privacy-card {
       position: relative;
@@ -2470,14 +2589,34 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       margin-top: 48px;
       padding-top: 20px;
       border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
+      display: grid;
+      gap: 10px;
       font-size: 12.5px;
       color: var(--muted);
     }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+    }
     footer a { color: var(--ink); font-weight: 500; }
+    .footer-disc { font-size: 12px; opacity: 0.85; }
+    .eu-made {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #003399;
+      cursor: help;
+      border-radius: 999px;
+      outline: none;
+    }
+    .eu-made:focus-visible { outline: 2px solid #003399; outline-offset: 3px; }
+    .eu-flag-dot { display: block; flex-shrink: 0; border-radius: 50%; }
     .toast {
       position: fixed;
       bottom: 24px;
@@ -2610,13 +2749,17 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       .svc-grid.mobile-collapsed .svc-btn[data-cat]:nth-of-type(n+7),
       .svc-grid.mobile-collapsed .svc-meta-tile { display: none; }
       .svc-mobile-toggle.show-on-mobile { display: block; }
+      .privacy-head { align-items: flex-start; }
+      .eu-seal-svg { width: 48px; height: 48px; }
+      .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
       .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
-      .svc-btn, .svc-arrow, .svc-filter { transition: none !important; }
+      .svc-btn, .svc-arrow, .svc-filter, .eu-seal-svg, .eu-pop { transition: none !important; }
+      .eu-seal:hover .eu-seal-svg, .eu-seal:focus-visible .eu-seal-svg { transform: none !important; }
       .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
     }
   </style>
@@ -2692,7 +2835,10 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         <div class="url-box" id="mcpUrl">${mcpUrl}</div>
         <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
       </div>
-      <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
+      <div class="works-meta">
+        <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
+        <a class="eu-hero-link" href="#privacy">${EU_RING_MONO_SVG}<span data-i18n="euHeroPill">${c.euHeroPill}</span></a>
+      </div>
       <div class="client-strip" aria-label="AI client setup guides">
         <span class="client-strip-label" data-i18n="worksWithLabel">${c.worksWithLabel}</span>
         ${heroClientPillsHtml}
@@ -2893,8 +3039,19 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
     </section>
 
     <section id="privacy">
-      <h2 data-i18n="privacyH2">${c.privacyH2}</h2>
-      <p class="section-sub" data-i18n="privacySub">${c.privacySub}</p>
+      <div class="privacy-head">
+        <div>
+          <h2 data-i18n="privacyH2">${c.privacyH2}</h2>
+          <p class="section-sub" data-i18n="privacySub">${c.privacySub}</p>
+        </div>
+        <div class="eu-seal" tabindex="0" aria-describedby="euSealPop">
+          ${EU_GDPR_SEAL_SVG}
+          <span class="eu-pop" id="euSealPop" role="tooltip">
+            <span class="eu-pop-title" data-i18n="euSealTitle">${c.euSealTitle}</span>
+            <span class="eu-pop-body" data-i18n="euSealBody">${c.euSealBody}</span>
+          </span>
+        </div>
+      </div>
       <div class="privacy-grid">
         <div class="privacy-card">
           <h3 data-i18n="p1Title">${c.p1Title}</h3>
@@ -2941,8 +3098,18 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
     </div>
 
     <footer>
-      <div data-i18n-html="footerLeftHtml">${c.footerLeftHtml}</div>
-      <div data-i18n="footerRight">${c.footerRight}</div>
+      <div class="footer-top">
+        <div data-i18n-html="footerLeftHtml">${c.footerLeftHtml}</div>
+        <div class="eu-made" tabindex="0" aria-describedby="euMadePop">
+          ${EU_FLAG_BADGE_SVG}
+          <span data-i18n="euMadeLabel">${c.euMadeLabel}</span>
+          <span class="eu-pop" id="euMadePop" role="tooltip">
+            <span class="eu-pop-title" data-i18n="euMadeTitle">${c.euMadeTitle}</span>
+            <span class="eu-pop-body" data-i18n="euMadeBody">${c.euMadeBody}</span>
+          </span>
+        </div>
+      </div>
+      <div class="footer-disc" data-i18n="footerRight">${c.footerRight}</div>
     </footer>
   </div>
 

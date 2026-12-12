@@ -268,6 +268,10 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /data-filter="daily"/);
     assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
     assert.match(htmlText, /Show all 19 modules/);
+    assert.match(htmlText, /EU-hosted · GDPR/);
+    assert.match(htmlText, /Made in Europe/);
+    assert.match(htmlText, /class="eu-seal-svg"/);
+    assert.match(htmlText, /class="eu-flag-dot"/);
     assert.match(htmlText, /Boligsiden, Byggegrunde &amp; Leje|Boligsiden, Byggegrunde & Leje/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=studio_cta/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=header/);
@@ -302,6 +306,8 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(daText, /<meta property="og:site_name" content="DK-MCP" \/>/);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
+    assert.match(daText, /EU-hostet · GDPR/);
+    assert.match(daText, /Bygget i Europa/);
     assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
     assert.match(daText, /Vis alle 19 moduler/);
     assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
