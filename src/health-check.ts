@@ -225,11 +225,17 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
   },
 ];
 
-let cachedPublicTools: string[] | undefined;
+export interface PublicToolSummary {
+  name: string;
+  description: string;
+  inputSchema?: Record<string, unknown>;
+}
+
+let cachedPublicTools: PublicToolSummary[] | undefined;
 let cachedPublicPrompts: string[] | undefined;
 
 /** Dynamically query `createPublicServer()` via InMemoryTransport so discovery metadata never drifts. */
-export async function listPublicToolNames(): Promise<string[]> {
+export async function listPublicTools(): Promise<PublicToolSummary[]> {
   if (cachedPublicTools) return cachedPublicTools;
   const server = createPublicServer();
   const client = new Client({ name: 'dk-mcp-introspect', version: VERSION });
@@ -238,12 +244,21 @@ export async function listPublicToolNames(): Promise<string[]> {
   await client.connect(clientTransport);
   try {
     const res = await client.listTools();
-    cachedPublicTools = res.tools.map((t) => t.name);
+    cachedPublicTools = res.tools.map((t) => ({
+      name: t.name,
+      description: t.description ?? '',
+      inputSchema: t.inputSchema as Record<string, unknown> | undefined,
+    }));
     return cachedPublicTools;
   } finally {
     await client.close().catch(() => undefined);
     await server.close().catch(() => undefined);
   }
+}
+
+/** Dynamically list public tool names from `createPublicServer()`. */
+export async function listPublicToolNames(): Promise<string[]> {
+  return (await listPublicTools()).map((t) => t.name);
 }
 
 /** Dynamically query `createPublicServer()` for registered MCP workflow prompts. */

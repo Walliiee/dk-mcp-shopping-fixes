@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createVerify, generateKeyPairSync } from 'node:crypto';
+import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
+import { prefersMarkdown } from '../src/discovery.js';
 import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
 import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
 import { compareSemver } from '../src/update.js';
@@ -254,11 +255,23 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 
     const html = await fetch(`${base}/`, { headers: { accept: 'text/html' } });
     assert.equal(html.status, 200);
-    assert.equal(html.headers.get('vary'), 'Accept-Language');
+    assert.equal(html.headers.get('vary'), 'Accept, Accept-Language');
+    assert.match(html.headers.get('link') ?? '', /rel="api-catalog"/);
+    assert.match(html.headers.get('link') ?? '', /rel="describedby"/);
+    assert.equal(html.headers.get('x-content-type-options'), 'nosniff');
     const htmlText = await html.text();
     assert.match(htmlText, /Everyday Denmark, connected/);
     assert.match(htmlText, /<meta name="application-name" content="DK-MCP" \/>/);
     assert.match(htmlText, /<meta property="og:site_name" content="DK-MCP" \/>/);
+    assert.match(htmlText, /<link rel="canonical" href="https:\/\/dkmcp\.dk\/" \/>/);
+    assert.match(htmlText, /hreflang="da" href="https:\/\/dkmcp\.dk\/\?lang=da"/);
+    assert.match(htmlText, /hreflang="en" href="https:\/\/dkmcp\.dk\/\?lang=en"/);
+    assert.match(htmlText, /document\.modelContext/);
+    const ldJsonMatch = htmlText.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ldJsonMatch, 'missing Schema.org JSON-LD block');
+    const ldJson = JSON.parse(ldJsonMatch[1]!) as { '@graph': { '@type': string; url?: string }[] };
+    assert.ok(ldJson['@graph'].some((n) => n['@type'] === 'SoftwareApplication' && n.url === 'https://dkmcp.dk/'));
+    assert.ok(ldJson['@graph'].some((n) => n['@type'] === 'WebAPI' && n.url === 'https://dkmcp.dk/mcp'));
     assert.match(htmlText, /Public MCP counter/);
     assert.match(htmlText, /Continuously verified/);
     assert.match(htmlText, /\/status\.json/);
@@ -901,5 +914,143 @@ test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
     const content = readFileSync(skillPath, 'utf8');
     assert.match(content, /^---\n[\s\S]*?\bname:\s*\S+[\s\S]*?\bdescription:\s*.+[\s\S]*?\n---/, `invalid frontmatter in ${slug}`);
     assert.doesNotMatch(content, /\brealkredit_rates\b|\brealkredit_monthly_cost\b/, `stale tool name in ${slug}`);
+  }
+});
+
+test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 digests, and server.json stay spec-valid', async () => {
+  assert.equal(prefersMarkdown('text/markdown'), true);
+  assert.equal(prefersMarkdown('text/markdown, text/html;q=0.9'), true);
+  assert.equal(prefersMarkdown('text/markdown, text/html'), true);
+  assert.equal(prefersMarkdown('text/html, application/xhtml+xml, */*;q=0.8'), false);
+  assert.equal(prefersMarkdown('application/json'), false);
+
+  const server = createPublicHttpApp({ rateLimitPerMin: 60, statsFile: null, pulse: false });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // robots.txt & sitemap.xml
+    const robotsRes = await fetch(`${base}/robots.txt`);
+    assert.equal(robotsRes.status, 200);
+    assert.match(robotsRes.headers.get('content-signal') ?? '', /ai-input=yes/);
+    const robots = await robotsRes.text();
+    assert.match(robots, /User-agent: \*/);
+    assert.match(robots, /Allow: \//);
+    assert.match(robots, /Content-Signal: search=yes, ai-input=yes, ai-train=yes/);
+    assert.match(robots, /Sitemap: https:\/\/dkmcp\.dk\/sitemap\.xml/);
+
+    const sitemapRes = await fetch(`${base}/sitemap.xml`);
+    assert.equal(sitemapRes.status, 200);
+    assert.match(sitemapRes.headers.get('content-type') ?? '', /application\/xml/);
+    const sitemap = await sitemapRes.text();
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/llms\.txt<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/dk-tjek\/SKILL\.md<\/loc>/);
+
+    // AI Catalog & ARD alias
+    for (const path of ['/.well-known/ai-catalog.json', '/.well-known/ard.json']) {
+      const catRes = await fetch(`${base}${path}`);
+      assert.equal(catRes.status, 200);
+      const cat = (await catRes.json()) as { host: { name: string }; entries: { type: string; url: string }[] };
+      assert.equal(cat.host.name, 'DK-MCP');
+      assert.ok(cat.entries.some((e) => e.url === 'https://dkmcp.dk/mcp/server-card'));
+      assert.ok(cat.entries.some((e) => e.url === 'https://dkmcp.dk/.well-known/agent-skills/index.json'));
+      assert.ok(cat.entries.some((e) => e.url === 'https://dkmcp.dk/.well-known/api-catalog'));
+    }
+
+    // RFC 9727 API Catalog
+    const apiCatRes = await fetch(`${base}/.well-known/api-catalog`);
+    assert.equal(apiCatRes.status, 200);
+    assert.match(apiCatRes.headers.get('content-type') ?? '', /application\/linkset\+json/);
+    const apiCat = (await apiCatRes.json()) as { linkset: { anchor: string }[] };
+    assert.ok(apiCat.linkset.some((l) => l.anchor === 'https://dkmcp.dk/mcp'));
+
+    // Agent Skills Discovery Index + byte-exact SHA-256 verification + traversal block
+    const skillsIdxRes = await fetch(`${base}/.well-known/agent-skills/index.json`);
+    assert.equal(skillsIdxRes.status, 200);
+    const skillsIdx = (await skillsIdxRes.json()) as {
+      skills: { name: string; type: string; url: string; digest: string; description: string }[];
+    };
+    assert.equal(skillsIdx.skills.length, 14, 'should publish all 14 bundled skills');
+    for (const s of skillsIdx.skills) {
+      assert.equal(s.type, 'skill-md');
+      assert.match(s.url, /^https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/[a-z0-9-]+\/SKILL\.md$/);
+      const skillPath = new URL(s.url).pathname;
+      const skillRes = await fetch(`${base}${skillPath}`);
+      assert.equal(skillRes.status, 200);
+      const bytes = Buffer.from(await skillRes.arrayBuffer());
+      const actualDigest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+      assert.equal(actualDigest, s.digest, `SHA-256 digest mismatch for ${s.name}`);
+      const aliasSkillRes = await fetch(`${base}/skills/${s.name}/SKILL.md`);
+      assert.equal(aliasSkillRes.status, 200);
+      assert.deepEqual(Buffer.from(await aliasSkillRes.arrayBuffer()), bytes);
+    }
+    const badSkillRes = await fetch(`${base}/.well-known/agent-skills/../package.json/SKILL.md`);
+    assert.equal(badSkillRes.status, 404);
+
+    // llms.txt, llms-full.txt, /index.md, and Accept: text/markdown content negotiation
+    const llmsRes = await fetch(`${base}/llms.txt`);
+    assert.equal(llmsRes.status, 200);
+    assert.match(llmsRes.headers.get('content-type') ?? '', /text\/markdown/);
+    assert.ok(Number(llmsRes.headers.get('x-markdown-tokens')) > 100);
+    const llmsText = await llmsRes.text();
+    assert.match(llmsText, /https:\/\/dkmcp\.dk\/mcp/);
+    assert.match(llmsText, /agent-skills\/index\.json/);
+
+    const llmsFullRes = await fetch(`${base}/llms-full.txt`);
+    assert.equal(llmsFullRes.status, 200);
+    const llmsFullText = await llmsFullRes.text();
+    assert.match(llmsFullText, /All Public Tools \(37 tools/);
+    assert.match(llmsFullText, /`elpriser_today`/);
+    assert.match(llmsFullText, /`bolig_mortgage_rates`/);
+
+    const mdRootRes = await fetch(`${base}/`, { headers: { accept: 'text/markdown, text/html;q=0.9' } });
+    assert.equal(mdRootRes.status, 200);
+    assert.match(mdRootRes.headers.get('content-type') ?? '', /text\/markdown/);
+    assert.equal(mdRootRes.headers.get('vary'), 'Accept, Accept-Language');
+    assert.match(mdRootRes.headers.get('link') ?? '', /rel="api-catalog"/);
+    assert.ok(Number(mdRootRes.headers.get('x-markdown-tokens')) > 100);
+    assert.match(await mdRootRes.text(), /^---\ntitle: DK-MCP/);
+
+    const indexMdRes = await fetch(`${base}/index.md`);
+    assert.equal(indexMdRes.status, 200);
+    assert.match(indexMdRes.headers.get('content-type') ?? '', /text\/markdown/);
+
+    // HEAD requests work cleanly and HEAD /install.sh does not inflate install counters
+    const headRoot = await fetch(`${base}/`, { method: 'HEAD', headers: { accept: 'text/markdown' } });
+    assert.equal(headRoot.status, 200);
+    assert.equal(await headRoot.text(), '');
+    const headCard = await fetch(`${base}/mcp/server-card`, { method: 'HEAD' });
+    assert.equal(headCard.status, 200);
+    const headInstall = await fetch(`${base}/install.sh`, { method: 'HEAD' });
+    assert.equal(headInstall.status, 200);
+    const statsAfterHead = (await (await fetch(`${base}/stats`)).json()) as {
+      counters: { installScriptFetches: number };
+    };
+    assert.equal(statsAfterHead.counters.installScriptFetches, 0);
+
+    // Root server.json & package.json stay aligned for Official MCP Registry publishing
+    const serverJson = JSON.parse(readFileSync(join(process.cwd(), 'server.json'), 'utf8')) as {
+      name: string;
+      title: string;
+      description: string;
+      version: string;
+      websiteUrl: string;
+      remotes: { type: string; url: string }[];
+    };
+    const pkgJson = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
+      version: string;
+      mcpName: string;
+      homepage: string;
+    };
+    assert.equal(serverJson.name, pkgJson.mcpName);
+    assert.equal(serverJson.title, 'DK-MCP');
+    assert.equal(serverJson.version, pkgJson.version);
+    assert.equal(serverJson.websiteUrl, 'https://dkmcp.dk');
+    assert.equal(pkgJson.homepage, 'https://dkmcp.dk');
+    assert.equal(serverJson.remotes[0]?.url, 'https://dkmcp.dk/mcp');
+    assert.ok(serverJson.description.length <= 100, `server.json description must be <= 100 chars (got ${serverJson.description.length})`);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

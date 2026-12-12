@@ -1982,6 +1982,38 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
               )
               .join('')}`;
 
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'DK-MCP',
+        alternateName: 'DK-MCP (Denmark)',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Cross-platform (Web, macOS, Linux, Windows)',
+        softwareVersion: opts.version,
+        license: 'https://opensource.org/licenses/MIT',
+        url: `${canonicalOrigin}/`,
+        codeRepository: 'https://github.com/thrugz/dk-mcp',
+        inLanguage: ['da', 'en'],
+        description: c.description,
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'DKK' },
+        author: { '@type': 'Organization', name: 'Skarnlabs', url: 'https://skarnlabs.dk' },
+      },
+      {
+        '@type': 'WebAPI',
+        name: 'DK-MCP Streamable HTTP MCP Endpoint',
+        url: mcpUrl,
+        documentation: `${canonicalOrigin}/llms.txt`,
+        termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
+        description:
+          'Public stateless read-only Model Context Protocol server exposing 19 Danish public data modules (37 tools) with zero login, zero cookies, and zero user tracking.',
+        provider: { '@type': 'Organization', name: 'Skarnlabs', url: 'https://skarnlabs.dk' },
+      },
+    ],
+  }).replace(/</g, '\\u003c');
+
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -1991,15 +2023,22 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   <title>${escapeHtml(c.title)}</title>
   <meta name="application-name" content="DK-MCP" />
   <meta name="description" content="${escapeHtml(metaDescription)}" />
+  <link rel="canonical" href="${escapeHtml(canonicalOrigin)}/" />
+  <link rel="alternate" hreflang="en" href="${escapeHtml(canonicalOrigin)}/?lang=en" />
+  <link rel="alternate" hreflang="da" href="${escapeHtml(canonicalOrigin)}/?lang=da" />
+  <link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalOrigin)}/" />
+  <link rel="alternate" type="text/markdown" href="${escapeHtml(canonicalOrigin)}/index.md" title="Markdown version for AI agents" />
+  <link rel="describedby" type="text/markdown" href="${escapeHtml(canonicalOrigin)}/llms.txt" />
   <meta property="og:site_name" content="DK-MCP" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="${escapeHtml(canonicalOrigin)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalOrigin)}/" />
   <meta property="og:title" content="${escapeHtml(c.title)}" />
   <meta property="og:description" content="${escapeHtml(metaDescription)}" />
   <meta property="og:image" content="${escapeHtml(canonicalOrigin)}/favicon-192.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="${escapeHtml(c.title)}" />
   <meta name="twitter:description" content="${escapeHtml(metaDescription)}" />
+  <script type="application/ld+json">${jsonLd}</script>
   <style>
     :root {
       --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -4563,6 +4602,77 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         renderDecode(false, true, true);
       }
       resetDecodeTimer();
+    })();
+    (function initWebMcp() {
+      const mc = (typeof document !== 'undefined' && document.modelContext) || (typeof navigator !== 'undefined' && navigator.modelContext);
+      if (!mc || typeof mc.registerTool !== 'function') return;
+      async function invokePublicMcp(name, args) {
+        const res = await fetch('/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name, arguments: args || {} } }),
+        });
+        const raw = await res.text();
+        const dataLine = raw.split('\\n').find((l) => l.startsWith('data: '));
+        const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
+        const text = (parsed.result && parsed.result.content && parsed.result.content[0] && parsed.result.content[0].text) || raw;
+        return { content: [{ type: 'text', text }] };
+      }
+      const webTools = [
+        {
+          name: 'elpriser_today',
+          description: 'Get live hourly Danish electricity spot prices (DKK/kWh) for DK1 (west) or DK2 (east).',
+          inputSchema: { type: 'object', properties: { area: { type: 'string', enum: ['DK1', 'DK2'] } } },
+        },
+        {
+          name: 'dk_weather',
+          description: 'Get official DMI Harmonie weather forecast for any Danish city or address.',
+          inputSchema: { type: 'object', properties: { place: { type: 'string' }, days: { type: 'number' } }, required: ['place'] },
+        },
+        {
+          name: 'cvr_search',
+          description: 'Search Danish companies in the official CVR registry by name or address.',
+          inputSchema: { type: 'object', properties: { name: { type: 'string' }, address: { type: 'string' } } },
+        },
+        {
+          name: 'bolig_search',
+          description: 'Search Danish homes and building plots for sale on Boligsiden.dk.',
+          inputSchema: { type: 'object', properties: { zipCodes: { type: 'string' }, cities: { type: 'string' }, limit: { type: 'number' } } },
+        },
+        {
+          name: 'bolig_mortgage_rates',
+          description: 'Get live Danish mortgage rates (Fastforrentet, F-kort, F3, F5) and monthly payment estimates.',
+          inputSchema: { type: 'object', properties: { loanAmountDkk: { type: 'number' } } },
+        },
+        {
+          name: 'bil_lookup',
+          description: 'Look up a Danish vehicle by license plate (nummerplade) in Motorregister (DMR): specs, syn, odometer & debt.',
+          inputSchema: { type: 'object', properties: { plate: { type: 'string' } }, required: ['plate'] },
+        },
+        {
+          name: 'tilbud_search',
+          description: 'Search weekly Danish supermarket and retail offers (eTilbudsavis) across Netto, Føtex, Bilka, REMA 1000, Lidl and more.',
+          inputSchema: { type: 'object', properties: { query: { type: 'string' }, city: { type: 'string' } }, required: ['query'] },
+        },
+        {
+          name: 'love_search',
+          description: 'Search official Danish legislation on Retsinformation.dk (Lejeloven, Ferieloven, Funktionærloven, etc.).',
+          inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+        },
+      ];
+      for (const t of webTools) {
+        try {
+          mc.registerTool({
+            name: t.name,
+            description: t.description,
+            inputSchema: t.inputSchema,
+            annotations: { readOnlyHint: true },
+            execute: (args) => invokePublicMcp(t.name, args),
+          });
+        } catch {
+          // Ignore duplicate registrations or browser draft incompatibilities
+        }
+      }
     })();
     ${SKARNLABS_SHARDS_SCRIPT}
   </script>

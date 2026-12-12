@@ -1,7 +1,8 @@
 {
   "name": "dk-mcp",
+  "mcpName": "io.github.thrugz/dk-mcp",
   "version": "0.1.0",
-  "description": "One MCP server for everyday life in Denmark: DBA.dk, Aula, Holdsport, Nemlig.com, and Elpriser. 100% local for personal accounts, plus a privacy-first hosted read-only HTTP mode for public Danish tools.",
+  "description": "One MCP server for everyday life in Denmark (23 modules): 19 public zero-auth tools at https://dkmcp.dk/mcp (DBA, GulogGratis, Boligsiden/BBR/Realkredit, Motorregister, Tilbudsaviser, Retsinformation, Svømmehaller, Elpriser, CVR, Adressevælger, DMI, DR, Folketinget, DST, REMA 1000) + 100% local personal accounts (Bank PSD2, Aula, Holdsport, Nemlig).",
   "main": "dist/index.js",
   "bin": {
     "dk-mcp": "dist/index.js"
@@ -10,6 +11,7 @@
     "dist",
     "skills",
     "icon.png",
+    "server.json",
     "README.md",
     "LICENSE"
   ],
@@ -21,7 +23,7 @@
     "type": "git",
     "url": "https://github.com/thrugz/dk-mcp.git"
   },
-  "homepage": "https://github.com/thrugz/dk-mcp#readme",
+  "homepage": "https://dkmcp.dk",
   "bugs": {
     "url": "https://github.com/thrugz/dk-mcp/issues"
   },
@@ -40,11 +42,26 @@
     "model-context-protocol",
     "denmark",
     "dk",
+    "dkmcp",
     "dba",
+    "guloggratis",
+    "boligsiden",
+    "realkredit",
+    "motorregister",
+    "tilbudsaviser",
+    "retsinformation",
+    "svoemmehal",
+    "elpriser",
+    "cvr",
+    "dmi",
+    "dr",
+    "folketinget",
+    "dst",
+    "rema",
+    "bank",
     "aula",
     "holdsport",
-    "nemlig",
-    "elpriser"
+    "nemlig"
   ],
   "license": "MIT",
   "dependencies": {

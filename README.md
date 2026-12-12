@@ -114,7 +114,7 @@ npx @anthropic-ai/mcpb pack
 
 ## Built-in MCP Flows & Portable Agent Skills
 
-`dk-mcp` ships **10 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **2 additional local cross-service prompts** when running locally, and **14 portable `SKILL.md` playbooks** under [`skills/`](skills/) (copy any folder into `~/.claude/skills/` or upload to Claude / any Agent Skills client):
+`dk-mcp` ships **10 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **2 additional local cross-service prompts** when running locally, and **14 portable `SKILL.md` playbooks** under [`skills/`](skills/) — auto-discovered by web agents at `https://dkmcp.dk/.well-known/agent-skills/index.json` (or copy any folder into `~/.claude/skills/`):
 
 ### Hosted Public Flows (work immediately on `https://dkmcp.dk/mcp`)
 
@@ -157,8 +157,12 @@ node dist/index.js serve-http --port 3000
 
 - `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 37 tools, 10 cross-service workflow prompts)
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
-- `GET /` — Bilingual EN/DA Skarnlabs landing page (HTML for browsers, JSON discovery including `tools` and `prompts` for agents)
+- `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
+- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 14 portable playbooks)
+- `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
+- `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
 - `GET /status.json` — Cached automated live verification snapshot across all 19 public Danish sources, split by reliability tier (**13 official open APIs** + **6 commercial sites**)
+- `GET /stats` — Anonymous integer usage counters & live Denmark pulse
 - `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
 - Built-in per-IP rate limiting (`DK_HTTP_RATE_LIMIT`, default `30` req/min)

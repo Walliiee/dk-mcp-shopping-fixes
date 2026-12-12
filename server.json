@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.thrugz/dk-mcp",
+  "title": "DK-MCP",
+  "description": "Danish everyday MCP: 19 public zero-auth modules (DBA, Boligsiden, Elpriser, CVR, DMI) + local mode",
+  "version": "0.1.0",
+  "websiteUrl": "https://dkmcp.dk",
+  "icons": [
+    {
+      "src": "https://dkmcp.dk/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    },
+    {
+      "src": "https://dkmcp.dk/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["128x128"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/thrugz/dk-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://dkmcp.dk/mcp"
+    }
+  ]
+}

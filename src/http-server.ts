@@ -1,14 +1,31 @@
 /**
  * Public, stateless, read-only Streamable HTTP MCP server (`dk-mcp serve-http`).
  * Built for hosting on https://dkmcp.dk/mcp with zero privacy risk:
- *   - Exposes ONLY public tools: DBA search/listing/filters/price-check + Elpriser (DK1/DK2).
+ *   - Exposes ONLY public Danish tools (19 modules, 37 tools).
  *   - Zero login, zero cookies, zero MitID, zero personal data stored or processed.
  *   - Per-IP sliding-window rate limiting + polite upstream caching.
+ *   - Full web-agent discovery: MCP Server Cards, AI Catalog, Agent Skills Index,
+ *     RFC 9727 API Catalog, llms.txt / llms-full.txt, Accept: text/markdown, robots.txt & sitemap.xml.
  */
 
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { listPublicPromptNames, listPublicToolNames, LiveCheckReport, StatusMonitor } from './health-check.js';
+import {
+  buildAgentSkillsIndex,
+  buildApiCatalog,
+  buildDiscoveryLinkHeader,
+  buildHomepageMarkdown,
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+  CONTENT_SIGNAL_HEADER,
+  estimateMarkdownTokens,
+  findHostedSkill,
+  loadHostedSkills,
+  prefersMarkdown,
+} from './discovery.js';
+import { listPublicPromptNames, listPublicTools, LiveCheckReport, StatusMonitor } from './health-check.js';
 import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicServer, PUBLIC_SERVER_INFO } from './server.js';
@@ -22,6 +39,7 @@ export interface HttpServerOptions {
   port?: number;
   host?: string;
   corsOrigin?: string;
+  skillsDir?: string;
   rateLimitPerMin?: number;
   dbaHttp?: DbaHttp;
   elpriser?: ElpriserClient;
@@ -70,18 +88,45 @@ function clientIp(req: IncomingMessage): string {
 
 function setCors(res: ServerResponse, origin: string): void {
   res.setHeader('access-control-allow-origin', origin);
-  res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET, HEAD, POST, DELETE, OPTIONS');
   res.setHeader('access-control-allow-headers', 'content-type, accept, mcp-session-id, mcp-protocol-version, x-dk-mcp-bg');
-  res.setHeader('access-control-expose-headers', 'mcp-session-id');
+  res.setHeader('access-control-expose-headers', 'mcp-session-id, x-markdown-tokens');
+  res.setHeader('x-content-type-options', 'nosniff');
 }
 
-function sendJson(res: ServerResponse, status: number, body: unknown, extraHeaders?: Record<string, string>): void {
+function sendBody(
+  req: IncomingMessage,
+  res: ServerResponse,
+  status: number,
+  contentType: string,
+  body: string | Buffer,
+  extraHeaders?: Record<string, string>,
+): void {
+  const buf = typeof body === 'string' ? Buffer.from(body, 'utf8') : body;
   res.statusCode = status;
-  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('content-type', contentType);
+  res.setHeader('content-length', String(buf.length));
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
   }
-  res.end(JSON.stringify(body));
+  res.end(req.method === 'HEAD' ? undefined : buf);
+}
+
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  body: unknown,
+  extraHeaders?: Record<string, string>,
+  req?: IncomingMessage,
+): void {
+  const buf = Buffer.from(JSON.stringify(body), 'utf8');
+  res.statusCode = status;
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.setHeader('content-length', String(buf.length));
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
+  }
+  res.end(req?.method === 'HEAD' ? undefined : buf);
 }
 
 const MAX_MCP_BODY_BYTES = 256 * 1024;
@@ -120,7 +165,7 @@ async function readJsonBody(req: IncomingMessage): Promise<{ ok: true; value: un
 const INSTALL_SH = `#!/usr/bin/env sh
 set -e
 
-echo "DK-MCP (Skarnlabs) — 1-line local installer"
+echo "DK-MCP (Skarnlabs · dkmcp.dk) — 1-line local installer"
 echo ""
 
 if ! command -v node >/dev/null 2>&1; then
@@ -172,6 +217,9 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   } catch {
     // keep default origin
   }
+  const hostedSkills = loadHostedSkills(opts.skillsDir);
+  const discoveryLinkHeader = buildDiscoveryLinkHeader(publicOrigin);
+
   const serverCard = {
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
     name: 'io.github.thrugz/dk-mcp',
@@ -194,6 +242,12 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26'],
       },
     ],
+    authentication: {
+      required: false,
+      schemes: [],
+    },
+    documentation: `${publicOrigin}/llms.txt`,
+    skillsIndex: `${publicOrigin}/.well-known/agent-skills/index.json`,
   };
   const aiCatalog = {
     specVersion: '0.1',
@@ -209,8 +263,58 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         type: 'application/mcp-server-card+json',
         url: `${publicOrigin}/mcp/server-card`,
       },
+      {
+        identifier: `urn:air:${publicHost}:skills:dk-mcp`,
+        displayName: 'DK-MCP Agent Skills',
+        description: 'Installable SKILL.md workflows for Danish weekly briefings and company/price vetting.',
+        type: 'application/json',
+        url: `${publicOrigin}/.well-known/agent-skills/index.json`,
+      },
+      {
+        identifier: `urn:air:${publicHost}:docs:llms`,
+        displayName: 'DK-MCP Agent Guide (llms.txt)',
+        description: 'Compact Markdown guide and complete tool reference for AI agents.',
+        type: 'text/markdown',
+        url: `${publicOrigin}/llms.txt`,
+      },
+      {
+        identifier: `urn:air:${publicHost}:api:catalog`,
+        displayName: 'DK-MCP API Catalog (RFC 9727)',
+        description: 'Machine-readable Linkset catalog of HTTP endpoints.',
+        type: 'application/linkset+json',
+        url: `${publicOrigin}/.well-known/api-catalog`,
+      },
     ],
   };
+
+  // Precomputed static discovery payloads (zero per-request disk I/O or serialization churn)
+  const apiCatalogJson = JSON.stringify(buildApiCatalog(publicOrigin, mcpUrl), null, 2);
+  const agentSkillsIndexJson = JSON.stringify(buildAgentSkillsIndex(publicOrigin, hostedSkills), null, 2);
+  const robotsTxt = buildRobotsTxt(publicOrigin);
+  const sitemapXml = buildSitemapXml(publicOrigin, hostedSkills);
+  const llmsTxt = buildLlmsTxt(publicOrigin, mcpUrl, VERSION, hostedSkills);
+
+  let cachedLlmsFull: { text: string; tokens: number } | undefined;
+  let cachedHomepageMd: { text: string; tokens: number } | undefined;
+
+  const getLlmsFull = async () => {
+    if (!cachedLlmsFull) {
+      const tools = await listPublicTools();
+      const text = buildLlmsFullTxt(publicOrigin, mcpUrl, VERSION, tools, hostedSkills);
+      cachedLlmsFull = { text, tokens: estimateMarkdownTokens(text) };
+    }
+    return cachedLlmsFull;
+  };
+
+  const getHomepageMd = async () => {
+    if (!cachedHomepageMd) {
+      const tools = await listPublicTools();
+      const text = buildHomepageMarkdown(publicOrigin, mcpUrl, VERSION, tools, hostedSkills);
+      cachedHomepageMd = { text, tokens: estimateMarkdownTokens(text) };
+    }
+    return cachedHomepageMd;
+  };
+
   const intervalHours = opts.statusIntervalHours ?? (Number(process.env.DK_STATUS_INTERVAL_HOURS) || 12);
   const statusMonitor =
     opts.statusMonitor ??
@@ -246,6 +350,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const server = createHttpServer(async (req, res) => {
     setCors(res, corsOrigin);
     const url = new URL(req.url ?? '/', 'http://localhost');
+    const isRead = req.method === 'GET' || req.method === 'HEAD';
 
     if (req.method === 'OPTIONS') {
       res.statusCode = 204;
@@ -253,74 +358,173 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
-    if (url.pathname === '/health' && req.method === 'GET') {
-      sendJson(res, 200, {
-        status: 'ok',
-        name: PUBLIC_SERVER_INFO.name,
-        title: PUBLIC_SERVER_INFO.title,
-        mode: 'public-read-only',
-        version: VERSION,
-      });
+    if (url.pathname === '/health' && isRead) {
+      sendJson(
+        res,
+        200,
+        {
+          status: 'ok',
+          name: PUBLIC_SERVER_INFO.name,
+          title: PUBLIC_SERVER_INFO.title,
+          mode: 'public-read-only',
+          version: VERSION,
+        },
+        undefined,
+        req,
+      );
       return;
     }
 
     const iconAsset = DK_ICON_ROUTES[url.pathname];
-    if (iconAsset && (req.method === 'GET' || req.method === 'HEAD')) {
-      res.statusCode = 200;
-      res.setHeader('content-type', iconAsset.contentType);
-      res.setHeader('content-length', String(iconAsset.body.length));
-      res.setHeader('cache-control', 'public, max-age=86400');
-      res.end(req.method === 'HEAD' ? undefined : iconAsset.body);
+    if (iconAsset && isRead) {
+      sendBody(req, res, 200, iconAsset.contentType, iconAsset.body, {
+        'cache-control': 'public, max-age=86400',
+      });
       return;
     }
 
     if (
-      req.method === 'GET' &&
+      isRead &&
       (url.pathname === '/mcp/server-card' ||
         url.pathname === '/.well-known/mcp/server-card.json' ||
         url.pathname === '/.well-known/mcp.json')
     ) {
       const contentType =
         url.pathname === '/mcp/server-card' ? 'application/mcp-server-card+json; charset=utf-8' : 'application/json; charset=utf-8';
-      sendJson(res, 200, serverCard, {
-        'content-type': contentType,
+      sendJson(
+        res,
+        200,
+        serverCard,
+        {
+          'content-type': contentType,
+          'cache-control': 'public, max-age=3600',
+        },
+        req,
+      );
+      return;
+    }
+
+    if ((url.pathname === '/.well-known/ai-catalog.json' || url.pathname === '/.well-known/ard.json') && isRead) {
+      sendJson(
+        res,
+        200,
+        aiCatalog,
+        {
+          'cache-control': 'public, max-age=3600',
+        },
+        req,
+      );
+      return;
+    }
+
+    if (url.pathname === '/.well-known/api-catalog' && isRead) {
+      sendBody(
+        req,
+        res,
+        200,
+        'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8',
+        apiCatalogJson,
+        { 'cache-control': 'public, max-age=3600' },
+      );
+      return;
+    }
+
+    if (url.pathname === '/.well-known/agent-skills/index.json' && isRead) {
+      sendBody(req, res, 200, 'application/json; charset=utf-8', agentSkillsIndexJson, {
         'cache-control': 'public, max-age=3600',
-        'x-content-type-options': 'nosniff',
       });
       return;
     }
 
-    if (url.pathname === '/.well-known/ai-catalog.json' && req.method === 'GET') {
-      sendJson(res, 200, aiCatalog, {
+    const skillMatch = url.pathname.match(/^\/(?:\.well-known\/agent-skills|skills)\/([a-z0-9-]+)\/SKILL\.md$/);
+    if (skillMatch && isRead) {
+      const skill = findHostedSkill(skillMatch[1]!, hostedSkills);
+      if (skill) {
+        sendBody(req, res, 200, 'text/markdown; charset=utf-8', skill.raw, {
+          'cache-control': 'public, max-age=3600',
+          'content-signal': CONTENT_SIGNAL_HEADER,
+          'x-markdown-tokens': String(estimateMarkdownTokens(skill.raw.toString('utf8'))),
+        });
+        return;
+      }
+    }
+
+    if (url.pathname === '/robots.txt' && isRead) {
+      sendBody(req, res, 200, 'text/plain; charset=utf-8', robotsTxt, {
         'cache-control': 'public, max-age=3600',
-        'x-content-type-options': 'nosniff',
+        'content-signal': CONTENT_SIGNAL_HEADER,
       });
       return;
     }
 
-    if (url.pathname === '/status.json' && req.method === 'GET') {
-      res.setHeader('cache-control', 'public, max-age=60');
-      sendJson(res, 200, statusMonitor.getSnapshot());
+    if (url.pathname === '/sitemap.xml' && isRead) {
+      sendBody(req, res, 200, 'application/xml; charset=utf-8', sitemapXml, {
+        'cache-control': 'public, max-age=3600',
+      });
       return;
     }
 
-    if (url.pathname === '/stats' && req.method === 'GET') {
+    if (url.pathname === '/llms.txt' && isRead) {
+      sendBody(req, res, 200, 'text/markdown; charset=utf-8', llmsTxt, {
+        'cache-control': 'public, max-age=3600',
+        'content-signal': CONTENT_SIGNAL_HEADER,
+        'x-markdown-tokens': String(estimateMarkdownTokens(llmsTxt)),
+      });
+      return;
+    }
+
+    if (url.pathname === '/llms-full.txt' && isRead) {
+      const full = await getLlmsFull();
+      sendBody(req, res, 200, 'text/markdown; charset=utf-8', full.text, {
+        'cache-control': 'public, max-age=3600',
+        'content-signal': CONTENT_SIGNAL_HEADER,
+        'x-markdown-tokens': String(full.tokens),
+      });
+      return;
+    }
+
+    if (url.pathname === '/index.md' && isRead) {
+      const md = await getHomepageMd();
+      sendBody(req, res, 200, 'text/markdown; charset=utf-8', md.text, {
+        'cache-control': 'public, max-age=3600',
+        'content-signal': CONTENT_SIGNAL_HEADER,
+        'x-markdown-tokens': String(md.tokens),
+        link: discoveryLinkHeader,
+      });
+      return;
+    }
+
+    if (url.pathname === '/status.json' && isRead) {
+      sendJson(res, 200, statusMonitor.getSnapshot(), { 'cache-control': 'public, max-age=60' }, req);
+      return;
+    }
+
+    if (url.pathname === '/stats' && isRead) {
       const base = stats.snapshot();
       const wantPulse = pulse !== null && url.searchParams.get('pulse') !== '0';
       const body: PublicStatsResponse = wantPulse ? { ...base, pulse: await pulse.get() } : base;
-      sendJson(res, 200, body, { 'cache-control': 'no-store' });
+      sendJson(res, 200, body, { 'cache-control': 'no-store' }, req);
       return;
     }
 
-    if (url.pathname === '/install.sh' && req.method === 'GET') {
-      stats.recordInstallFetch();
-      res.statusCode = 200;
-      res.setHeader('content-type', 'text/x-shellscript; charset=utf-8');
-      res.end(INSTALL_SH);
+    if (url.pathname === '/install.sh' && isRead) {
+      if (req.method === 'GET') stats.recordInstallFetch();
+      sendBody(req, res, 200, 'text/x-shellscript; charset=utf-8', INSTALL_SH);
       return;
     }
 
-    if (url.pathname === '/' && req.method === 'GET') {
+    if (url.pathname === '/' && isRead) {
+      if (prefersMarkdown(req.headers.accept)) {
+        const md = await getHomepageMd();
+        sendBody(req, res, 200, 'text/markdown; charset=utf-8', md.text, {
+          'cache-control': 'public, max-age=300',
+          vary: 'Accept, Accept-Language',
+          link: discoveryLinkHeader,
+          'content-signal': CONTENT_SIGNAL_HEADER,
+          'x-markdown-tokens': String(md.tokens),
+        });
+        return;
+      }
       if ((req.headers.accept ?? '').includes('text/html')) {
         const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
         const pulseSnap = await getSsrPulse();
@@ -332,29 +536,48 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           pulse: pulseSnap,
           stats: statsSnap,
         });
-        res.statusCode = 200;
-        res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.setHeader('cache-control', 'public, max-age=60, stale-while-revalidate=300');
-        res.setHeader('vary', 'Accept-Language');
-        res.end(html);
+        sendBody(req, res, 200, 'text/html; charset=utf-8', html, {
+          'cache-control': 'public, max-age=60, stale-while-revalidate=300',
+          vary: 'Accept, Accept-Language',
+          link: discoveryLinkHeader,
+          'content-signal': CONTENT_SIGNAL_HEADER,
+        });
         return;
       }
-      const [tools, prompts] = await Promise.all([listPublicToolNames(), listPublicPromptNames()]);
-      sendJson(res, 200, {
-        name: PUBLIC_SERVER_INFO.name,
-        title: PUBLIC_SERVER_INFO.title,
-        version: VERSION,
-        mode: 'public-read-only',
-        mcpEndpoint: '/mcp',
-        serverCardEndpoint: '/mcp/server-card',
-        statusEndpoint: '/status.json',
-        statsEndpoint: '/stats',
-        installer: '/install.sh',
-        tools,
-        prompts,
-        privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
-        localRepo: 'https://github.com/thrugz/dk-mcp',
-      });
+      const [toolDefs, prompts] = await Promise.all([listPublicTools(), listPublicPromptNames()]);
+      const tools = toolDefs.map((t) => t.name);
+      sendJson(
+        res,
+        200,
+        {
+          name: PUBLIC_SERVER_INFO.name,
+          title: PUBLIC_SERVER_INFO.title,
+          version: VERSION,
+          mode: 'public-read-only',
+          origin: publicOrigin,
+          mcpEndpoint: '/mcp',
+          serverCardEndpoint: '/mcp/server-card',
+          wellKnownServerCard: '/.well-known/mcp/server-card.json',
+          aiCatalog: '/.well-known/ai-catalog.json',
+          apiCatalog: '/.well-known/api-catalog',
+          agentSkills: '/.well-known/agent-skills/index.json',
+          llmsTxt: '/llms.txt',
+          llmsFullTxt: '/llms-full.txt',
+          statusEndpoint: '/status.json',
+          statsEndpoint: '/stats',
+          installer: '/install.sh',
+          tools,
+          prompts,
+          privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
+          localRepo: 'https://github.com/thrugz/dk-mcp',
+        },
+        {
+          vary: 'Accept, Accept-Language',
+          link: discoveryLinkHeader,
+          'content-signal': CONTENT_SIGNAL_HEADER,
+        },
+        req,
+      );
       return;
     }
 
@@ -413,9 +636,16 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
-    sendJson(res, 404, {
-      error: 'Not found. MCP endpoint is POST /mcp; health check is GET /health; live status is GET /status.json; anonymous stats is GET /stats.',
-    });
+    sendJson(
+      res,
+      404,
+      {
+        error:
+          'Not found. MCP endpoint is POST /mcp; discovery is GET /.well-known/mcp/server-card.json, GET /.well-known/ai-catalog.json, GET /.well-known/agent-skills/index.json, GET /llms.txt; health is GET /health; status is GET /status.json.',
+      },
+      undefined,
+      req,
+    );
   });
 
   server.on('close', () => statusMonitor.stop());
