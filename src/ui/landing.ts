@@ -124,7 +124,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'One open-source MCP server for everyday life in Denmark, crafted by Skarnlabs. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
       navConnect: 'Connect',
       navLive: 'Live test',
-      navServices: 'All 15 services',
+      navServices: 'Services',
       eyebrow: 'Skarnlabs Open Protocol · Zero Login · Zero Tracking',
       h1: 'Everyday Denmark, quietly connected.',
       poemHtml:
@@ -410,7 +410,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
       navConnect: 'Forbind',
       navLive: 'Live test',
-      navServices: 'Alle 15 tjenester',
+      navServices: 'Tjenester',
       eyebrow: 'Skarnlabs Open Protocol · Ingen Login · Ingen Tracking',
       h1: 'Hverdagens Danmark, stille forbundet.',
       poemHtml:
@@ -781,13 +781,15 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-size: 0.8rem;
       text-transform: uppercase;
       text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .mark:hover { text-decoration: none; opacity: 0.92; }
     .mark__logo { height: 1.45em; width: auto; flex: none; display: block; }
     .mark__sep { opacity: 0.35; font-family: var(--font-mono); font-weight: 500; }
     .mark__sub { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; font-weight: 700; color: var(--on-dark); }
 
-    .nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .nav { display: flex; gap: 20px; align-items: center; flex-wrap: nowrap; }
     .nav a {
       font-family: var(--font-mono);
       font-size: 0.72rem;
@@ -796,10 +798,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       text-transform: uppercase;
       color: var(--muted);
       text-decoration: none;
+      white-space: nowrap;
       transition: color .15s ease;
     }
     .nav a:hover { color: var(--ink); text-decoration: none; }
-    .lang-switch { display: inline-flex; border: 1px solid var(--line); background: var(--surface); }
+    .lang-switch { display: inline-flex; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; }
     .lang-btn {
       background: transparent;
       color: var(--muted);
@@ -812,13 +815,6 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       cursor: pointer;
     }
     .lang-btn.active { background: var(--ink-card); color: var(--sig); }
-    .nav-cta {
-      padding: 8px 14px !important;
-      color: var(--sig) !important;
-      font-weight: 700 !important;
-      text-decoration: none !important;
-    }
-    .nav-cta:hover { opacity: 0.88; }
 
     /* Hero */
     .hero { padding: 48px 0 28px; }
@@ -1046,6 +1042,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     @media (max-width: 780px) {
       .stepper, .split { grid-template-columns: 1fr; }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
+      .nav { flex-wrap: wrap; gap: 14px; }
     }
   </style>
 </head>
@@ -1068,7 +1065,6 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           <button class="lang-btn ${lang === 'da' ? 'active' : ''}" id="btnDa" onclick="setLang('da')">DA</button>
           <button class="lang-btn ${lang === 'en' ? 'active' : ''}" id="btnEn" onclick="setLang('en')">EN</button>
         </div>
-        <a class="plate plate-sm nav-cta" href="https://skarnlabs.dk">skarnlabs.dk →</a>
       </nav>
     </header>
 
