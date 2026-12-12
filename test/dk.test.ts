@@ -38,6 +38,7 @@ import { isoWeekNumber, KalenderClient, registerKalenderTools } from '../src/mod
 import { buildRetsinfoQuery, LoveClient, parseParagraffer } from '../src/modules/love/client.js';
 import { registerLuftTools } from '../src/modules/luft/tools.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
+import { TilbudClient } from '../src/modules/tilbud/client.js';
 import {
   parseAlgoliaKeyExpiryMs,
   parsePrisjagtProductId,
@@ -776,7 +777,7 @@ test('compareSemver orders versions accurately', () => {
   assert.ok(compareSemver('0.1.0', '0.1.1') < 0);
 });
 
-test('landing page renders server-side live snapshot for crawlers and link previews in EN and DA', async () => {
+test('landing page renders server-side live carousel snapshot for crawlers and link previews in EN and DA', async () => {
   const mockFetch = (async (url: string) => {
     if (url.includes('DayAheadPrices') && url.includes('DK2')) {
       return new Response(
@@ -805,6 +806,61 @@ test('landing page renders server-side live snapshot for crawlers and link previ
     if (url.includes('frankfurter.dev')) {
       return new Response(JSON.stringify({ date: '2026-12-12', rates: { DKK: 7.458 } }), { status: 200 });
     }
+    if (url.includes('get-bond-products-and-prices') && url.includes('FIXED_RATE_COUPON_BOND')) {
+      return new Response(
+        JSON.stringify({
+          bondProductsAndPrices: [
+            {
+              isinCode: 'DK0009552994',
+              interestRateInformation: { interestRate: { percentage: 4 } },
+              characteristics: { loanTenorPeriod: 'P30Y', loanTypeDisplayName: '4% 2059 med afdrag' },
+              disbursementPriceInformation: { offerPrice: { value: 96.48 }, spotPrice: { value: 96.19 }, yieldToMaturity: { percentage: 4.39 } },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('get-bond-products-and-prices') && url.includes('FLOATING_RATE_COUPON_BOND')) {
+      return new Response(
+        JSON.stringify({
+          bondProductsAndPrices: [
+            {
+              isinCode: 'DK0009555823',
+              interestRateInformation: { interestRate: { percentage: 2.51 } },
+              characteristics: { loanTenorPeriod: 'P30Y', loanTypeDisplayName: 'F-kort' },
+              disbursementPriceInformation: { offerPrice: { value: 99.9 } },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('get-loan-products-and-prices')) {
+      return new Response(JSON.stringify({ loanProductsAndPrices: [] }), { status: 200 });
+    }
+    if (url.includes('api.etilbudsavis.dk/v2/offers/search')) {
+      return new Response(
+        JSON.stringify([
+          { id: '1', heading: 'Merrild kaffe', pricing: { price: 35 }, dealer: { name: 'SuperBrugsen' } },
+          { id: '2', heading: 'Lavazza Oro', pricing: { price: 44 }, dealer: { name: 'REMA 1000' } },
+        ]),
+        { status: 200 },
+      );
+    }
+    if (url.includes('dba.dk')) {
+      return new Response(
+        JSON.stringify({
+          metadata: { result_size: { match_count: 98 }, paging: { current: 1, last: 2 } },
+          docs: [
+            { id: '1', heading: 'Christianiacykel', price: { amount: 4000 } },
+            { id: '2', heading: 'Christianiacykel med el', price: { amount: 4300 } },
+            { id: '3', heading: 'Christianiacykel til salg', price: { amount: 5000 } },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
     return new Response('{}', { status: 404 });
   }) as unknown as typeof fetch;
 
@@ -816,11 +872,14 @@ test('landing page renders server-side live snapshot for crawlers and link previ
     const enRes = await fetch(`http://127.0.0.1:${port}/`, { headers: { accept: 'text/html' } });
     assert.equal(enRes.status, 200);
     const enHtml = await enRes.text();
+    assert.match(enHtml, /class="horizon-carousel"/);
+    assert.match(enHtml, /id="hzDealsVal">35 kr\.</);
+    assert.match(enHtml, /id="hzMortgageVal">4,00%</);
     assert.match(enHtml, /id="hzPowerVal">0,65 kr\/kWh</);
-    assert.match(enHtml, /id="hzWeatherVal">4,2°C</);
-    assert.match(enHtml, /id="hzSeaVal">5,4°C</);
+    assert.match(enHtml, /id="hzDbaVal">4\.300 kr\.</);
+    assert.match(enHtml, /id="hzLoveVal">§ 59</);
     assert.match(enHtml, /Cheapest 2-hour window in DK2/);
-    assert.match(enHtml, /property="og:description" content="Power DK2: 0,65 kr\/kWh/);
+    assert.match(enHtml, /property="og:description" content="Power DK2: 0,65 kr\/kWh[^"]*30y Mortgage: 4,00%[^"]*Coffee deal: 35 kr\. \(SuperBrugsen\)/);
     assert.doesNotMatch(enHtml, /id="demoOut"[^>]*>Fetching…/);
     const enScript = enHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(enScript);
@@ -830,11 +889,32 @@ test('landing page renders server-side live snapshot for crawlers and link previ
       headers: { accept: 'text/html', 'accept-language': 'da-DK,da;q=0.9' },
     });
     const daHtml = await daRes.text();
+    assert.match(daHtml, /id="hzMortgageSub">Kurs 96,48 · F-kort 2,51%</);
+    assert.match(daHtml, /id="hzDealsSub">SuperBrugsen · kaffe</);
+    assert.match(daHtml, /id="hzDbaSub">Christianiacykel · 3 stk\.</);
     assert.match(daHtml, /Billigste 2-timers vindue i DK2/);
-    assert.match(daHtml, /property="og:description" content="Strøm DK2: 0,65 kr\/kWh/);
+    assert.match(daHtml, /property="og:description" content="Strøm DK2: 0,65 kr\/kWh[^"]*Realkredit 30 år: 4,00%/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test('TilbudClient caches weekly offer and catalog queries politely', async () => {
+  let fetches = 0;
+  const mockFetch = (async () => {
+    fetches++;
+    return new Response(
+      JSON.stringify([{ id: '1', heading: 'Merrild kaffe', pricing: { price: 35 }, dealer: { name: 'SuperBrugsen' } }]),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch;
+
+  const client = new TilbudClient(mockFetch, 60_000);
+  const first = await client.searchOffers({ query: 'kaffe', city: 'København', limit: 6 });
+  const second = await client.searchOffers({ query: 'kaffe', city: 'København', limit: 6 });
+  assert.equal(fetches, 1, 'identical tilbud_search query should hit cache');
+  assert.equal(first.offers.length, 1);
+  assert.equal(second.offers[0]?.dealer?.name, 'SuperBrugsen');
 });
 
 test('DstClient expands Danish/English synonyms and resolves (-N) relative periods before querying StatBank', async () => {

@@ -464,6 +464,9 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           elpriser: publicClients.elpriser,
           kalender: publicClients.kalender,
           valuta: publicClients.valuta,
+          bolig: publicClients.bolig,
+          tilbud: publicClients.tilbud,
+          dbaHttp: publicClients.dbaHttp,
         }));
   const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://dkmcp.dk/mcp';
   let publicOrigin = 'https://dkmcp.dk';

@@ -76,7 +76,30 @@ export function formatShortDate(iso?: string): string {
 }
 
 export class TilbudClient {
-  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+  private readonly cache = new Map<string, { at: number; data: unknown }>();
+  private readonly cacheTtlMs: number;
+
+  constructor(private readonly fetchImpl: typeof fetch = fetch, cacheTtlMs: number = 10 * 60_000) {
+    this.cacheTtlMs = cacheTtlMs;
+  }
+
+  private getCached<T>(key: string): T | undefined {
+    const hit = this.cache.get(key);
+    if (!hit) return undefined;
+    if (Date.now() - hit.at >= this.cacheTtlMs) {
+      this.cache.delete(key);
+      return undefined;
+    }
+    return hit.data as T;
+  }
+
+  private setCached(key: string, data: unknown): void {
+    this.cache.set(key, { at: Date.now(), data });
+    if (this.cache.size > 100) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) this.cache.delete(oldest);
+    }
+  }
 
   async searchOffers(opts: {
     query: string;
@@ -95,17 +118,23 @@ export class TilbudClient {
       r_radius: String(radiusM),
       limit: String(fetchLimit),
     });
-    const res = await this.fetchImpl(`${BASE}/offers/search?${qs}`, {
-      headers: { 'user-agent': UA, accept: 'application/json' },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!res.ok) throw new Error(`eTilbudsavis answered HTTP ${res.status}`);
-    let offers = (await res.json()) as TilbudOffer[];
+    const cacheKey = `offers:${qs.toString()}`;
+    let offers = this.getCached<TilbudOffer[]>(cacheKey);
+    if (!offers) {
+      const res = await this.fetchImpl(`${BASE}/offers/search?${qs}`, {
+        headers: { 'user-agent': UA, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!res.ok) throw new Error(`eTilbudsavis answered HTTP ${res.status}`);
+      offers = (await res.json()) as TilbudOffer[];
+      this.setCached(cacheKey, offers);
+    }
+    let filtered = offers;
     if (opts.store?.trim()) {
       const needle = opts.store.trim().toLowerCase();
-      offers = offers.filter((o) => (o.dealer?.name ?? '').toLowerCase().includes(needle));
+      filtered = offers.filter((o) => (o.dealer?.name ?? '').toLowerCase().includes(needle));
     }
-    return { cityLabel: loc.label, offers: offers.slice(0, opts.limit ?? 12) };
+    return { cityLabel: loc.label, offers: filtered.slice(0, opts.limit ?? 12) };
   }
 
   async listCatalogs(opts: {
@@ -123,16 +152,22 @@ export class TilbudClient {
       r_radius: String(radiusM),
       limit: String(fetchLimit),
     });
-    const res = await this.fetchImpl(`${BASE}/catalogs?${qs}`, {
-      headers: { 'user-agent': UA, accept: 'application/json' },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!res.ok) throw new Error(`eTilbudsavis catalogs answered HTTP ${res.status}`);
-    let catalogs = (await res.json()) as TilbudCatalog[];
+    const cacheKey = `catalogs:${qs.toString()}`;
+    let catalogs = this.getCached<TilbudCatalog[]>(cacheKey);
+    if (!catalogs) {
+      const res = await this.fetchImpl(`${BASE}/catalogs?${qs}`, {
+        headers: { 'user-agent': UA, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!res.ok) throw new Error(`eTilbudsavis catalogs answered HTTP ${res.status}`);
+      catalogs = (await res.json()) as TilbudCatalog[];
+      this.setCached(cacheKey, catalogs);
+    }
+    let filtered = catalogs;
     if (opts.store?.trim()) {
       const needle = opts.store.trim().toLowerCase();
-      catalogs = catalogs.filter((c) => (c.branding?.name ?? c.dealer?.name ?? '').toLowerCase().includes(needle));
+      filtered = catalogs.filter((c) => (c.branding?.name ?? c.dealer?.name ?? '').toLowerCase().includes(needle));
     }
-    return { cityLabel: loc.label, catalogs: catalogs.slice(0, opts.limit ?? 15) };
+    return { cityLabel: loc.label, catalogs: filtered.slice(0, opts.limit ?? 15) };
   }
 }
