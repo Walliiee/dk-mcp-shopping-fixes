@@ -27,13 +27,13 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - name: Run live smoke checks (19 public modules + mcp.skarnlabs.dk)
+      - name: Run live smoke checks (19 public modules + dkmcp.dk)
         id: smoke
         continue-on-error: true
         env:
           MODULES_FILTER: ${{ inputs.modules }}
         run: |
-          ARGS="--url https://mcp.skarnlabs.dk/mcp --json"
+          ARGS="--url https://dkmcp.dk/mcp --json"
           if [ -n "$MODULES_FILTER" ]; then
             ARGS="$ARGS --modules $MODULES_FILTER"
           fi

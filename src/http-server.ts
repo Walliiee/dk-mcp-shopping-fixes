@@ -1,6 +1,6 @@
 /**
  * Public, stateless, read-only Streamable HTTP MCP server (`dk-mcp serve-http`).
- * Built for hosting on https://mcp.skarnlabs.dk/mcp with zero privacy risk:
+ * Built for hosting on https://dkmcp.dk/mcp with zero privacy risk:
  *   - Exposes ONLY public tools: DBA search/listing/filters/price-check + Elpriser (DK1/DK2).
  *   - Zero login, zero cookies, zero MitID, zero personal data stored or processed.
  *   - Per-IP sliding-window rate limiting + polite upstream caching.
@@ -11,8 +11,9 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { listPublicToolNames, LiveCheckReport, StatusMonitor } from './health-check.js';
 import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
-import { createPublicServer } from './server.js';
+import { createPublicServer, PUBLIC_SERVER_INFO } from './server.js';
 import { DenmarkPulseService, PublicStatsResponse, PublicStatsStore } from './stats.js';
+import { SKARNLABS_FAVICON_SVG } from './ui/brand.js';
 import { renderLandingHtml } from './ui/landing.js';
 import { detectLang } from './ui/i18n.js';
 import { VERSION } from './version.js';
@@ -161,7 +162,52 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const elpriser = opts.elpriser ?? new ElpriserClient();
   const stats = opts.stats ?? new PublicStatsStore({ statsFile: opts.statsFile });
   const pulse = opts.pulse === false ? null : (opts.pulse ?? new DenmarkPulseService({ elpriser }));
-  const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://mcp.skarnlabs.dk/mcp';
+  const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://dkmcp.dk/mcp';
+  let publicOrigin = 'https://dkmcp.dk';
+  let publicHost = 'dkmcp.dk';
+  try {
+    const parsedMcpUrl = new URL(mcpUrl);
+    publicOrigin = parsedMcpUrl.origin;
+    publicHost = parsedMcpUrl.host;
+  } catch {
+    // keep default origin
+  }
+  const serverCard = {
+    $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+    name: 'io.github.thrugz/dk-mcp',
+    title: PUBLIC_SERVER_INFO.title,
+    version: PUBLIC_SERVER_INFO.version,
+    description: PUBLIC_SERVER_INFO.description,
+    websiteUrl: publicOrigin,
+    icons: [{ src: `${publicOrigin}/favicon.svg`, mimeType: 'image/svg+xml' }],
+    repository: {
+      url: 'https://github.com/thrugz/dk-mcp',
+      source: 'github',
+    },
+    remotes: [
+      {
+        type: 'streamable-http',
+        url: mcpUrl,
+        supportedProtocolVersions: ['2025-11-25', '2025-06-18', '2025-03-26'],
+      },
+    ],
+  };
+  const aiCatalog = {
+    specVersion: '0.1',
+    host: {
+      name: PUBLIC_SERVER_INFO.title,
+      url: publicOrigin,
+    },
+    entries: [
+      {
+        identifier: `urn:air:${publicHost}:mcp:dk-mcp`,
+        displayName: PUBLIC_SERVER_INFO.title,
+        description: PUBLIC_SERVER_INFO.description,
+        type: 'application/mcp-server-card+json',
+        url: `${publicOrigin}/mcp/server-card`,
+      },
+    ],
+  };
   const intervalHours = opts.statusIntervalHours ?? (Number(process.env.DK_STATUS_INTERVAL_HOURS) || 12);
   const statusMonitor =
     opts.statusMonitor ??
@@ -205,7 +251,45 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/health' && req.method === 'GET') {
-      sendJson(res, 200, { status: 'ok', name: 'dk-mcp', mode: 'public-read-only', version: VERSION });
+      sendJson(res, 200, {
+        status: 'ok',
+        name: PUBLIC_SERVER_INFO.name,
+        title: PUBLIC_SERVER_INFO.title,
+        mode: 'public-read-only',
+        version: VERSION,
+      });
+      return;
+    }
+
+    if ((url.pathname === '/favicon.svg' || url.pathname === '/icon.svg') && req.method === 'GET') {
+      res.statusCode = 200;
+      res.setHeader('content-type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('cache-control', 'public, max-age=86400');
+      res.end(SKARNLABS_FAVICON_SVG);
+      return;
+    }
+
+    if (
+      req.method === 'GET' &&
+      (url.pathname === '/mcp/server-card' ||
+        url.pathname === '/.well-known/mcp/server-card.json' ||
+        url.pathname === '/.well-known/mcp.json')
+    ) {
+      const contentType =
+        url.pathname === '/mcp/server-card' ? 'application/mcp-server-card+json; charset=utf-8' : 'application/json; charset=utf-8';
+      sendJson(res, 200, serverCard, {
+        'content-type': contentType,
+        'cache-control': 'public, max-age=3600',
+        'x-content-type-options': 'nosniff',
+      });
+      return;
+    }
+
+    if (url.pathname === '/.well-known/ai-catalog.json' && req.method === 'GET') {
+      sendJson(res, 200, aiCatalog, {
+        'cache-control': 'public, max-age=3600',
+        'x-content-type-options': 'nosniff',
+      });
       return;
     }
 
@@ -252,10 +336,12 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       }
       const tools = await listPublicToolNames();
       sendJson(res, 200, {
-        name: 'dk-mcp',
+        name: PUBLIC_SERVER_INFO.name,
+        title: PUBLIC_SERVER_INFO.title,
         version: VERSION,
         mode: 'public-read-only',
         mcpEndpoint: '/mcp',
+        serverCardEndpoint: '/mcp/server-card',
         statusEndpoint: '/status.json',
         statsEndpoint: '/stats',
         installer: '/install.sh',
@@ -300,7 +386,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         stats.recordFromJsonRpcBody(parsed.value);
       }
 
-      const mcpServer = createPublicServer({ dbaHttp, elpriser });
+      const mcpServer = createPublicServer({ dbaHttp, elpriser, websiteUrl: publicOrigin });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       res.on('close', () => {
         void transport.close().catch(() => undefined);

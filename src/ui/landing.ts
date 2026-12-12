@@ -1,5 +1,5 @@
 /**
- * Quiet, grounded Skarnlabs landing page served at GET / on mcp.skarnlabs.dk.
+ * Quiet, grounded Skarnlabs landing page served at GET / on dkmcp.dk.
  *   - Calm editorial light canvas (#f8f8f5) with anchored, gently morphing grey shards
  *   - Restrained Skarnlabs craft: official shattered SL mark, chamfered plate accents, Schibsted Grotesk + JetBrains Mono
  *   - Bilingual EN + DA following browser language with instant DA / EN switcher
@@ -349,7 +349,7 @@ function buildClientGuides(mcpUrl: string, lang: UiLang): ClientGuide[] {
 export function buildCopy(mcpUrl: string, version: string): Record<UiLang, LandingCopy> {
   return {
     en: {
-      title: 'DK-MCP — Everyday Denmark, connected · Skarnlabs',
+      title: 'DK-MCP — Everyday Denmark, connected',
       description:
         'One open-source MCP server for everyday life in Denmark, built by Skarnlabs. Works with ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, Windsurf, and any MCP client.',
       navLive: 'Try',
@@ -453,7 +453,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p1Title: 'GDPR by design',
       p1Body: 'The hosted service is stateless and read-only. No accounts, no cookies, no analytics profiles, and no personal data stored.',
       p2Title: 'European infrastructure',
-      p2Body: 'Hosted in Europe at mcp.skarnlabs.dk and open-source (MIT) so anyone can inspect the code or self-host.',
+      p2Body: 'Hosted in Europe at dkmcp.dk and open-source (MIT) so anyone can inspect the code or self-host.',
       p3Title: 'Private stays on your machine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
       p4Title: 'Continuously verified',
@@ -770,7 +770,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Add Enable Banking app', 'Create a free personal app at enablebanking.com/cp/applications.'],
             ['Authorize with MitID', 'Keys stay AES-256-GCM encrypted in your local Keychain.'],
           ],
-          code: 'curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh',
+          code: 'curl -fsSL https://dkmcp.dk/install.sh | sh',
           tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect'],
         },
         dba_local: {
@@ -824,7 +824,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       },
     },
     da: {
-      title: 'DK-MCP — Hverdagens Danmark, forbundet · Skarnlabs',
+      title: 'DK-MCP — Hverdagens Danmark, forbundet',
       description:
         'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, Windsurf og enhver MCP-klient.',
       navLive: 'Prøv',
@@ -928,7 +928,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p1Title: 'GDPR fra start',
       p1Body: 'Den hostede tjeneste er stateless og read-only. Ingen konti, ingen cookies, ingen sporing og ingen gemte persondata.',
       p2Title: 'Europæisk infrastruktur',
-      p2Body: 'Hostet i Europa på mcp.skarnlabs.dk og udgivet som open-source (MIT), så alle kan gennemgå koden eller selv hoste den.',
+      p2Body: 'Hostet i Europa på dkmcp.dk og udgivet som open-source (MIT), så alle kan gennemgå koden eller selv hoste den.',
       p3Title: 'Privat bliver på din maskine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
       p4Title: 'Løbende verificeret',
@@ -1245,7 +1245,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Opret Enable Banking-app', 'Lav en gratis personlig app på enablebanking.com/cp/applications.'],
             ['Godkend med MitID', 'Nøgler krypteres med AES-256-GCM lokalt i din Nøglering.'],
           ],
-          code: 'curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh',
+          code: 'curl -fsSL https://dkmcp.dk/install.sh | sh',
           tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect'],
         },
         dba_local: {
@@ -1395,7 +1395,7 @@ function formatSsrUptime(sec: number, lang: UiLang): string {
 }
 
 export function renderLandingHtml(opts: RenderLandingOptions): string {
-  const mcpUrl = opts.mcpUrl ?? 'https://mcp.skarnlabs.dk/mcp';
+  const mcpUrl = opts.mcpUrl ?? 'https://dkmcp.dk/mcp';
   const lang: UiLang = opts.lang ?? 'en';
   const allCopy = buildCopy(mcpUrl, opts.version);
   const c = allCopy[lang];
@@ -1485,7 +1485,9 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   ${SKARNLABS_HEAD_ASSETS}
   <title>${escapeHtml(c.title)}</title>
+  <meta name="application-name" content="DK-MCP" />
   <meta name="description" content="${escapeHtml(metaDescription)}" />
+  <meta property="og:site_name" content="DK-MCP" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${escapeHtml(canonicalOrigin)}" />
   <meta property="og:title" content="${escapeHtml(c.title)}" />
@@ -2852,8 +2854,8 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
             </div>
             <div class="local-install">
               <div class="install-row">
-                <pre class="cmd">curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh</pre>
-                <button class="btn ghost" onclick="copyText('curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh', COPY[LANG].copiedInstaller, this)" data-i18n="copyShort">${c.copyShort}</button>
+                <pre class="cmd">curl -fsSL https://dkmcp.dk/install.sh | sh</pre>
+                <button class="btn ghost" onclick="copyText('curl -fsSL https://dkmcp.dk/install.sh | sh', COPY[LANG].copiedInstaller, this)" data-i18n="copyShort">${c.copyShort}</button>
               </div>
               <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
             </div>

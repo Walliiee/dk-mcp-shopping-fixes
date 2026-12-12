@@ -16,7 +16,7 @@ const MORTGAGE_FIXED_QUERY =
   'bondCouponType==FIXED_RATE_COUPON_BOND;preredemptionType==FULLY_CALLABLE;danishMortgageBondType==SDO;denominationCurrency==DKK;lifeCycleStatus==AVAILABLE;openForLoanOfferFlag==true';
 const MORTGAGE_FLOAT_QUERY =
   'bondCouponType==FLOATING_RATE_COUPON_BOND;danishMortgageBondType==SDO;denominationCurrency==DKK;lifeCycleStatus==AVAILABLE;openForLoanOfferFlag==true';
-const UA = 'dk-mcp/0.1 (+https://mcp.skarnlabs.dk)';
+const UA = 'dk-mcp/0.1 (+https://dkmcp.dk)';
 
 const TYPE_ALIASES: Record<string, string> = {
   villa: 'villa',

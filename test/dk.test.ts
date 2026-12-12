@@ -257,6 +257,8 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const htmlText = await html.text();
     assert.match(htmlText, /Everyday Denmark, connected/);
+    assert.match(htmlText, /<meta name="application-name" content="DK-MCP" \/>/);
+    assert.match(htmlText, /<meta property="og:site_name" content="DK-MCP" \/>/);
     assert.match(htmlText, /Public MCP counter/);
     assert.match(htmlText, /Continuously verified/);
     assert.match(htmlText, /\/status\.json/);
@@ -270,7 +272,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=studio_cta/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=header/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=footer/);
-    assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
+    assert.match(htmlText, /dkmcp\.dk\/mcp/);
     for (const id of ['chatgpt', 'claude', 'gemini', 'codex', 'cursor', 'vscode', 'windsurf', 'generic']) {
       assert.match(htmlText, new RegExp(`data-client-tab="${id}"`), `missing client tab ${id}`);
       assert.match(htmlText, new RegExp(`data-client-pill="${id}"`), `missing client pill ${id}`);
@@ -286,12 +288,18 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.ok(landingScript, 'missing inline script in landing page');
     new Function(landingScript);
 
+    const faviconRes = await fetch(`${base}/favicon.svg`);
+    assert.equal(faviconRes.status, 200);
+    assert.match(faviconRes.headers.get('content-type') ?? '', /image\/svg\+xml/);
+    assert.match(await faviconRes.text(), /#EAFF00/);
+
     const daHtml = await fetch(`${base}/`, {
       headers: { accept: 'text/html', 'accept-language': 'da,en;q=0.8' },
     });
     assert.equal(daHtml.status, 200);
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
+    assert.match(daText, /<meta property="og:site_name" content="DK-MCP" \/>/);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
     assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
@@ -306,10 +314,44 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 
     const discoveryRes = await fetch(`${base}/`, { headers: { accept: 'application/json' } });
     assert.equal(discoveryRes.status, 200);
-    const discovery = (await discoveryRes.json()) as { tools: string[]; statusEndpoint: string; statsEndpoint: string };
+    const discovery = (await discoveryRes.json()) as {
+      title: string;
+      serverCardEndpoint: string;
+      tools: string[];
+      statusEndpoint: string;
+      statsEndpoint: string;
+    };
+    assert.equal(discovery.title, 'DK-MCP');
+    assert.equal(discovery.serverCardEndpoint, '/mcp/server-card');
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
     assert.equal(discovery.tools.length, 37);
+
+    for (const cardPath of ['/mcp/server-card', '/.well-known/mcp/server-card.json', '/.well-known/mcp.json']) {
+      const cardRes = await fetch(`${base}${cardPath}`);
+      assert.equal(cardRes.status, 200, cardPath);
+      const card = (await cardRes.json()) as {
+        name: string;
+        title: string;
+        description: string;
+        remotes: { type: string; url: string }[];
+      };
+      assert.equal(card.title, 'DK-MCP');
+      assert.match(card.name, /^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
+      assert.ok(card.description.length <= 100);
+      assert.equal(card.remotes[0]?.type, 'streamable-http');
+      assert.equal(card.remotes[0]?.url, 'https://dkmcp.dk/mcp');
+    }
+
+    const catalogRes = await fetch(`${base}/.well-known/ai-catalog.json`);
+    assert.equal(catalogRes.status, 200);
+    const catalog = (await catalogRes.json()) as {
+      host: { name: string };
+      entries: { displayName: string; type: string }[];
+    };
+    assert.equal(catalog.host.name, 'DK-MCP');
+    assert.equal(catalog.entries[0]?.displayName, 'DK-MCP');
+    assert.equal(catalog.entries[0]?.type, 'application/mcp-server-card+json');
 
     const statusRes = await fetch(`${base}/status.json`);
     assert.equal(statusRes.status, 200);
@@ -320,6 +362,23 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     const installRes = await fetch(`${base}/install.sh`);
     assert.equal(installRes.status, 200);
     assert.match(await installRes.text(), /thrugz\/dk-mcp\.git/);
+
+    const initRes = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 0,
+        method: 'initialize',
+        params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } },
+      }),
+    });
+    assert.equal(initRes.status, 200);
+    const initBody = await initRes.text();
+    assert.match(initBody, /"name":"dk-mcp"/);
+    assert.match(initBody, /"title":"DK-MCP"/);
+    assert.match(initBody, /"websiteUrl":"https:\/\/dkmcp\.dk"/);
+    assert.match(initBody, /"src":"https:\/\/dkmcp\.dk\/favicon\.svg"/);
 
     const listRes = await fetch(`${base}/mcp`, {
       method: 'POST',

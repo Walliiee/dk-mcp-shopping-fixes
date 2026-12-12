@@ -7,7 +7,7 @@
 
 const GUIDE_URL = 'https://svoemmehalsguide.dk/svoemmehaller';
 const SVOEMKBH_HOURS_URL = 'https://svoemkbh.kk.dk/opening-hours/aabningstider-svoemmehaller';
-const UA = 'dk-mcp/0.1 (+https://mcp.skarnlabs.dk)';
+const UA = 'dk-mcp/0.1 (+https://dkmcp.dk)';
 const CACHE_TTL_MS = 30 * 60_000;
 
 export interface SvoemmehalPrice {

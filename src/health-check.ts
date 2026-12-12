@@ -3,7 +3,7 @@
  *
  * Used by:
  *   - `dk-mcp check-live` / `npm run test:live` (CLI & scheduled weekly CI)
- *   - Cached background probe served at `GET /status.json` on mcp.skarnlabs.dk
+ *   - Cached background probe served at `GET /status.json` on dkmcp.dk
  *   - Dynamic public tool list discovery so `GET /` stays in sync with `createPublicServer()`
  */
 

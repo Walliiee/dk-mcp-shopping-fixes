@@ -55,7 +55,7 @@ async function runCmd(cmd: string, args: string[], cwd: string): Promise<string>
 let cachedRemoteVersion: { fetchedAt: number; version?: string } | undefined;
 
 /**
- * Best-effort, anonymous check against `https://mcp.skarnlabs.dk/health` (cached 24h, 2.5s timeout).
+ * Best-effort, anonymous check against `https://dkmcp.dk/health` (cached 24h, 2.5s timeout).
  * Sends no user data, identifiers, or telemetry. Returns undefined if offline or opt-out (`DK_NO_UPDATE_CHECK=1`).
  */
 export async function checkLatestPublicVersion(
@@ -67,7 +67,7 @@ export async function checkLatestPublicVersion(
   if (cachedRemoteVersion && now - cachedRemoteVersion.fetchedAt < 24 * 60 * 60 * 1000) {
     return cachedRemoteVersion.version;
   }
-  const healthUrl = env.DK_HEALTH_URL || 'https://mcp.skarnlabs.dk/health';
+  const healthUrl = env.DK_HEALTH_URL || 'https://dkmcp.dk/health';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 2500);
   timer.unref?.();
@@ -107,7 +107,7 @@ export async function runUpdate(opts: RunUpdateOptions = {}): Promise<UpdateChec
     const latest = await checkLatestPublicVersion({ ...env, DK_NO_UPDATE_CHECK: '0' }, opts.fetchImpl);
     const updateAvailable = Boolean(latest && compareSemver(latest, VERSION) > 0);
     const message = updateAvailable
-      ? `DK-MCP v${latest} is available (installed: v${VERSION}). Re-run \`curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh\` or update via npm.`
+      ? `DK-MCP v${latest} is available (installed: v${VERSION}). Re-run \`curl -fsSL https://dkmcp.dk/install.sh | sh\` or update via npm.`
       : `DK-MCP v${VERSION} appears up to date (not a git checkout at ${installDir}).`;
     log(message);
     return {

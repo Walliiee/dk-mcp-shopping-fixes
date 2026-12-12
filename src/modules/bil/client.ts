@@ -5,7 +5,7 @@
  */
 
 const BASE = 'https://www.tjekbil.dk/api/v3/dmr/regnr';
-const UA = 'dk-mcp/0.1 (+https://mcp.skarnlabs.dk)';
+const UA = 'dk-mcp/0.1 (+https://dkmcp.dk)';
 
 export interface BilBasic {
   regNr?: string;

@@ -12,9 +12,9 @@ export const SKARNLABS_LOGO_PATH =
 
 export const SKARNLABS_LOGO_SVG = `<svg class="mark__logo" viewBox="-3.1 -1.0 202.1 106.8" aria-hidden="true" fill="currentColor"><path d="${SKARNLABS_LOGO_PATH}"/></svg>`;
 
-const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13.1 -58.6 222.1 222.1"><rect x="-13.1" y="-58.6" width="222.1" height="222.1" fill="#EAFF00"/><path fill="#0a0a0a" d="${SKARNLABS_LOGO_PATH}"/></svg>`;
+export const SKARNLABS_FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13.1 -58.6 222.1 222.1"><rect x="-13.1" y="-58.6" width="222.1" height="222.1" fill="#EAFF00"/><path fill="#0a0a0a" d="${SKARNLABS_LOGO_PATH}"/></svg>`;
 
-export const SKARNLABS_FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
+export const SKARNLABS_FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(SKARNLABS_FAVICON_SVG)}`;
 
 export const SKARNLABS_HEAD_ASSETS = `
   <meta name="darkreader-lock" />

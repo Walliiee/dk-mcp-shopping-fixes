@@ -5,7 +5,7 @@
  */
 
 const BASE = 'https://www.retsinformation.dk';
-const UA = 'dk-mcp/0.1 (+https://mcp.skarnlabs.dk)';
+const UA = 'dk-mcp/0.1 (+https://dkmcp.dk)';
 
 export interface LoveHit {
   id: number;

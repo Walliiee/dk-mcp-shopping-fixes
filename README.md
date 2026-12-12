@@ -4,14 +4,14 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://mcp.skarnlabs.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **19 public Danish modules (37 tools)** — DBA & GulogGratis search, Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
-- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
+- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **19 public Danish modules (37 tools)** — DBA & GulogGratis search, Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
+- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
 
 ---
 
 ## Services included (23 modules)
 
-| Module | What it does | Public Hosted (`mcp.skarnlabs.dk`) | Local (`dk-mcp`) |
+| Module | What it does | Public Hosted (`dkmcp.dk`) | Local (`dk-mcp`) |
 | --- | --- | :---: | :---: |
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
 | **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
@@ -46,7 +46,7 @@ Plus cross-service **`dk_status`** and the **`dk_week_overview`** prompt!
 Add this Streamable HTTP MCP URL to Claude, ChatGPT, Cursor, VS Code, or any MCP client:
 
 ```
-https://mcp.skarnlabs.dk/mcp
+https://dkmcp.dk/mcp
 ```
 
 No account, no cookies, no personal data. Try asking:
@@ -64,7 +64,7 @@ No account, no cookies, no personal data. Try asking:
 Requires **Node.js 22.13+**. One-line installer (macOS / Linux):
 
 ```sh
-curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh
+curl -fsSL https://dkmcp.dk/install.sh | sh
 ```
 
 Or manually:
@@ -100,7 +100,7 @@ For **Holdsport** and **Nemlig**, add `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` an
 ### Claude Code
 
 ```sh
-claude mcp add dk -e DK_ENABLE_WRITE=1 -- node /path/to/dk-mcp/dist/index.js
+claude mcp add dk-mcp -e DK_ENABLE_WRITE=1 -- node /path/to/dk-mcp/dist/index.js
 ```
 
 ### One-click Claude Desktop Extension (`.mcpb`)
@@ -121,7 +121,7 @@ Copy any folder from [`skills/`](skills/) to `~/.claude/skills/` (Claude Code) o
 
 ---
 
-## Hosting your own public read-only instance (`mcp.skarnlabs.dk`)
+## Hosting your own public read-only instance (`dkmcp.dk`)
 
 ```sh
 docker build -t dk-mcp .
@@ -134,7 +134,8 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 34 tools)
+- `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 37 tools)
+- `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /` — Bilingual EN/DA Skarnlabs landing page (HTML for browsers, JSON discovery for agents)
 - `GET /status.json` — Cached automated live verification snapshot across all 19 public Danish sources
 - `GET /install.sh` — 1-line local installer script
@@ -150,7 +151,7 @@ node dist/index.js update
 # Run live read-only smoke checks across all 19 public Danish sources
 npm run test:live
 # Or also verify the deployed public endpoint:
-node dist/index.js check-live --url https://mcp.skarnlabs.dk/mcp
+node dist/index.js check-live --url https://dkmcp.dk/mcp
 ```
 
 All 19 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.

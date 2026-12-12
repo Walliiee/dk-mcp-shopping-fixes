@@ -6,7 +6,7 @@
  */
 
 const BASE = 'https://api.etilbudsavis.dk/v2';
-const UA = 'dk-mcp/0.1 (+https://mcp.skarnlabs.dk)';
+const UA = 'dk-mcp/0.1 (+https://dkmcp.dk)';
 
 const DK_CITIES: Record<string, { lat: number; lng: number; label: string }> = {
   københavn: { lat: 55.6761, lng: 12.5683, label: 'København' },
