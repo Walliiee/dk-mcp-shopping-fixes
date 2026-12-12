@@ -18,13 +18,14 @@ permissions:
 jobs:
   live-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
 
       - name: Run live smoke checks (19 public modules + dkmcp.dk)
@@ -33,12 +34,12 @@ jobs:
         env:
           MODULES_FILTER: ${{ inputs.modules }}
         run: |
-          ARGS="--url https://dkmcp.dk/mcp --json"
+          ARGS=(--url https://dkmcp.dk/mcp --json)
           if [ -n "$MODULES_FILTER" ]; then
-            ARGS="$ARGS --modules $MODULES_FILTER"
+            ARGS+=(--modules "$MODULES_FILTER")
           fi
           set +e
-          node dist/index.js check-live $ARGS > live-report.json
+          node dist/index.js check-live "${ARGS[@]}" > live-report.json
           EXIT_CODE=$?
           set -e
           echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"

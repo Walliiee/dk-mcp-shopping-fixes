@@ -81,6 +81,7 @@ export class BilClient {
     const clean = normalizePlate(plate);
     const res = await this.fetchImpl(`${BASE}/${encodeURIComponent(clean)}`, {
       headers: { 'user-agent': UA, accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (res.status === 404) throw new Error(`No Danish vehicle found for plate "${clean}".`);
     if (!res.ok) throw new Error(`Motorregister lookup answered HTTP ${res.status}`);

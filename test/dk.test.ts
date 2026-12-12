@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
+import { safeJsonForScript, sha256CspHash } from '../src/core/http-guard.js';
 import { prefersMarkdown } from '../src/discovery.js';
-import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
+import { createPublicHttpApp, extractClientIp, RateLimiter } from '../src/http-server.js';
 import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
 import { compareSemver } from '../src/update.js';
 import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
@@ -22,8 +23,10 @@ import {
   slugifyDkCity,
 } from '../src/modules/bolig/client.js';
 import { renderCompany } from '../src/modules/cvr/client.js';
+import { Http as DbaHttp } from '../src/modules/dba/http.js';
 import { DstClient } from '../src/modules/dst/client.js';
 import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
+import { GulogGratisClient } from '../src/modules/guloggratis/client.js';
 import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
 import { buildRetsinfoQuery, LoveClient, parseParagraffer } from '../src/modules/love/client.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
@@ -1053,4 +1056,240 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test('public HTTP server enforces security headers, SHA-256 CSP, HEAD, proxy-safe rate limits, batch/content-type guards, and shared client caching', async () => {
+  // Proxy-safe client IP extraction ignores spoofed leftmost X-Forwarded-For entries
+  const fakeReq = (remoteAddress: string, xff?: string) =>
+    ({
+      socket: { remoteAddress },
+      headers: xff ? { 'x-forwarded-for': xff } : {},
+    }) as unknown as import('node:http').IncomingMessage;
+  assert.equal(extractClientIp(fakeReq('172.18.0.2', '9.9.9.9, 203.0.113.42')), '203.0.113.42');
+  assert.equal(extractClientIp(fakeReq('198.51.100.7', '9.9.9.9, 203.0.113.42')), '198.51.100.7');
+  assert.equal(extractClientIp(fakeReq('127.0.0.1', '9.9.9.9, 203.0.113.42'), 0), '127.0.0.1');
+
+  // Bounded RateLimiter evicts old keys and charges batch cost
+  const rl = new RateLimiter(3, 60_000, 2);
+  assert.equal(rl.check('1.1.1.1', 1000, 2).allowed, true);
+  assert.equal(rl.check('1.1.1.1', 1001, 2).allowed, false);
+  assert.equal(rl.check('2.2.2.2', 1002, 1).allowed, true);
+  assert.equal(rl.check('3.3.3.3', 1003, 1).allowed, true); // triggers eviction of 1.1.1.1
+
+  let elpriserFetches = 0;
+  const mockElpriser = new ElpriserClient((async () => {
+    elpriserFetches++;
+    return new Response(
+      JSON.stringify({
+        records: [{ TimeDK: '2026-12-12T10:00:00', TimeUTC: '2026-12-12T09:00:00', DayAheadPriceDKK: 750 }],
+      }),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch);
+
+  const server = createPublicHttpApp({
+    rateLimitPerMin: 2,
+    statsFile: null,
+    pulse: false,
+    elpriser: mockElpriser,
+    allowedHosts: ['127.0.0.1', 'localhost'],
+    allowedOrigins: ['https://dkmcp.dk'],
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // HTML landing page has strict SHA-256 CSP, security headers, HSTS over forwarded HTTPS, and zero inline onclick handlers
+    const htmlRes = await fetch(`${base}/`, {
+      headers: { accept: 'text/html', 'x-forwarded-proto': 'https' },
+    });
+    assert.equal(htmlRes.status, 200);
+    assert.equal(htmlRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(htmlRes.headers.get('x-frame-options'), 'DENY');
+    assert.equal(htmlRes.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.match(htmlRes.headers.get('strict-transport-security') ?? '', /max-age=31536000/);
+    const htmlText = await htmlRes.text();
+    assert.doesNotMatch(htmlText, /\sonclick="/i, 'landing HTML must not contain inline onclick attributes');
+    const scriptBody = htmlText.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.ok(scriptBody, 'expected inline script');
+    const expectedHash = sha256CspHash(scriptBody);
+    const csp = htmlRes.headers.get('content-security-policy') ?? '';
+    assert.ok(csp.includes(`script-src ${expectedHash}`), `CSP script-src hash mismatch: ${csp}`);
+    assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
+
+    // HEAD requests work for monitoring & link checkers without incrementing install fetches
+    const headHealth = await fetch(`${base}/health`, { method: 'HEAD' });
+    assert.equal(headHealth.status, 200);
+    assert.equal(await headHealth.text(), '');
+    const headInstall = await fetch(`${base}/install.sh`, { method: 'HEAD' });
+    assert.equal(headInstall.status, 200);
+    const statsAfterHead = (await (await fetch(`${base}/stats?pulse=0`)).json()) as { counters: { installScriptFetches: number } };
+    assert.equal(statsAfterHead.counters.installScriptFetches, 0);
+
+    // Non-JSON Content-Type rejected with 415 (blocks cross-site text/plain simple POSTs)
+    const textPost = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    });
+    assert.equal(textPost.status, 415);
+
+    // Disallowed Origin rejected with 403
+    const badOrigin = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        origin: 'https://evil.example',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    });
+    assert.equal(badOrigin.status, 403);
+
+    // Oversized JSON-RPC batch (>10) rejected with 400
+    const giantBatch = Array.from({ length: 11 }, (_, i) => ({
+      jsonrpc: '2.0',
+      id: i + 1,
+      method: 'tools/list',
+      params: {},
+    }));
+    const batchRes = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify(giantBatch),
+    });
+    assert.equal(batchRes.status, 400);
+
+    // Two valid tool calls reuse the shared ElpriserClient cache, and spoofed leftmost XFF cannot bypass the 2/min rate limit
+    const call1 = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'x-forwarded-for': '1.1.1.1, 203.0.113.99',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'elpriser_today', arguments: { area: 'DK2' } } }),
+    });
+    assert.equal(call1.status, 200);
+    assert.equal(call1.headers.get('ratelimit-limit'), '2');
+    assert.equal(call1.headers.get('ratelimit-remaining'), '1');
+    await call1.text();
+
+    const call2 = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'x-forwarded-for': '2.2.2.2, 203.0.113.99',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'elpriser_today', arguments: { area: 'DK2' } } }),
+    });
+    assert.equal(call2.status, 200);
+    await call2.text();
+    assert.equal(elpriserFetches, 1, 'shared ElpriserClient should serve second HTTP request from cache');
+
+    const call3 = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'x-forwarded-for': '3.3.3.3, 203.0.113.99',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} }),
+    });
+    assert.equal(call3.status, 429, 'spoofed leftmost X-Forwarded-For must not bypass rate limiter');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('local setup UI blocks DNS rebinding, CSRF, OAuth state bypass, and reflected XSS', async () => {
+  const server = createLocalSetupApp(0);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // HTML has strict SHA-256 CSP and zero inline onclick handlers
+    const uiRes = await fetch(`${base}/`);
+    assert.equal(uiRes.status, 200);
+    assert.equal(uiRes.headers.get('x-frame-options'), 'DENY');
+    const html = await uiRes.text();
+    assert.doesNotMatch(html, /\sonclick="/i);
+    const scriptBody = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.ok(scriptBody);
+    const csp = uiRes.headers.get('content-security-policy') ?? '';
+    assert.ok(csp.includes(`script-src ${sha256CspHash(scriptBody)}`));
+
+    // Missing CSRF token on POST is rejected with 403
+    const noCsrf = await fetch(`${base}/api/setup/desktop`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ services: ['elpriser'], writeEnabled: true }),
+    });
+    assert.equal(noCsrf.status, 403);
+
+    // Cross-site text/plain simple POST is rejected with 415
+    const simplePost = await fetch(`${base}/api/setup/desktop`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain', origin: 'https://evil.example' },
+      body: JSON.stringify({ services: ['elpriser'], writeEnabled: true }),
+    });
+    assert.equal(simplePost.status, 415);
+
+    // Forged OAuth callback state is rejected with 400 (cannot inject unauthorized bank session)
+    const forgedState = await fetch(`${base}/callback/enablebanking?code=fake&state=not-issued-here`);
+    assert.equal(forgedState.status, 400);
+    assert.match(await forgedState.text(), /Invalid or expired bank authorization state/);
+
+    // Reflected XSS payload in OAuth error parameter is HTML-escaped
+    const xssRes = await fetch(`${base}/callback/enablebanking?error=${encodeURIComponent('<script>alert(1)</script>')}`);
+    assert.equal(xssRes.status, 400);
+    const xssHtml = await xssRes.text();
+    assert.doesNotMatch(xssHtml, /<script>alert\(1\)<\/script>/);
+    assert.match(xssHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+
+    // DNS rebinding with non-loopback Host header is rejected with 403
+    const rebindRes = await new Promise<{ statusCode: number }>((resolve, reject) => {
+      import('node:http').then(({ request }) => {
+        const req = request(
+          { hostname: '127.0.0.1', port, path: '/api/status', method: 'GET', headers: { Host: `attacker.example:${port}` } },
+          (res) => {
+            res.resume();
+            resolve({ statusCode: res.statusCode ?? 0 });
+          },
+        );
+        req.on('error', reject);
+        req.end();
+      });
+    });
+    assert.equal(rebindRes.statusCode, 403);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('upstream clients block SSRF host confusion, path traversal, cross-host redirects, and script breakouts', async () => {
+  // safeJsonForScript neutralizes </script> and <!--
+  const encoded = safeJsonForScript({ msg: '</script><!-- x' });
+  assert.doesNotMatch(encoded, /<\/script>|<!--/);
+  assert.deepEqual(JSON.parse(encoded), { msg: '</script><!-- x' });
+
+  const redirectToMetadata = (async () =>
+    new Response(null, { status: 302, headers: { location: 'https://169.254.169.254/latest/meta-data' } })) as unknown as typeof fetch;
+
+  const bolig = new BoligClient(redirectToMetadata);
+  await assert.rejects(() => bolig.getRentalDetail('https://www.lejebolig.dk@evil.example/lejebolig/1'), /Expected a Lejebolig\.dk/);
+  await assert.rejects(() => bolig.getRentalDetail('https://www.lejebolig.dk/lejebolig/../../admin'), /Expected a Lejebolig\.dk/);
+  await assert.rejects(() => bolig.getRentalDetail('https://www.lejebolig.dk/lejebolig/1/test'), /Refusing to fetch non-Lejebolig\.dk host/);
+
+  const love = new LoveClient(redirectToMetadata);
+  await assert.rejects(() => love.fetchXml('/eli/../../etc/passwd'), /Expected an ELI link/);
+  await assert.rejects(() => love.fetchXml('/eli/lta/2026/1'), /Refusing to fetch non-Retsinformation host/);
+
+  const gg = new GulogGratisClient(redirectToMetadata);
+  await assert.rejects(() => gg.getListing('https://www.guloggratis.dk/annonce/123'), /Refusing to fetch non-GulogGratis host/);
+
+  const dba = new DbaHttp({ fetchImpl: redirectToMetadata, minGapMs: 0 });
+  await assert.rejects(() => dba.getText('https://user:pass@www.dba.dk/recommerce/forsale/item/1'), /Refusing to fetch a non-DBA address/);
+  await assert.rejects(() => dba.getText('https://www.dba.dk/recommerce/forsale/item/1'), /Refusing to fetch a non-DBA address/);
 });

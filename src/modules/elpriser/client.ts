@@ -6,6 +6,7 @@
  */
 
 import { copenhagenYmd } from '../../core/format.js';
+import { setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
 
 const ENDPOINT = 'https://api.energidataservice.dk/dataset/DayAheadPrices';
 const CACHE_TTL_MS = 15 * 60_000;
@@ -73,11 +74,11 @@ export class ElpriserClient {
     const filter = JSON.stringify({ PriceArea: [area] });
     // 48 hours * 4 slots/hour = 192 slots max
     const url = `${ENDPOINT}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}&filter=${encodeURIComponent(filter)}&sort=TimeDK%20ASC&limit=250`;
-    const res = await this.fetchImpl(url, { headers: { accept: 'application/json' } });
+    const res = await this.fetchImpl(url, withTimeoutInit({ headers: { accept: 'application/json' } }));
     if (!res.ok) throw new Error(`Energi Data Service answered HTTP ${res.status}`);
     const body = (await res.json()) as { records?: ApiRecord[] };
     const records = aggregateHourly(area, body.records ?? []);
-    this.cache.set(key, { at: Date.now(), records });
+    setBoundedCache(this.cache, key, { at: Date.now(), records }, 64);
     return records;
   }
 

@@ -17,26 +17,35 @@ import { registerWriteTools as registerAulaWriteTools } from './modules/aula/too
 import { AdresserClient } from './modules/adresser/client.js';
 import { registerAdresserTools } from './modules/adresser/tools.js';
 import { registerBankTools } from './modules/bank/tools.js';
+import { BilClient } from './modules/bil/client.js';
 import { registerBilTools } from './modules/bil/tools.js';
+import { BoligClient } from './modules/bolig/client.js';
 import { registerBoligTools } from './modules/bolig/tools.js';
 import { CvrClient } from './modules/cvr/client.js';
 import { registerCvrTools } from './modules/cvr/tools.js';
+import { DrNewsClient } from './modules/dr/client.js';
 import { registerDrTools } from './modules/dr/tools.js';
+import { DstClient } from './modules/dst/client.js';
 import { registerDstTools } from './modules/dst/tools.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { registerElpriserTools } from './modules/elpriser/tools.js';
+import { FolketingetClient } from './modules/folketinget/client.js';
 import { registerFolketingetTools } from './modules/folketinget/tools.js';
+import { GulogGratisClient } from './modules/guloggratis/client.js';
 import { registerGulogGratisTools } from './modules/guloggratis/tools.js';
 import { registerHavTools } from './modules/hav/tools.js';
 import { registerHoldsportTools } from './modules/holdsport/tools.js';
-import { registerKalenderTools } from './modules/kalender/tools.js';
+import { KalenderClient, registerKalenderTools } from './modules/kalender/tools.js';
+import { LoveClient } from './modules/love/client.js';
 import { registerLoveTools } from './modules/love/tools.js';
 import { registerLuftTools } from './modules/luft/tools.js';
 import { registerNemligTools } from './modules/nemlig/tools.js';
-import { registerRemaTools } from './modules/rema/tools.js';
+import { RemaClient, registerRemaTools } from './modules/rema/tools.js';
+import { SvoemmehalClient } from './modules/svoemmehal/client.js';
 import { registerSvoemmehalTools } from './modules/svoemmehal/tools.js';
+import { TilbudClient } from './modules/tilbud/client.js';
 import { registerTilbudTools } from './modules/tilbud/tools.js';
-import { registerValutaTools } from './modules/valuta/tools.js';
+import { ValutaClient, registerValutaTools } from './modules/valuta/tools.js';
 import { VejrClient } from './modules/vejr/client.js';
 import { registerVejrTools } from './modules/vejr/tools.js';
 import { registerLocalWorkflowPrompts, registerWorkflowPrompts } from './prompts/workflows.js';
@@ -165,20 +174,61 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
   return server;
 }
 
+export interface PublicClients {
+  dbaHttp?: DbaHttp;
+  elpriser?: ElpriserClient;
+  cvr?: CvrClient;
+  adresser?: AdresserClient;
+  vejr?: VejrClient;
+  dr?: DrNewsClient;
+  folketinget?: FolketingetClient;
+  dst?: DstClient;
+  valuta?: ValutaClient;
+  kalender?: KalenderClient;
+  rema?: RemaClient;
+  guloggratis?: GulogGratisClient;
+  bolig?: BoligClient;
+  bil?: BilClient;
+  tilbud?: TilbudClient;
+  love?: LoveClient;
+  svoemmehal?: SvoemmehalClient;
+}
+
+/**
+ * Create a single shared bundle of stateless/cached read-only public clients.
+ * Safe to share across HTTP requests (zero user state/cookies) while preserving
+ * polite upstream rate-limiting and in-memory caches; each HTTP request still
+ * gets a fresh McpServer + StreamableHTTPServerTransport to prevent cross-client leaks.
+ */
+export function createPublicClients(overrides: PublicClients = {}): Required<PublicClients> {
+  const adresser = overrides.adresser ?? new AdresserClient();
+  const vejr = overrides.vejr ?? new VejrClient(fetch, adresser);
+  return {
+    dbaHttp: overrides.dbaHttp ?? new DbaHttp(),
+    elpriser: overrides.elpriser ?? new ElpriserClient(),
+    cvr: overrides.cvr ?? new CvrClient(),
+    adresser,
+    vejr,
+    dr: overrides.dr ?? new DrNewsClient(),
+    folketinget: overrides.folketinget ?? new FolketingetClient(),
+    dst: overrides.dst ?? new DstClient(),
+    valuta: overrides.valuta ?? new ValutaClient(),
+    kalender: overrides.kalender ?? new KalenderClient(),
+    rema: overrides.rema ?? new RemaClient(),
+    guloggratis: overrides.guloggratis ?? new GulogGratisClient(),
+    bolig: overrides.bolig ?? new BoligClient(fetch, adresser),
+    bil: overrides.bil ?? new BilClient(),
+    tilbud: overrides.tilbud ?? new TilbudClient(),
+    love: overrides.love ?? new LoveClient(),
+    svoemmehal: overrides.svoemmehal ?? new SvoemmehalClient(),
+  };
+}
+
 /**
  * Public read-only MCP server for hosted HTTP deployment (https://dkmcp.dk/mcp).
  * Exposes ONLY 100% public, zero-PII Danish tools (19 modules, 37 tools).
  */
-export function createPublicServer(
-  opts: {
-    dbaHttp?: DbaHttp;
-    elpriser?: ElpriserClient;
-    cvr?: CvrClient;
-    adresser?: AdresserClient;
-    vejr?: VejrClient;
-    websiteUrl?: string;
-  } = {},
-): McpServer {
+export function createPublicServer(opts: PublicClients & { websiteUrl?: string } = {}): McpServer {
   const websiteUrl = opts.websiteUrl ?? 'https://dkmcp.dk';
   const server = new McpServer(
     {
@@ -192,26 +242,28 @@ export function createPublicServer(
     { instructions: PUBLIC_INSTRUCTIONS },
   );
   registerWorkflowPrompts(server);
+  const adresser = opts.adresser ?? new AdresserClient();
+  const vejr = opts.vejr ?? new VejrClient(fetch, adresser);
   registerDbaReadTools(server, opts.dbaHttp ?? new DbaHttp());
   registerDbaPrompts(server, false, false);
   registerElpriserTools(server, opts.elpriser ?? new ElpriserClient());
   registerCvrTools(server, opts.cvr ?? new CvrClient());
-  registerAdresserTools(server, opts.adresser ?? new AdresserClient());
-  registerVejrTools(server, opts.vejr ?? new VejrClient());
-  registerDrTools(server);
-  registerFolketingetTools(server);
-  registerDstTools(server);
-  registerValutaTools(server);
-  registerKalenderTools(server);
-  registerRemaTools(server);
-  registerGulogGratisTools(server);
-  registerHavTools(server);
-  registerLuftTools(server);
-  registerBoligTools(server);
-  registerBilTools(server);
-  registerTilbudTools(server);
-  registerLoveTools(server);
-  registerSvoemmehalTools(server);
+  registerAdresserTools(server, adresser);
+  registerVejrTools(server, vejr);
+  registerDrTools(server, opts.dr ?? new DrNewsClient());
+  registerFolketingetTools(server, opts.folketinget ?? new FolketingetClient());
+  registerDstTools(server, opts.dst ?? new DstClient());
+  registerValutaTools(server, opts.valuta ?? new ValutaClient());
+  registerKalenderTools(server, opts.kalender ?? new KalenderClient());
+  registerRemaTools(server, opts.rema ?? new RemaClient());
+  registerGulogGratisTools(server, opts.guloggratis ?? new GulogGratisClient());
+  registerHavTools(server, vejr);
+  registerLuftTools(server, vejr);
+  registerBoligTools(server, opts.bolig ?? new BoligClient(fetch, adresser));
+  registerBilTools(server, opts.bil ?? new BilClient());
+  registerTilbudTools(server, opts.tilbud ?? new TilbudClient());
+  registerLoveTools(server, opts.love ?? new LoveClient());
+  registerSvoemmehalTools(server, opts.svoemmehal ?? new SvoemmehalClient());
   return server;
 }
 

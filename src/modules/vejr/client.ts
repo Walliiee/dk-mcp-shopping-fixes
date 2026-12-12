@@ -105,7 +105,10 @@ export class VejrClient {
       current: 'temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max',
     });
-    const res = await this.fetchImpl(`${ENDPOINT}?${qs}`, { headers: { accept: 'application/json' } });
+    const res = await this.fetchImpl(`${ENDPOINT}?${qs}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`DMI/Open-Meteo answered HTTP ${res.status}`);
     const data = (await res.json()) as {
       current?: {

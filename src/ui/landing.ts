@@ -15,27 +15,18 @@ import {
   SKARNLABS_SHARDS_SCRIPT,
 } from './brand.js';
 import type { UiLang } from './i18n.js';
+import { escapeHtml, safeJsonForScript, sha256CspHash } from '../core/http-guard.js';
 import { formatHourShort } from '../modules/elpriser/client.js';
 import { isoWeekNumber } from '../modules/kalender/tools.js';
 import type { DenmarkPulseSnapshot, PublicStatsResponse } from '../stats.js';
 
 const SKARNLABS_UTM_BASE = 'https://skarnlabs.dk/?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing';
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 const EU_RING_MONO_SVG = `<svg class="eu-ring-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="12" cy="3.6" r="1.15"/><circle cx="16.2" cy="4.73" r="1.15"/><circle cx="19.27" cy="7.8" r="1.15"/><circle cx="20.4" cy="12" r="1.15"/><circle cx="19.27" cy="16.2" r="1.15"/><circle cx="16.2" cy="19.27" r="1.15"/><circle cx="12" cy="20.4" r="1.15"/><circle cx="7.8" cy="19.27" r="1.15"/><circle cx="4.73" cy="16.2" r="1.15"/><circle cx="3.6" cy="12" r="1.15"/><circle cx="4.73" cy="7.8" r="1.15"/><circle cx="7.8" cy="4.73" r="1.15"/></svg>`;
 
 const EU_FLAG_BADGE_SVG = `<svg class="eu-flag-dot" viewBox="0 0 100 100" width="16" height="16" aria-hidden="true"><defs><path id="dk-eu-s" d="M0 -5.6 L1.26 -1.73 L5.33 -1.73 L2.03 0.66 L3.29 4.53 L0 2.14 L-3.29 4.53 L-2.03 0.66 L-5.33 -1.73 L-1.26 -1.73 Z"/></defs><circle cx="50" cy="50" r="50" fill="#003399"/><g fill="#FFCC00"><use href="#dk-eu-s" x="50" y="18"/><use href="#dk-eu-s" x="66" y="22.3"/><use href="#dk-eu-s" x="77.7" y="34"/><use href="#dk-eu-s" x="82" y="50"/><use href="#dk-eu-s" x="77.7" y="66"/><use href="#dk-eu-s" x="66" y="77.7"/><use href="#dk-eu-s" x="50" y="82"/><use href="#dk-eu-s" x="34" y="77.7"/><use href="#dk-eu-s" x="22.3" y="66"/><use href="#dk-eu-s" x="18" y="50"/><use href="#dk-eu-s" x="22.3" y="34"/><use href="#dk-eu-s" x="34" y="22.3"/></g></svg>`;
 
 const EU_GDPR_SEAL_SVG = `<svg class="eu-seal-svg" viewBox="0 0 100 100" width="58" height="58" aria-hidden="true"><defs><path id="dk-eu-seal-s" d="M0 -4.2 L0.94 -1.3 L4 -1.3 L1.52 0.5 L2.47 3.4 L0 1.6 L-2.47 3.4 L-1.52 0.5 L-4 -1.3 L-0.94 -1.3 Z"/></defs><circle cx="50" cy="50" r="47.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.35"/><g fill="currentColor"><use href="#dk-eu-seal-s" x="50" y="11"/><use href="#dk-eu-seal-s" x="69.5" y="16.2"/><use href="#dk-eu-seal-s" x="83.8" y="30.5"/><use href="#dk-eu-seal-s" x="89" y="50"/><use href="#dk-eu-seal-s" x="83.8" y="69.5"/><use href="#dk-eu-seal-s" x="69.5" y="83.8"/><use href="#dk-eu-seal-s" x="50" y="89"/><use href="#dk-eu-seal-s" x="30.5" y="83.8"/><use href="#dk-eu-seal-s" x="16.2" y="69.5"/><use href="#dk-eu-seal-s" x="11" y="50"/><use href="#dk-eu-seal-s" x="16.2" y="30.5"/><use href="#dk-eu-seal-s" x="30.5" y="16.2"/></g><text x="50" y="49" text-anchor="middle" fill="currentColor" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="14.5" font-weight="800" letter-spacing="0.06em">GDPR</text><text x="50" y="62.5" text-anchor="middle" fill="currentColor" font-family="JetBrains Mono, ui-monospace, monospace" font-size="8.5" font-weight="600" letter-spacing="0.14em" opacity="0.72">EU · DK</text></svg>`;
-
 interface ServiceCopy {
   badge: string;
   title: string;
@@ -1899,6 +1890,10 @@ function formatSsrUptime(sec: number, lang: UiLang): string {
 }
 
 export function renderLandingHtml(opts: RenderLandingOptions): string {
+  return renderLandingPage(opts).html;
+}
+
+export function renderLandingPage(opts: RenderLandingOptions): { html: string; scriptHash: string } {
   const mcpUrl = opts.mcpUrl ?? 'https://dkmcp.dk/mcp';
   const lang: UiLang = opts.lang ?? 'en';
   const allCopy = buildCopy(mcpUrl, opts.version);
@@ -1959,13 +1954,13 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   const heroClientPillsHtml = c.clients
     .map(
       (cl) =>
-        `<button class="client-pill" type="button" data-client-pill="${cl.id}" onclick="openClientSetup('${cl.id}')">${escapeHtml(cl.name)}</button>`,
+        `<button class="client-pill" type="button" data-client-pill="${cl.id}">${escapeHtml(cl.name)}</button>`,
     )
     .join('');
   const clientTabsHtml = c.clients
     .map(
       (cl, idx) =>
-        `<button class="client-tab${idx === 0 ? ' active' : ''}" type="button" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" data-client-tab="${cl.id}" onclick="selectClientTab('${cl.id}')">${escapeHtml(cl.name)}</button>`,
+        `<button class="client-tab${idx === 0 ? ' active' : ''}" type="button" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" data-client-tab="${cl.id}">${escapeHtml(cl.name)}</button>`,
     )
     .join('');
   const initialClientPanelHtml = `
@@ -1976,13 +1971,13 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
               <div class="tech-row-label">${escapeHtml(sn.label)}</div>
               <div class="install-row"${sn.code.includes('\n') ? ' style="align-items:flex-start"' : ''}>
                 <pre class="cmd"${sn.code.includes('\n') ? ' style="white-space:pre"' : ''}>${escapeHtml(sn.code)}</pre>
-                <button class="btn ghost" type="button" onclick="copyClientSnippet(${idx}, this)">${escapeHtml(c.copyShort)}</button>
+                <button class="btn ghost" type="button" data-copy-snippet="${idx}">${escapeHtml(c.copyShort)}</button>
               </div>
             </div>`,
               )
               .join('')}`;
 
-  const jsonLd = JSON.stringify({
+  const jsonLd = safeJsonForScript({
     '@context': 'https://schema.org',
     '@graph': [
       {
@@ -2012,9 +2007,9 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         provider: { '@type': 'Organization', name: 'Skarnlabs', url: 'https://skarnlabs.dk' },
       },
     ],
-  }).replace(/</g, '\\u003c');
+  });
 
-  return `<!doctype html>
+  const htmlHeadAndBody = `<!doctype html>
 <html lang="${lang}">
 <head>
   <meta charset="utf-8" />
@@ -3377,8 +3372,8 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         <a href="#privacy" data-i18n="navPrivacy">${c.navPrivacy}</a>
         <a href="https://github.com/thrugz/dk-mcp">GitHub</a>
         <div class="lang-switch" role="group" aria-label="Language">
-          <button class="lang-btn ${lang === 'da' ? 'active' : ''}" id="btnDa" onclick="setLang('da')">DA</button>
-          <button class="lang-btn ${lang === 'en' ? 'active' : ''}" id="btnEn" onclick="setLang('en')">EN</button>
+          <button class="lang-btn ${lang === 'da' ? 'active' : ''}" type="button" id="btnDa" data-lang="da">DA</button>
+          <button class="lang-btn ${lang === 'en' ? 'active' : ''}" type="button" id="btnEn" data-lang="en">EN</button>
         </div>
       </nav>
     </header>
@@ -3391,22 +3386,22 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
 
       <div class="stage-wrap" id="decodeBox">
         <div class="horizon-grid" role="tablist" aria-label="Live Danish signals">
-          <button class="hz-tile on${ssrPower.live ? ' live' : ''}" data-tile="0" id="hzPowerTile" onclick="pickDecode(0)">
+          <button class="hz-tile on${ssrPower.live ? ' live' : ''}" type="button" data-tile="0" id="hzPowerTile">
             <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzPowerVal">${escapeHtml(ssrPower.tileVal)}</div>
             <div class="hz-sub" id="hzPowerSub">${escapeHtml(ssrPower.tileSub)}</div>
           </button>
-          <button class="hz-tile${ssrWeatherLive ? ' live' : ''}" data-tile="1" id="hzWeatherTile" onclick="pickDecode(1)">
+          <button class="hz-tile${ssrWeatherLive ? ' live' : ''}" type="button" data-tile="1" id="hzWeatherTile">
             <div class="hz-label"><span data-i18n="hzWeather">${c.hzWeather}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzWeatherVal">${escapeHtml(ssrWeatherVal)}</div>
             <div class="hz-sub" id="hzWeatherSub">${escapeHtml(ssrWeatherSub)}</div>
           </button>
-          <button class="hz-tile${ssrSeaLive ? ' live' : ''}" data-tile="2" id="hzSeaTile" onclick="pickDecode(2)">
+          <button class="hz-tile${ssrSeaLive ? ' live' : ''}" type="button" data-tile="2" id="hzSeaTile">
             <div class="hz-label"><span data-i18n="hzSea">${c.hzSea}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzSeaVal">${escapeHtml(ssrSeaVal)}</div>
             <div class="hz-sub" id="hzSeaSub">${escapeHtml(ssrSeaSub)}</div>
           </button>
-          <button class="hz-tile live" data-tile="3" id="hzTimeTile" onclick="pickDecode(3)">
+          <button class="hz-tile live" type="button" data-tile="3" id="hzTimeTile">
             <div class="hz-label"><span data-i18n="hzTime">${c.hzTime}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzTimeVal">${ssrClock.timeHtml}</div>
             <div class="hz-sub" id="hzTimeSub">${escapeHtml(ssrClock.sub)}</div>
@@ -3429,8 +3424,8 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       </div>
 
       <div class="connect">
-        <div class="url-box" id="mcpUrl">${mcpUrl}</div>
-        <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
+        <div class="url-box" id="mcpUrl">${escapeHtml(mcpUrl)}</div>
+        <button class="btn" type="button" id="heroCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
       </div>
       <div class="works-meta">
         <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
@@ -3471,7 +3466,7 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
           </div>
           <div class="stats-meta">
             <span id="statUptime">${escapeHtml(ssrUptimeVal)}</span>
-            <a href="/stats" target="_blank" rel="noopener" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
+            <a href="/stats" target="_blank" rel="noopener noreferrer" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
           </div>
         </div>
       </div>
@@ -3486,7 +3481,7 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         ${c.workflows
           .map(
             (w) => `
-          <button class="flow-card${w.scope === 'local' ? ' local' : ''}" onclick="openWorkflow('${w.key}')">
+          <button class="flow-card${w.scope === 'local' ? ' local' : ''}" type="button" data-workflow="${escapeHtml(w.key)}">
             <div class="flow-meta">
               <span class="flow-scope">${w.scope === 'local' ? (lang === 'da' ? 'Lokalt + offentligt' : 'Local + public') : lang === 'da' ? 'Hostet' : 'Hosted'}</span>
               <span>/${escapeHtml(w.promptName)}</span>
@@ -3518,96 +3513,96 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
             </a>
           </div>
           <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
-            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all" onclick="filterPublicServices('all')"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">19</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily" onclick="filterPublicServices('daily')"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">6</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop" onclick="filterPublicServices('shop')"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">5</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home" onclick="filterPublicServices('home')"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">4</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society" onclick="filterPublicServices('society')"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">4</span></button>
+            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">19</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">6</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">5</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">4</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">4</span></button>
           </div>
           <div class="svc-grid-wrap">
             <div class="svc-grid mobile-collapsed" id="pubGrid">
-              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('elpriser')">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="elpriser">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="elpriser"></span><span data-i18n="svcElName">${c.svcElName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcElDesc">${c.svcElDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('vejr')">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="vejr">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="vejr"></span><span data-i18n="svcVejrName">${c.svcVejrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('dba_public')">
+              <button class="svc-btn" type="button" data-cat="shop" data-service="dba_public">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dba"></span><span data-i18n="svcDbaPubName">${c.svcDbaPubName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('tilbud')">
+              <button class="svc-btn" type="button" data-cat="shop" data-service="tilbud">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="tilbud"></span><span data-i18n="svcTilbudName">${c.svcTilbudName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="home" onclick="openService('bolig')">
+              <button class="svc-btn" type="button" data-cat="home" data-service="bolig">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bolig"></span><span data-i18n="svcBoligName">${c.svcBoligName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="society" onclick="openService('cvr')">
+              <button class="svc-btn" type="button" data-cat="society" data-service="cvr">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="cvr"></span><span data-i18n="svcCvrName">${c.svcCvrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcCvrDesc">${c.svcCvrDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('rema')">
+              <button class="svc-btn" type="button" data-cat="shop" data-service="rema">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="rema"></span><span data-i18n="svcRemaName">${c.svcRemaName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcRemaDesc">${c.svcRemaDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('guloggratis')">
+              <button class="svc-btn" type="button" data-cat="shop" data-service="guloggratis">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="guloggratis"></span><span data-i18n="svcGgName">${c.svcGgName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('hav')">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="hav">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="hav"></span><span data-i18n="svcHavName">${c.svcHavName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('luft')">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="luft">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="luft"></span><span data-i18n="svcLuftName">${c.svcLuftName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('svoemmehal')">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="svoemmehal">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="svoemmehal"></span><span data-i18n="svcSvoemName">${c.svcSvoemName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="daily" onclick="openService('kalender')">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="kalender">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="kalender"></span><span data-i18n="svcKalName">${c.svcKalName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcKalDesc">${c.svcKalDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="home" onclick="openService('bil')">
+              <button class="svc-btn" type="button" data-cat="home" data-service="bil">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bil"></span><span data-i18n="svcBilName">${c.svcBilName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="home" onclick="openService('adresser')">
+              <button class="svc-btn" type="button" data-cat="home" data-service="adresser">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="adresser"></span><span data-i18n="svcAddrName">${c.svcAddrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcAddrDesc">${c.svcAddrDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="home" onclick="openService('love')">
+              <button class="svc-btn" type="button" data-cat="home" data-service="love">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="love"></span><span data-i18n="svcLoveName">${c.svcLoveName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="society" onclick="openService('dr')">
+              <button class="svc-btn" type="button" data-cat="society" data-service="dr">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dr"></span><span data-i18n="svcDrName">${c.svcDrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcDrDesc">${c.svcDrDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="society" onclick="openService('folketinget')">
+              <button class="svc-btn" type="button" data-cat="society" data-service="folketinget">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="folketinget"></span><span data-i18n="svcFtName">${c.svcFtName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcFtDesc">${c.svcFtDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="society" onclick="openService('dst')">
+              <button class="svc-btn" type="button" data-cat="society" data-service="dst">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dst"></span><span data-i18n="svcDstName">${c.svcDstName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcDstDesc">${c.svcDstDesc}</span>
               </button>
-              <button class="svc-btn" type="button" data-cat="shop" onclick="openService('valuta')">
+              <button class="svc-btn" type="button" data-cat="shop" data-service="valuta">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="valuta"></span><span data-i18n="svcValName">${c.svcValName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span>
               </button>
-              <a class="svc-btn svc-meta-tile svc-span-2" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener">
+              <a class="svc-btn svc-meta-tile svc-span-2" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
                 <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
               </a>
             </div>
-            <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false" onclick="toggleMobileServices()">${c.svcShowAll}</button>
+            <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false">${c.svcShowAll}</button>
           </div>
         </div>
 
@@ -3621,30 +3616,30 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
             <div class="local-install">
               <div class="install-row">
                 <pre class="cmd">curl -fsSL https://dkmcp.dk/install.sh | sh</pre>
-                <button class="btn ghost" onclick="copyText('curl -fsSL https://dkmcp.dk/install.sh | sh', COPY[LANG].copiedInstaller, this)" data-i18n="copyShort">${c.copyShort}</button>
+                <button class="btn ghost" type="button" id="installCopyBtn" data-i18n="copyShort">${c.copyShort}</button>
               </div>
               <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
             </div>
           </div>
           <div class="svc-grid-wrap">
             <div class="svc-grid">
-              <button class="svc-btn" type="button" onclick="openService('bank')">
+              <button class="svc-btn" type="button" data-service="bank">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcBankName">${c.svcBankName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcBankDesc">${c.svcBankDesc}</span>
               </button>
-              <button class="svc-btn" type="button" onclick="openService('dba_local')">
+              <button class="svc-btn" type="button" data-service="dba_local">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcDbaLocName">${c.svcDbaLocName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcDbaLocDesc">${c.svcDbaLocDesc}</span>
               </button>
-              <button class="svc-btn" type="button" onclick="openService('aula')">
+              <button class="svc-btn" type="button" data-service="aula">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcAulaName">${c.svcAulaName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcAulaDesc">${c.svcAulaDesc}</span>
               </button>
-              <button class="svc-btn" type="button" onclick="openService('holdsport')">
+              <button class="svc-btn" type="button" data-service="holdsport">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcHoldsportName">${c.svcHoldsportName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcHoldsportDesc">${c.svcHoldsportDesc}</span>
               </button>
-              <button class="svc-btn" type="button" onclick="openService('nemlig')">
+              <button class="svc-btn" type="button" data-service="nemlig">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcNemligName">${c.svcNemligName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcNemligDesc">${c.svcNemligDesc}</span>
               </button>
@@ -3734,7 +3729,7 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   </div>
 
   <!-- Quiet Service Modal -->
-  <div class="backdrop" id="modalBackdrop" aria-hidden="true" onclick="if(event.target===this)closeModal()">
+  <div class="backdrop" id="modalBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
         <div>
@@ -3742,25 +3737,26 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
           <h3 id="mTitle"></h3>
           <div class="modal-sub" id="mSub"></div>
         </div>
-        <button class="modal-close" onclick="closeModal()" aria-label="Close">×</button>
+        <button class="modal-close" type="button" data-close-modal="1" aria-label="Close">×</button>
       </div>
       <div class="modal-steps" id="mSteps"></div>
       <pre class="m-code" id="mCode"></pre>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
-        <button class="btn" id="mCopyBtn" data-i18n="modalCopy">${c.modalCopy}</button>
-        <button class="btn ghost" onclick="closeModal()" data-i18n="modalDone">${c.modalDone}</button>
+        <button class="btn" type="button" id="mCopyBtn" data-i18n="modalCopy">${c.modalCopy}</button>
+        <button class="btn ghost" type="button" data-close-modal="1" data-i18n="modalDone">${c.modalDone}</button>
       </div>
       <div class="m-tools-label" data-i18n="modalToolsLabel">${c.modalToolsLabel}</div>
       <div class="m-tools" id="mTools"></div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-  <script>
-    const MCP_URL = ${JSON.stringify(mcpUrl)};
-    const COPY = ${JSON.stringify(allCopy)};
-    const INITIAL_STAGE = ${JSON.stringify(initialStagePayload)};
-    let LANG = ${JSON.stringify(lang)};
+  <div class="toast" id="toast"></div>`;
+
+  const scriptBody = `
+    const MCP_URL = ${safeJsonForScript(mcpUrl)};
+    const COPY = ${safeJsonForScript(allCopy)};
+    const INITIAL_STAGE = ${safeJsonForScript(initialStagePayload)};
+    let LANG = ${safeJsonForScript(lang)};
     let activeClientKey = 'chatgpt';
     let activeServiceKey = null;
     let activeWorkflowKey = null;
@@ -4048,12 +4044,37 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       document.getElementById('mBadge').textContent = s.badge;
       document.getElementById('mTitle').textContent = s.title;
       document.getElementById('mSub').textContent = s.sub;
-      document.getElementById('mSteps').innerHTML = s.steps.map((st, idx) =>
-        '<div class="m-step"><span class="m-num">0' + (idx + 1) + '</span><div><div class="m-title">' + st[0] + '</div><div class="m-desc">' + st[1] + '</div></div></div>'
-      ).join('');
+      const stepsEl = document.getElementById('mSteps');
+      stepsEl.textContent = '';
+      s.steps.forEach((st, idx) => {
+        const row = document.createElement('div');
+        row.className = 'm-step';
+        const num = document.createElement('span');
+        num.className = 'm-num';
+        num.textContent = '0' + (idx + 1);
+        const body = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'm-title';
+        title.textContent = st[0];
+        const desc = document.createElement('div');
+        desc.className = 'm-desc';
+        desc.textContent = st[1];
+        body.appendChild(title);
+        body.appendChild(desc);
+        row.appendChild(num);
+        row.appendChild(body);
+        stepsEl.appendChild(row);
+      });
       document.getElementById('mCode').textContent = s.code;
       document.getElementById('mCopyBtn').onclick = (ev) => copyText(s.code, COPY[LANG].copiedGeneric, ev && ev.currentTarget);
-      document.getElementById('mTools').innerHTML = s.tools.map(t => '<span class="m-tool">' + t + '</span>').join('');
+      const toolsEl = document.getElementById('mTools');
+      toolsEl.textContent = '';
+      s.tools.forEach((t) => {
+        const span = document.createElement('span');
+        span.className = 'm-tool';
+        span.textContent = t;
+        toolsEl.appendChild(span);
+      });
       const backdrop = document.getElementById('modalBackdrop');
       backdrop.setAttribute('aria-hidden', 'false');
       void backdrop.offsetWidth;
@@ -4178,7 +4199,15 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
       const vEl = document.getElementById('hzTimeVal');
       const sEl = document.getElementById('hzTimeSub');
-      if (vEl) vEl.innerHTML = (parts[0] || '') + '<span class="clk-colon">:</span>' + (parts[1] || '');
+      if (vEl) {
+        vEl.textContent = '';
+        vEl.appendChild(document.createTextNode(parts[0] || ''));
+        const colon = document.createElement('span');
+        colon.className = 'clk-colon';
+        colon.textContent = ':';
+        vEl.appendChild(colon);
+        vEl.appendChild(document.createTextNode(parts[1] || ''));
+      }
       if (sEl) sEl.textContent = COPY[LANG].hzWeekPrefix + ' ' + week + ' · CET';
     }
     updateDenmarkClock();
@@ -4674,8 +4703,88 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         }
       }
     })();
+
+    (function bindUiEvents() {
+      document.addEventListener('click', (ev) => {
+        const target = ev.target instanceof Element ? ev.target : null;
+        if (!target) return;
+
+        const langBtn = target.closest('[data-lang]');
+        if (langBtn) {
+          setLang(langBtn.getAttribute('data-lang'));
+          return;
+        }
+
+        const tileBtn = target.closest('.hz-tile[data-tile]');
+        if (tileBtn) {
+          pickDecode(Number(tileBtn.getAttribute('data-tile')));
+          return;
+        }
+
+        if (target.closest('#heroCopyBtn')) {
+          copyHeroUrl();
+          return;
+        }
+
+        const pillBtn = target.closest('[data-client-pill]');
+        if (pillBtn) {
+          openClientSetup(pillBtn.getAttribute('data-client-pill'));
+          return;
+        }
+
+        const tabBtn = target.closest('[data-client-tab]');
+        if (tabBtn) {
+          selectClientTab(tabBtn.getAttribute('data-client-tab'));
+          return;
+        }
+
+        const copySnippetBtn = target.closest('[data-copy-snippet]');
+        if (copySnippetBtn) {
+          copyClientSnippet(Number(copySnippetBtn.getAttribute('data-copy-snippet')), copySnippetBtn);
+          return;
+        }
+
+        const filterBtn = target.closest('.svc-filter[data-filter]');
+        if (filterBtn) {
+          filterPublicServices(filterBtn.getAttribute('data-filter'));
+          return;
+        }
+
+        const wfBtn = target.closest('[data-workflow]');
+        if (wfBtn) {
+          openWorkflow(wfBtn.getAttribute('data-workflow'));
+          return;
+        }
+
+        const svcBtn = target.closest('[data-service]');
+        if (svcBtn) {
+          openService(svcBtn.getAttribute('data-service'));
+          return;
+        }
+
+        if (target.closest('#pubMobileToggle')) {
+          toggleMobileServices();
+          return;
+        }
+
+        const installBtn = target.closest('#installCopyBtn');
+        if (installBtn) {
+          copyText('curl -fsSL https://dkmcp.dk/install.sh | sh', COPY[LANG].copiedInstaller, installBtn);
+          return;
+        }
+
+        if (target.closest('[data-close-modal]') || target.id === 'modalBackdrop') {
+          closeModal();
+        }
+      });
+    })();
     ${SKARNLABS_SHARDS_SCRIPT}
-  </script>
+  `;
+
+  const scriptHash = sha256CspHash(scriptBody);
+  const html = `${htmlHeadAndBody}
+  <script>${scriptBody}</script>
 </body>
 </html>`;
+  return { html, scriptHash };
 }

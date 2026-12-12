@@ -7,10 +7,12 @@
  * Free, zero API key, zero cookies.
  */
 
+import { assertHttpsAllowedHost, fetchWithRedirectGuard } from '../../core/http-guard.js';
 import { AdresserClient } from '../adresser/client.js';
 
 const BASE = 'https://api.boligsiden.dk';
 const LEJEBOLIG_BASE = 'https://www.lejebolig.dk';
+const LEJEBOLIG_HOST_RE = /^(www\.)?lejebolig\.dk$/;
 const MORTGAGE_BASE = 'https://gateway.api.nykredit.it/mortgage-product-and-price-overview';
 const MORTGAGE_FIXED_QUERY =
   'bondCouponType==FIXED_RATE_COUPON_BOND;preredemptionType==FULLY_CALLABLE;danishMortgageBondType==SDO;denominationCurrency==DKK;lifeCycleStatus==AVAILABLE;openForLoanOfferFlag==true';
@@ -567,16 +569,18 @@ export class BoligClient {
 
     const typeSeg = RENTAL_TYPE_PATH[(opts.type ?? 'alle').trim().toLowerCase()] ?? 'lejeboliger';
     const url = `${LEJEBOLIG_BASE}/${typeSeg}/${encodeURIComponent(slug)}`;
-    const res = await this.fetchImpl(url, {
-      headers: { 'user-agent': UA, accept: 'text/html' },
-      signal: AbortSignal.timeout(12_000),
-    });
+    const { res, finalUrl: guardedUrl } = await fetchWithRedirectGuard(
+      this.fetchImpl,
+      url,
+      { headers: { 'user-agent': UA, accept: 'text/html' } },
+      { allowedHostPattern: LEJEBOLIG_HOST_RE, label: 'Lejebolig.dk', timeoutMs: 12_000 },
+    );
     if (res.status === 404) {
       throw new Error(`No rental listings page found on Lejebolig.dk for "${zipCode ?? rawCity}".`);
     }
     if (!res.ok) throw new Error(`Lejebolig.dk answered HTTP ${res.status}`);
     const html = await res.text();
-    const finalUrl = res.url || url;
+    const finalUrl = res.url || guardedUrl;
     const blocks = extractJsonLdBlocks(html) as Record<string, unknown>[];
 
     const col = blocks.find((b) => b['@type'] === 'CollectionPage');
@@ -586,10 +590,12 @@ export class BoligClient {
     // Filtered pages (e.g. /lejligheder/2100) omit the Place Dataset JSON-LD; fetch /lejeboliger/{slug} for full postcode medians
     if (!marketStats && typeSeg !== 'lejeboliger') {
       try {
-        const statsRes = await this.fetchImpl(`${LEJEBOLIG_BASE}/lejeboliger/${encodeURIComponent(slug)}`, {
-          headers: { 'user-agent': UA, accept: 'text/html' },
-          signal: AbortSignal.timeout(10_000),
-        });
+        const { res: statsRes } = await fetchWithRedirectGuard(
+          this.fetchImpl,
+          `${LEJEBOLIG_BASE}/lejeboliger/${encodeURIComponent(slug)}`,
+          { headers: { 'user-agent': UA, accept: 'text/html' } },
+          { allowedHostPattern: LEJEBOLIG_HOST_RE, label: 'Lejebolig.dk', timeoutMs: 10_000 },
+        );
         if (statsRes.ok) {
           const statsBlocks = extractJsonLdBlocks(await statsRes.text()) as Record<string, unknown>[];
           marketStats = parseRentalMarketStats(statsBlocks);
@@ -629,13 +635,21 @@ export class BoligClient {
 
   async getRentalDetail(listingUrl: string): Promise<RentalDetail> {
     const trimmed = listingUrl.trim();
-    if (!/^https:\/\/(www\.)?lejebolig\.dk\/lejebolig\//i.test(trimmed)) {
+    let parsed: URL;
+    try {
+      parsed = assertHttpsAllowedHost(trimmed, LEJEBOLIG_HOST_RE, 'Lejebolig.dk');
+    } catch {
       throw new Error('Expected a Lejebolig.dk listing URL starting with https://www.lejebolig.dk/lejebolig/...');
     }
-    const res = await this.fetchImpl(trimmed, {
-      headers: { 'user-agent': UA, accept: 'text/html' },
-      signal: AbortSignal.timeout(12_000),
-    });
+    if (!parsed.pathname.startsWith('/lejebolig/') || parsed.pathname.includes('..')) {
+      throw new Error('Expected a Lejebolig.dk listing URL starting with https://www.lejebolig.dk/lejebolig/...');
+    }
+    const { res } = await fetchWithRedirectGuard(
+      this.fetchImpl,
+      parsed.href,
+      { headers: { 'user-agent': UA, accept: 'text/html' } },
+      { allowedHostPattern: LEJEBOLIG_HOST_RE, label: 'Lejebolig.dk', timeoutMs: 12_000 },
+    );
     if (!res.ok) throw new Error(`Lejebolig.dk listing answered HTTP ${res.status}`);
     const html = await res.text();
     const blocks = extractJsonLdBlocks(html) as Record<string, unknown>[];

@@ -34,7 +34,10 @@ export class DrNewsClient {
     const hit = this.cache.get(section);
     if (hit && Date.now() - hit.at < 5 * 60_000) return hit.items.slice(0, limit);
 
-    const res = await this.fetchImpl(url, { headers: { accept: 'application/rss+xml, application/xml, text/xml' } });
+    const res = await this.fetchImpl(url, {
+      headers: { accept: 'application/rss+xml, application/xml, text/xml' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`DR RSS answered HTTP ${res.status}`);
     const xml = await res.text();
     const $ = cheerio.load(xml, { xmlMode: true });

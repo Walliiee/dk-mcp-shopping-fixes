@@ -49,8 +49,8 @@ export function registerLuftTools(server: McpServer, vejr: VejrClient = new Vejr
           timezone: 'Europe/Copenhagen',
         });
         const [aqiRes, sunRes] = await Promise.all([
-          fetch(`${AQI_URL}?${aqiQs}`, { headers: { accept: 'application/json' } }),
-          fetch(`${SUN_URL}?${sunQs}`, { headers: { accept: 'application/json' } }),
+          fetch(`${AQI_URL}?${aqiQs}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) }),
+          fetch(`${SUN_URL}?${sunQs}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) }),
         ]);
         if (!aqiRes.ok) throw new Error(`Air Quality API answered HTTP ${aqiRes.status}`);
         const aqiData = (await aqiRes.json()) as {

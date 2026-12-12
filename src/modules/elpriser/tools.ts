@@ -87,7 +87,7 @@ export function registerElpriserTools(server: McpServer, client: ElpriserClient 
       try {
         const filter = encodeURIComponent(JSON.stringify({ PriceArea: [area] }));
         const url = `https://api.energidataservice.dk/dataset/CO2EmisProg?filter=${filter}&sort=Minutes5DK%20DESC&limit=144`;
-        const res = await fetch(url, { headers: { accept: 'application/json' } });
+        const res = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
         if (!res.ok) throw new Error(`Energinet CO2EmisProg answered HTTP ${res.status}`);
         const data = (await res.json()) as { records?: { Minutes5DK?: string; CO2Emission?: number }[] };
         const buckets = new Map<string, { sum: number; count: number }>();

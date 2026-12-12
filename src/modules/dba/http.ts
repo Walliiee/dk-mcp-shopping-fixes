@@ -169,9 +169,23 @@ export class Http {
       const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
       let res: Response;
       try {
-        res = await this.fetchImpl(url, { headers, signal: ctrl.signal, redirect: 'follow' });
+        let currentUrl = url;
+        let hopRes: Response | undefined;
+        for (let hop = 0; hop <= 5; hop++) {
+          hopRes = await this.fetchImpl(currentUrl, { headers, signal: ctrl.signal, redirect: 'manual' });
+          if (hopRes.status >= 300 && hopRes.status < 400) {
+            const loc = hopRes.headers.get('location');
+            if (!loc) break;
+            if (hop === 5) throw new DbaError('Too many redirects from DBA.');
+            currentUrl = toDbaUrl(new URL(loc, currentUrl).href);
+            continue;
+          }
+          break;
+        }
+        res = hopRes!;
       } catch (e) {
         clearTimeout(timer);
+        if (e instanceof DbaError) throw e;
         if (attempt < 2) {
           await sleep(delay);
           delay *= 2;
@@ -197,7 +211,7 @@ export class Http {
 
 export function toDbaUrl(pathOrUrl: string): string {
   const u = new URL(pathOrUrl, BASE);
-  if (u.protocol !== 'https:' || !/(^|\.)dba\.dk$/.test(u.hostname)) {
+  if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443') || !/(^|\.)dba\.dk$/.test(u.hostname)) {
     throw new DbaError(`Refusing to fetch a non-DBA address: ${u.hostname}`);
   }
   return u.href;

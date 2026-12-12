@@ -4,7 +4,10 @@
  * a polite 1.5 s minimum gap and 5-minute cache. Personal, low-volume use only.
  */
 
+import { assertHttpsAllowedHost, fetchWithRedirectGuard, setBoundedCache } from '../../core/http-guard.js';
+
 const BASE = 'https://www.guloggratis.dk';
+const GG_HOST_RE = /(^|\.)guloggratis\.dk$/;
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -99,25 +102,26 @@ export class GulogGratisClient {
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
   private async getHtml(url: string): Promise<string> {
-    const u = new URL(url, BASE);
-    if (u.protocol !== 'https:' || !/(^|\.)guloggratis\.dk$/.test(u.hostname)) {
-      throw new Error(`Refusing to fetch non-GulogGratis host: ${u.hostname}`);
-    }
+    const u = assertHttpsAllowedHost(url, GG_HOST_RE, 'GulogGratis', BASE);
     const href = u.href;
     const hit = this.cache.get(href);
     if (hit && Date.now() - hit.at < 5 * 60_000) return hit.html;
 
     const wait = this.lastAt + 1500 - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    const res = await this.fetchImpl(href, {
-      headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml', 'accept-language': 'da-DK,da;q=0.9' },
-      redirect: 'follow',
-    });
+    const { res } = await fetchWithRedirectGuard(
+      this.fetchImpl,
+      href,
+      {
+        headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml', 'accept-language': 'da-DK,da;q=0.9' },
+      },
+      { allowedHostPattern: GG_HOST_RE, label: 'GulogGratis', base: BASE },
+    );
     this.lastAt = Date.now();
     if (res.status === 404) throw new Error('Listing or search not found on GulogGratis.dk.');
     if (!res.ok) throw new Error(`GulogGratis.dk answered HTTP ${res.status}`);
     const html = await res.text();
-    this.cache.set(href, { at: Date.now(), html });
+    setBoundedCache(this.cache, href, { at: Date.now(), html }, 100);
     return html;
   }
 

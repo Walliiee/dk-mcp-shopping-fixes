@@ -155,8 +155,11 @@ export class SvoemmehalClient {
     if (this.cache && Date.now() - this.cache.at < CACHE_TTL_MS) return this.cache.halls;
 
     const [guideRes, kbhRes] = await Promise.all([
-      this.fetchImpl(GUIDE_URL, { headers: { 'user-agent': UA, accept: 'text/html' } }),
-      this.fetchImpl(SVOEMKBH_HOURS_URL, { headers: { 'user-agent': UA, accept: 'text/html' } }).catch(() => undefined),
+      this.fetchImpl(GUIDE_URL, { headers: { 'user-agent': UA, accept: 'text/html' }, signal: AbortSignal.timeout(12_000) }),
+      this.fetchImpl(SVOEMKBH_HOURS_URL, {
+        headers: { 'user-agent': UA, accept: 'text/html' },
+        signal: AbortSignal.timeout(10_000),
+      }).catch(() => undefined),
     ]);
     if (!guideRes.ok) throw new Error(`Svømmehalsguide answered HTTP ${guideRes.status}`);
 

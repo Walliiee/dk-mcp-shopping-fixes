@@ -4,6 +4,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { setBoundedCache } from '../../core/http-guard.js';
 import { fail, ok } from '../../core/result.js';
 
 const BASE = 'https://api.frankfurter.dev/v1';
@@ -22,10 +23,13 @@ export class ValutaClient {
 
     const qs = new URLSearchParams({ base: b });
     if (sym) qs.set('symbols', sym);
-    const res = await this.fetchImpl(`${BASE}/latest?${qs}`, { headers: { accept: 'application/json' } });
+    const res = await this.fetchImpl(`${BASE}/latest?${qs}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`Valuta API answered HTTP ${res.status}`);
     const data = (await res.json()) as { date: string; rates: Record<string, number> };
-    this.cache.set(key, { at: Date.now(), date: data.date, rates: data.rates });
+    setBoundedCache(this.cache, key, { at: Date.now(), date: data.date, rates: data.rates }, 64);
     return { base: b, date: data.date, rates: data.rates };
   }
 }

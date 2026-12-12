@@ -236,8 +236,8 @@ export class PublicStatsStore {
         installScriptFetches: this.installScriptFetches,
         byTool: Object.fromEntries(this.byTool.entries()),
       };
-      const tmp = `${this.filePath}.tmp`;
-      writeFileSync(tmp, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+      const tmp = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
+      writeFileSync(tmp, JSON.stringify(payload, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
       renameSync(tmp, this.filePath);
       this.persisted = true;
     } catch {
@@ -263,7 +263,7 @@ export class PublicStatsStore {
 
   /** Extract allowlisted tool call names from a parsed JSON-RPC message or batch (never touches arguments). */
   recordFromJsonRpcBody(body: unknown): number {
-    const items = Array.isArray(body) ? body : [body];
+    const items = Array.isArray(body) ? body.slice(0, 100) : [body];
     let recorded = 0;
     for (const item of items) {
       if (!item || typeof item !== 'object') continue;

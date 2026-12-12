@@ -6,6 +6,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { copenhagenYmd } from '../../core/format.js';
+import { setBoundedCache } from '../../core/http-guard.js';
 import { fail, ok } from '../../core/result.js';
 
 export interface DkHoliday {
@@ -33,10 +34,11 @@ export class KalenderClient {
     if (hit) return hit;
     const res = await this.fetchImpl(`https://date.nager.at/api/v3/PublicHolidays/${year}/DK`, {
       headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`Holiday API answered HTTP ${res.status}`);
     const list = (await res.json()) as DkHoliday[];
-    this.cache.set(year, list);
+    setBoundedCache(this.cache, year, list, 32);
     return list;
   }
 }

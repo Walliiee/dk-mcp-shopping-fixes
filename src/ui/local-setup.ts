@@ -2,14 +2,19 @@
  * Authentic Skarnlabs-branded local setup & bank connection UI (`dk-mcp ui`).
  * Runs strictly on 127.0.0.1 (loopback only — never exposed to the network).
  *
- * Lets users:
- *   1. See live status of all 9 DK-MCP modules.
- *   2. Connect their Danish bank via Enable Banking (PSD2, read-only) with automatic local callback.
- *   3. Configure Claude Desktop in one click without editing JSON.
+ * Security hardening:
+ *   - Strict loopback Host header validation (blocks DNS rebinding).
+ *   - Per-boot 256-bit CSRF token + Origin/Sec-Fetch-Site + JSON Content-Type checks on all POST routes.
+ *   - Mandatory OAuth state verification with 15-minute TTL on `/callback/enablebanking`.
+ *   - Escaped HTML + DOM builders + SHA-256 CSP (no `unsafe-inline` scripts).
+ *   - Bounded JSON body reader (64 KB) + Slowloris timeouts.
  */
 
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { ALL_SERVICES, ServiceName, parseEnabledServices } from '../core/config.js';
+import { escapeHtml, safeJsonForScript, sha256CspHash } from '../core/http-guard.js';
 import { EnableBankingClient, maskIban } from '../modules/bank/client.js';
 import { loadBankVault, saveBankVault } from '../modules/bank/store.js';
 import { loadRecord as loadAulaRecord } from '../modules/aula/store/tokens.js';
@@ -32,6 +37,10 @@ interface PendingAuth {
   country: string;
   createdAt: number;
 }
+
+const MAX_LOCAL_BODY_BYTES = 64 * 1024;
+const PENDING_AUTH_TTL_MS = 15 * 60_000;
+const MAX_PENDING_AUTH = 50;
 
 const LOCAL_COPY: Record<
   UiLang,
@@ -85,7 +94,7 @@ const LOCAL_COPY: Record<
     setup: 'Setup',
     sec2H2: '02 / Connect Your Bank (Enable Banking PSD2 · Read-Only)',
     sec2SubHtml:
-      'Zero payment tools. Zero stored transactions. Create a free personal app at <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer">enablebanking.com/cp/applications</a> using this redirect URL:',
+      'Zero payment tools. Zero stored transactions. Create a free personal app at <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noopener noreferrer">enablebanking.com/cp/applications</a> using this redirect URL:',
     copyRedirect: 'Copy redirect URL',
     appIdLabel: 'Enable Banking Application ID',
     pemLabel: 'Private Key (.pem)',
@@ -124,7 +133,7 @@ const LOCAL_COPY: Record<
     setup: 'Opsætning',
     sec2H2: '02 / Forbind din bank (Enable Banking PSD2 · Read-only)',
     sec2SubHtml:
-      'Ingen betalingsværktøjer. Ingen gemte transaktioner. Opret en gratis personlig app på <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer">enablebanking.com/cp/applications</a> med denne redirect-URL:',
+      'Ingen betalingsværktøjer. Ingen gemte transaktioner. Opret en gratis personlig app på <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noopener noreferrer">enablebanking.com/cp/applications</a> med denne redirect-URL:',
     copyRedirect: 'Kopiér redirect-URL',
     appIdLabel: 'Enable Banking Application ID',
     pemLabel: 'Privat nøgle (.pem)',
@@ -152,29 +161,140 @@ const LOCAL_COPY: Record<
   },
 };
 
+class LocalBodyError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const cl = req.headers['content-length'];
+  if (typeof cl === 'string' && cl.trim()) {
+    const declared = Number(cl);
+    if (Number.isFinite(declared) && declared > MAX_LOCAL_BODY_BYTES) {
+      throw new LocalBodyError('Request body too large.', 413);
+    }
+  }
   const chunks: Buffer[] = [];
-  for await (const c of req) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
-  const raw = Buffer.concat(chunks).toString('utf8');
-  return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+  let total = 0;
+  for await (const c of req) {
+    const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
+    total += buf.length;
+    if (total > MAX_LOCAL_BODY_BYTES) {
+      throw new LocalBodyError('Request body too large.', 413);
+    }
+    chunks.push(buf);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new LocalBodyError('Invalid JSON payload.', 400);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new LocalBodyError('JSON body must be an object.', 400);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function setLocalSecurityHeaders(res: ServerResponse, kind: 'html' | 'api', scriptHash?: string): void {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.setHeader('cross-origin-opener-policy', 'same-origin');
+  res.setHeader('cross-origin-resource-policy', 'same-origin');
+  if (kind === 'html') {
+    const csp = [
+      "default-src 'none'",
+      scriptHash ? `script-src ${scriptHash}` : "script-src 'none'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      'font-src https://fonts.gstatic.com',
+      "img-src 'self' data:",
+      "connect-src 'self'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+    ].join('; ');
+    res.setHeader('content-security-policy', csp);
+  } else {
+    res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
+    res.setHeader('cache-control', 'no-store');
+  }
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
+  setLocalSecurityHeaders(res, 'api');
   res.statusCode = status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(body));
 }
 
-function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
+function isAllowedLocalHost(hostHeader: string | undefined, expectedPort: number): boolean {
+  if (!hostHeader) return false;
+  const m = /^(127\.0\.0\.1|localhost|\[::1\]):(\d+)$/i.exec(hostHeader.trim());
+  if (!m) return false;
+  const port = Number(m[2]);
+  if (expectedPort > 0 && port !== expectedPort) return false;
+  return port > 0 && port <= 65535;
+}
+
+function isAllowedLocalOrigin(originHeader: string | undefined, expectedPort: number): boolean {
+  if (!originHeader) return true;
+  try {
+    const u = new URL(originHeader.trim());
+    if (u.protocol !== 'http:') return false;
+    if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost' && u.hostname !== '[::1]') return false;
+    const p = Number(u.port || '80');
+    return expectedPort > 0 ? p === expectedPort : p > 0 && p <= 65535;
+  } catch {
+    return false;
+  }
+}
+
+function timingSafeMatches(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(actual, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+function verifyMutationRequest(req: IncomingMessage, csrfToken: string, expectedPort: number): { ok: true } | { ok: false; status: number; error: string } {
+  const contentType = (req.headers['content-type'] ?? '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    return { ok: false, status: 415, error: 'Expected application/json content-type.' };
+  }
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+  if (!isAllowedLocalOrigin(origin, expectedPort)) {
+    return { ok: false, status: 403, error: 'Forbidden cross-origin request.' };
+  }
+  const fetchSite = typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'].toLowerCase() : '';
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return { ok: false, status: 403, error: 'Forbidden cross-site request.' };
+  }
+  const providedToken = typeof req.headers['x-dk-csrf-token'] === 'string' ? req.headers['x-dk-csrf-token'].trim() : '';
+  if (!providedToken || !timingSafeMatches(csrfToken, providedToken)) {
+    return { ok: false, status: 403, error: 'Invalid or missing CSRF token. Reload the setup page and try again.' };
+  }
+  return { ok: true };
+}
+
+function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en'): { html: string; scriptHash: string } {
   const callbackUrl = `http://127.0.0.1:${port}/callback/enablebanking`;
   const c = LOCAL_COPY[lang];
-  return `<!doctype html>
+  const htmlHeadAndBody = `<!doctype html>
 <html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   ${SKARNLABS_HEAD_ASSETS}
-  <title>${c.title}</title>
+  <title>${escapeHtml(c.title)}</title>
   <style>
     :root {
       --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -324,50 +444,50 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
   ${SKARNLABS_SHARDS_HTML}
   <div class="wrap">
     <header>
-      <div class="plate brand">${SKARNLABS_LOGO_SVG}<span data-i18n="brandLabel">${c.brandLabel}</span></div>
+      <div class="plate brand">${SKARNLABS_LOGO_SVG}<span data-i18n="brandLabel">${escapeHtml(c.brandLabel)}</span></div>
       <div class="header-right">
         <div class="lang-switch" role="group" aria-label="Language">
-          <button class="lang-btn ${lang === 'da' ? 'active' : ''}" id="btnDa" onclick="setLang('da')">DA</button>
-          <button class="lang-btn ${lang === 'en' ? 'active' : ''}" id="btnEn" onclick="setLang('en')">EN</button>
+          <button class="lang-btn ${lang === 'da' ? 'active' : ''}" type="button" id="btnDa" data-lang="da">DA</button>
+          <button class="lang-btn ${lang === 'en' ? 'active' : ''}" type="button" id="btnEn" data-lang="en">EN</button>
         </div>
-        <span class="badge plate-sm" data-i18n="badge">${c.badge}</span>
+        <span class="badge plate-sm" data-i18n="badge">${escapeHtml(c.badge)}</span>
       </div>
     </header>
 
-    <h1 data-i18n="h1">${c.h1}</h1>
-    <p class="lead" data-i18n="lead">${c.lead}</p>
+    <h1 data-i18n="h1">${escapeHtml(c.h1)}</h1>
+    <p class="lead" data-i18n="lead">${escapeHtml(c.lead)}</p>
 
     <div class="card">
-      <h2 data-i18n="sec1H2">${c.sec1H2}</h2>
-      <p class="sub" data-i18n="sec1Sub">${c.sec1Sub}</p>
-      <div class="grid" id="servicesGrid" data-i18n="loading">${c.loading}</div>
+      <h2 data-i18n="sec1H2">${escapeHtml(c.sec1H2)}</h2>
+      <p class="sub" data-i18n="sec1Sub">${escapeHtml(c.sec1Sub)}</p>
+      <div class="grid" id="servicesGrid" data-i18n="loading">${escapeHtml(c.loading)}</div>
     </div>
 
     <div class="card">
-      <h2 data-i18n="sec2H2">${c.sec2H2}</h2>
+      <h2 data-i18n="sec2H2">${escapeHtml(c.sec2H2)}</h2>
       <p class="sub" data-i18n-html="sec2SubHtml">${c.sec2SubHtml}</p>
       <div class="row" style="margin-top:0">
-        <div class="mono" style="flex:1">${callbackUrl}</div>
-        <button class="secondary" onclick="navigator.clipboard.writeText('${callbackUrl}')" data-i18n="copyRedirect">${c.copyRedirect}</button>
+        <div class="mono" style="flex:1">${escapeHtml(callbackUrl)}</div>
+        <button class="secondary" type="button" id="copyRedirectBtn" data-i18n="copyRedirect">${escapeHtml(c.copyRedirect)}</button>
       </div>
 
-      <label for="appId" data-i18n="appIdLabel">${c.appIdLabel}</label>
+      <label for="appId" data-i18n="appIdLabel">${escapeHtml(c.appIdLabel)}</label>
       <input id="appId" type="text" placeholder="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" />
 
-      <label for="pemKey" data-i18n="pemLabel">${c.pemLabel}</label>
+      <label for="pemKey" data-i18n="pemLabel">${escapeHtml(c.pemLabel)}</label>
       <textarea id="pemKey" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"></textarea>
 
       <div class="row">
-        <button class="plate-sm" onclick="saveBankApp()" data-i18n="saveVerify">${c.saveVerify}</button>
-        <button class="secondary" onclick="loadBanks()" data-i18n="loadBanks">${c.loadBanks}</button>
+        <button class="plate-sm" type="button" id="saveBankBtn" data-i18n="saveVerify">${escapeHtml(c.saveVerify)}</button>
+        <button class="secondary" type="button" id="loadBanksBtn" data-i18n="loadBanks">${escapeHtml(c.loadBanks)}</button>
       </div>
       <div class="msg" id="bankAppMsg"></div>
 
       <div id="bankConnectBox" style="margin-top:20px; padding-top:18px; border-top:2px solid var(--ink); display:none;">
-        <label for="bankSelect" data-i18n="chooseBank">${c.chooseBank}</label>
+        <label for="bankSelect" data-i18n="chooseBank">${escapeHtml(c.chooseBank)}</label>
         <div class="row" style="margin-top:0">
           <select id="bankSelect" style="flex:1"></select>
-          <button class="accent plate-sm" onclick="connectBank()" data-i18n="connectMitid">${c.connectMitid}</button>
+          <button class="accent plate-sm" type="button" id="connectBankBtn" data-i18n="connectMitid">${escapeHtml(c.connectMitid)}</button>
         </div>
         <div class="msg" id="bankConnectMsg"></div>
       </div>
@@ -376,24 +496,26 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
     </div>
 
     <div class="card">
-      <h2 data-i18n="sec3H2">${c.sec3H2}</h2>
+      <h2 data-i18n="sec3H2">${escapeHtml(c.sec3H2)}</h2>
       <p class="sub" data-i18n-html="sec3SubHtml">${c.sec3SubHtml}</p>
       <div class="checks" id="serviceChecks"></div>
       <label class="check" style="width:fit-content">
-        <input type="checkbox" id="writeToggle" /> <span data-i18n="writeToggleLabel">${c.writeToggleLabel}</span>
+        <input type="checkbox" id="writeToggle" /> <span data-i18n="writeToggleLabel">${escapeHtml(c.writeToggleLabel)}</span>
       </label>
       <div class="row">
-        <button class="plate-sm" onclick="saveClaudeDesktop()" data-i18n="saveDesktop">${c.saveDesktop}</button>
-        <button class="secondary" onclick="copyLocalMcpJson()" data-i18n="copyMcpJson">${c.copyMcpJson}</button>
+        <button class="plate-sm" type="button" id="saveDesktopBtn" data-i18n="saveDesktop">${escapeHtml(c.saveDesktop)}</button>
+        <button class="secondary" type="button" id="copyMcpBtn" data-i18n="copyMcpJson">${escapeHtml(c.copyMcpJson)}</button>
       </div>
       <div class="msg" id="desktopMsg"></div>
     </div>
-  </div>
+  </div>`;
 
-  <script>
-    const ALL = ${JSON.stringify(ALL_SERVICES)};
-    const COPY = ${JSON.stringify(LOCAL_COPY)};
-    let LANG = ${JSON.stringify(lang)};
+  const scriptBody = `
+    const ALL = ${safeJsonForScript(ALL_SERVICES)};
+    const COPY = ${safeJsonForScript(LOCAL_COPY)};
+    const CALLBACK_URL = ${safeJsonForScript(callbackUrl)};
+    const CSRF_TOKEN = ${safeJsonForScript(csrfToken)};
+    let LANG = ${safeJsonForScript(lang)};
 
     function applyLang(next) {
       if (!COPY[next]) return;
@@ -440,34 +562,80 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       el.textContent = text;
       el.className = 'msg ' + (ok ? 'ok' : 'err');
     }
+
+    async function postJson(path, payload) {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-dk-csrf-token': CSRF_TOKEN
+        },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
     async function refreshStatus() {
-      const r = await fetch('/api/status?lang=' + LANG).then(x => x.json());
+      const r = await fetch('/api/status?lang=' + encodeURIComponent(LANG)).then(x => x.json());
       const grid = document.getElementById('servicesGrid');
       const dict = COPY[LANG];
-      grid.innerHTML = r.services.map(s =>
-        '<div class="svc plate-sm"><div class="svc-top"><span>' + s.name + '</span><span class="status-pill ' + (s.ready ? 'ok' : 'idle') + '">' + (s.ready ? dict.ready : dict.setup) + '</span></div><div class="svc-meta">' + s.detail + '</div></div>'
-      ).join('');
-      if (r.bank.appId) document.getElementById('appId').value = r.bank.appId;
-      if (r.bank.configured) {
+      grid.textContent = '';
+      (r.services || []).forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'svc plate-sm';
+        const top = document.createElement('div');
+        top.className = 'svc-top';
+        const nameEl = document.createElement('span');
+        nameEl.textContent = String(s.name || '');
+        const pill = document.createElement('span');
+        pill.className = 'status-pill ' + (s.ready ? 'ok' : 'idle');
+        pill.textContent = s.ready ? dict.ready : dict.setup;
+        top.appendChild(nameEl);
+        top.appendChild(pill);
+        const meta = document.createElement('div');
+        meta.className = 'svc-meta';
+        meta.textContent = String(s.detail || '');
+        card.appendChild(top);
+        card.appendChild(meta);
+        grid.appendChild(card);
+      });
+      if (r.bank && r.bank.appId) document.getElementById('appId').value = r.bank.appId;
+      if (r.bank && r.bank.configured) {
         document.getElementById('bankConnectBox').style.display = 'block';
         loadBanks();
       }
       const conn = document.getElementById('connectedBanks');
-      if (r.bank.sessions.length) {
-        conn.innerHTML = '<strong>' + dict.connectedBanksLabel + '</strong> ' + r.bank.sessions.map(s => s.bankName + ' (' + s.accounts.length + ' ' + dict.accountsWord + ')').join(', ');
+      conn.textContent = '';
+      if (r.bank && Array.isArray(r.bank.sessions) && r.bank.sessions.length) {
+        const strong = document.createElement('strong');
+        strong.textContent = dict.connectedBanksLabel + ' ';
+        conn.appendChild(strong);
+        const listText = r.bank.sessions
+          .map(s => String(s.bankName || '') + ' (' + (Array.isArray(s.accounts) ? s.accounts.length : 0) + ' ' + dict.accountsWord + ')')
+          .join(', ');
+        conn.appendChild(document.createTextNode(listText));
       }
       const checks = document.getElementById('serviceChecks');
       if (!checks.children.length) {
-        checks.innerHTML = ALL.map(name => '<label class="check"><input type="checkbox" name="svc" value="' + name + '" checked /> ' + name + '</label>').join('');
+        ALL.forEach(name => {
+          const label = document.createElement('label');
+          label.className = 'check';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'svc';
+          input.value = name;
+          input.checked = true;
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(' ' + name));
+          checks.appendChild(label);
+        });
       }
     }
+
     async function saveBankApp() {
       const appId = document.getElementById('appId').value.trim();
       const privateKeyPem = document.getElementById('pemKey').value.trim();
-      const r = await fetch('/api/bank/config', {
-        method: 'POST', headers: {'content-type':'application/json'},
-        body: JSON.stringify({ appId, privateKeyPem })
-      }).then(x => x.json());
+      const r = await postJson('/api/bank/config', { appId, privateKeyPem });
       const dict = COPY[LANG];
       if (r.ok) {
         showMsg('bankAppMsg', dict.verifiedPrefix + r.dkBankCount + dict.verifiedSuffix, true);
@@ -478,35 +646,39 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
         showMsg('bankAppMsg', r.error || dict.verifyFailed, false);
       }
     }
+
     async function loadBanks() {
       const r = await fetch('/api/bank/aspsps?country=DK').then(x => x.json());
       if (!r.ok) return;
       const sel = document.getElementById('bankSelect');
-      sel.innerHTML = r.banks.map(b => '<option value="' + b.name.replace(/"/g, '&quot;') + '">' + b.name + (b.bic ? ' (' + b.bic + ')' : '') + '</option>').join('');
+      sel.textContent = '';
+      (r.banks || []).forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = String(b.name || '');
+        opt.textContent = String(b.name || '') + (b.bic ? ' (' + String(b.bic) + ')' : '');
+        sel.appendChild(opt);
+      });
     }
+
     async function connectBank() {
       const bankName = document.getElementById('bankSelect').value;
-      const r = await fetch('/api/bank/auth', {
-        method: 'POST', headers: {'content-type':'application/json'},
-        body: JSON.stringify({ bankName, country: 'DK' })
-      }).then(x => x.json());
-      if (r.ok && r.url) {
+      const r = await postJson('/api/bank/auth', { bankName, country: 'DK' });
+      if (r.ok && typeof r.url === 'string' && r.url.startsWith('https://')) {
         window.location.href = r.url;
       } else {
         showMsg('bankConnectMsg', r.error || COPY[LANG].authFailed, false);
       }
     }
+
     async function saveClaudeDesktop() {
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
       const writeEnabled = document.getElementById('writeToggle').checked;
-      const r = await fetch('/api/setup/desktop', {
-        method: 'POST', headers: {'content-type':'application/json'},
-        body: JSON.stringify({ services, writeEnabled })
-      }).then(x => x.json());
+      const r = await postJson('/api/setup/desktop', { services, writeEnabled });
       const dict = COPY[LANG];
       if (r.ok) showMsg('desktopMsg', dict.desktopSavedPrefix + r.path + dict.desktopSavedSuffix, true);
       else showMsg('desktopMsg', r.error || dict.desktopFailed, false);
     }
+
     function copyLocalMcpJson() {
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
       const writeEnabled = document.getElementById('writeToggle').checked;
@@ -520,22 +692,68 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
         showMsg('desktopMsg', COPY[LANG].copiedMcpJson, true);
       });
     }
+
+    document.getElementById('btnDa').addEventListener('click', () => setLang('da'));
+    document.getElementById('btnEn').addEventListener('click', () => setLang('en'));
+    document.getElementById('copyRedirectBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(CALLBACK_URL);
+    });
+    document.getElementById('saveBankBtn').addEventListener('click', saveBankApp);
+    document.getElementById('loadBanksBtn').addEventListener('click', loadBanks);
+    document.getElementById('connectBankBtn').addEventListener('click', connectBank);
+    document.getElementById('saveDesktopBtn').addEventListener('click', saveClaudeDesktop);
+    document.getElementById('copyMcpBtn').addEventListener('click', copyLocalMcpJson);
+
     refreshStatus();
     ${SKARNLABS_SHARDS_SCRIPT}
-  </script>
+  `;
+
+  const scriptHash = sha256CspHash(scriptBody);
+  const html = `${htmlHeadAndBody}
+  <script>${scriptBody}</script>
 </body>
 </html>`;
+  return { html, scriptHash };
 }
 
 export function createLocalSetupApp(port: number): Server {
   const pendingAuth = new Map<string, PendingAuth>();
-  const callbackUrl = `http://127.0.0.1:${port}/callback/enablebanking`;
+  const csrfToken = randomBytes(32).toString('hex');
 
-  return createHttpServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+  const prunePendingAuth = (now = Date.now()) => {
+    for (const [k, v] of pendingAuth) {
+      if (now - v.createdAt > PENDING_AUTH_TTL_MS) pendingAuth.delete(k);
+    }
+    while (pendingAuth.size > MAX_PENDING_AUTH) {
+      const oldest = pendingAuth.keys().next().value;
+      if (oldest === undefined) break;
+      pendingAuth.delete(oldest);
+    }
+  };
+
+  const server = createHttpServer(async (req, res) => {
+    const addr = server.address();
+    const listenPort = addr && typeof addr === 'object' ? (addr as AddressInfo).port : port;
+    const effectivePort = port > 0 ? port : listenPort;
+    const callbackUrl = `http://127.0.0.1:${effectivePort}/callback/enablebanking`;
+
+    // DNS rebinding defense: strictly require a loopback Host header matching this server's port
+    if (!isAllowedLocalHost(req.headers.host, listenPort)) {
+      json(res, 403, { ok: false, error: 'Forbidden host header.' });
+      return;
+    }
+
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', `http://127.0.0.1:${effectivePort}`);
+    } catch {
+      json(res, 400, { ok: false, error: 'Malformed URL.' });
+      return;
+    }
 
     const iconAsset = DK_ICON_ROUTES[url.pathname];
     if (iconAsset && (req.method === 'GET' || req.method === 'HEAD')) {
+      setLocalSecurityHeaders(res, 'api');
       res.statusCode = 200;
       res.setHeader('content-type', iconAsset.contentType);
       res.setHeader('content-length', String(iconAsset.body.length));
@@ -546,10 +764,13 @@ export function createLocalSetupApp(port: number): Server {
 
     if (url.pathname === '/' && req.method === 'GET') {
       const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
+      const { html, scriptHash } = renderLocalUiPage(effectivePort, csrfToken, lang);
+      setLocalSecurityHeaders(res, 'html', scriptHash);
       res.statusCode = 200;
       res.setHeader('content-type', 'text/html; charset=utf-8');
+      res.setHeader('cache-control', 'no-store');
       res.setHeader('vary', 'Accept-Language');
-      res.end(renderLocalUiHtml(port, lang));
+      res.end(html);
       return;
     }
 
@@ -645,6 +866,8 @@ export function createLocalSetupApp(port: number): Server {
     }
 
     if (url.pathname === '/api/bank/config' && req.method === 'POST') {
+      const check = verifyMutationRequest(req, csrfToken, listenPort);
+      if (!check.ok) return json(res, check.status, { ok: false, error: check.error });
       try {
         const body = await readBody(req);
         const appId = String(body.appId ?? '').trim();
@@ -655,7 +878,8 @@ export function createLocalSetupApp(port: number): Server {
         await saveBankVault({ ...vault, appId, privateKeyPem, redirectUrl: callbackUrl });
         json(res, 200, { ok: true, dkBankCount: dkBanks.length });
       } catch (e) {
-        json(res, 400, { ok: false, error: (e as Error).message });
+        const status = e instanceof LocalBodyError ? e.status : 400;
+        json(res, status, { ok: false, error: (e as Error).message });
       }
       return;
     }
@@ -664,7 +888,8 @@ export function createLocalSetupApp(port: number): Server {
       try {
         const client = await EnableBankingClient.fromVaultOrEnv();
         if (!client) return json(res, 400, { ok: false, error: 'Not configured' });
-        const country = url.searchParams.get('country') || 'DK';
+        const country = (url.searchParams.get('country') || 'DK').trim().toUpperCase();
+        if (!/^[A-Z]{2}$/.test(country)) return json(res, 400, { ok: false, error: 'Invalid country code.' });
         const banks = await client.listBanks(country);
         json(res, 200, { ok: true, banks });
       } catch (e) {
@@ -674,34 +899,59 @@ export function createLocalSetupApp(port: number): Server {
     }
 
     if (url.pathname === '/api/bank/auth' && req.method === 'POST') {
+      const check = verifyMutationRequest(req, csrfToken, listenPort);
+      if (!check.ok) return json(res, check.status, { ok: false, error: check.error });
       try {
         const body = await readBody(req);
         const bankName = String(body.bankName ?? '').trim();
-        const country = String(body.country ?? 'DK').trim();
+        const country = String(body.country ?? 'DK').trim().toUpperCase();
+        if (!bankName || !/^[A-Z]{2}$/.test(country)) {
+          return json(res, 400, { ok: false, error: 'Invalid bank selection.' });
+        }
         const client = await EnableBankingClient.fromVaultOrEnv();
         if (!client) return json(res, 400, { ok: false, error: 'Save Enable Banking credentials first.' });
         const { url: authUrl, state } = await client.startAuth({ bankName, country, redirectUrl: callbackUrl });
+        const parsedAuthUrl = new URL(authUrl);
+        if (parsedAuthUrl.protocol !== 'https:') {
+          throw new Error('Upstream bank authorization URL must use HTTPS.');
+        }
+        prunePendingAuth();
         pendingAuth.set(state, { bankName, country, createdAt: Date.now() });
-        json(res, 200, { ok: true, url: authUrl });
+        json(res, 200, { ok: true, url: parsedAuthUrl.href });
       } catch (e) {
-        json(res, 400, { ok: false, error: (e as Error).message });
+        const status = e instanceof LocalBodyError ? e.status : 400;
+        json(res, status, { ok: false, error: (e as Error).message });
       }
       return;
     }
 
     if (url.pathname === '/callback/enablebanking' && req.method === 'GET') {
       const code = url.searchParams.get('code');
-      const state = url.searchParams.get('state') ?? '';
+      const state = (url.searchParams.get('state') ?? '').trim();
       const err = url.searchParams.get('error');
-      if (err || !code) {
-        res.statusCode = 400;
+      const sendCallbackError = (status: number, message: string) => {
+        setLocalSecurityHeaders(res, 'html');
+        res.setHeader('cache-control', 'no-store');
+        res.statusCode = status;
         res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.end(`<p>Bank authorization was cancelled or failed (${err ?? 'missing code'}). <a href="/">Back to setup</a></p>`);
+        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>DK-MCP</title></head><body><p>${escapeHtml(message)} <a href="/">Back to setup</a></p></body></html>`);
+      };
+
+      if (err || !code) {
+        sendCallbackError(400, `Bank authorization was cancelled or failed (${err ?? 'missing code'}).`);
         return;
       }
-      try {
-        const pending = pendingAuth.get(state) ?? { bankName: 'Danish Bank', country: 'DK', createdAt: Date.now() };
+
+      prunePendingAuth();
+      const pending = state ? pendingAuth.get(state) : undefined;
+      if (!pending || Date.now() - pending.createdAt > PENDING_AUTH_TTL_MS) {
         pendingAuth.delete(state);
+        sendCallbackError(400, 'Invalid or expired bank authorization state. Please restart the connection from the local setup page.');
+        return;
+      }
+      pendingAuth.delete(state);
+
+      try {
         const client = await EnableBankingClient.fromVaultOrEnv();
         if (!client) throw new Error('Enable Banking credentials not found in local vault.');
         const session = await client.createSession(code, pending.bankName, pending.country);
@@ -709,18 +959,19 @@ export function createLocalSetupApp(port: number): Server {
         vault.sessions = vault.sessions.filter((s) => s.bankName !== session.bankName);
         vault.sessions.push(session);
         await saveBankVault(vault);
+        setLocalSecurityHeaders(res, 'api');
         res.statusCode = 302;
         res.setHeader('location', '/');
         res.end();
       } catch (e) {
-        res.statusCode = 500;
-        res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.end(`<p>Could not complete bank session: ${(e as Error).message}. <a href="/">Back to setup</a></p>`);
+        sendCallbackError(500, `Could not complete bank session: ${(e as Error).message}.`);
       }
       return;
     }
 
     if (url.pathname === '/api/setup/desktop' && req.method === 'POST') {
+      const check = verifyMutationRequest(req, csrfToken, listenPort);
+      if (!check.ok) return json(res, check.status, { ok: false, error: check.error });
       try {
         const body = await readBody(req);
         const rawServices = Array.isArray(body.services) ? body.services.map(String).join(',') : 'all';
@@ -732,13 +983,21 @@ export function createLocalSetupApp(port: number): Server {
         await writeFileAtomic(cfgPath, next);
         json(res, 200, { ok: true, path: cfgPath });
       } catch (e) {
-        json(res, 400, { ok: false, error: (e as Error).message });
+        const status = e instanceof LocalBodyError ? e.status : 400;
+        json(res, status, { ok: false, error: (e as Error).message });
       }
       return;
     }
 
     json(res, 404, { error: 'Not found' });
   });
+
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 64;
+
+  return server;
 }
 
 export async function runLocalUi(port = 4317, log: (s: string) => void = (s) => process.stderr.write(`${s}\n`)): Promise<Server> {

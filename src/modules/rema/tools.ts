@@ -38,6 +38,7 @@ export class RemaClient {
     for (let page = 1; page <= 4; page++) {
       const res = await this.fetchImpl(`${BASE}/products?per_page=100&page=${page}`, {
         headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
       });
       if (!res.ok) break;
       const body = (await res.json()) as { data?: RemaProduct[] };
@@ -49,7 +50,10 @@ export class RemaClient {
   }
 
   async productById(id: number): Promise<RemaProduct> {
-    const res = await this.fetchImpl(`${BASE}/products/${id}`, { headers: { accept: 'application/json' } });
+    const res = await this.fetchImpl(`${BASE}/products/${id}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`REMA 1000 answered HTTP ${res.status}`);
     const body = (await res.json()) as { data?: RemaProduct };
     if (!body.data) throw new Error(`REMA 1000 product ${id} not found.`);

@@ -3,7 +3,9 @@
  * Built for hosting on https://dkmcp.dk/mcp with zero privacy risk:
  *   - Exposes ONLY public Danish tools (19 modules, 37 tools).
  *   - Zero login, zero cookies, zero MitID, zero personal data stored or processed.
- *   - Per-IP sliding-window rate limiting + polite upstream caching.
+ *   - Proxy-safe per-IP sliding-window rate limiting, batch & concurrency caps,
+ *     strict security headers + SHA-256 CSP, shared polite upstream caches,
+ *     Slowloris timeouts, and graceful shutdown.
  *   - Full web-agent discovery: MCP Server Cards, AI Catalog, Agent Skills Index,
  *     RFC 9727 API Catalog, llms.txt / llms-full.txt, Accept: text/markdown, robots.txt & sitemap.xml.
  */
@@ -28,10 +30,10 @@ import {
 import { listPublicPromptNames, listPublicTools, LiveCheckReport, StatusMonitor } from './health-check.js';
 import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
-import { createPublicServer, PUBLIC_SERVER_INFO } from './server.js';
+import { createPublicClients, createPublicServer, PUBLIC_SERVER_INFO, PublicClients } from './server.js';
 import { DenmarkPulseService, PublicStatsResponse, PublicStatsStore } from './stats.js';
 import { DK_ICON_ROUTES } from './ui/flag-icon.js';
-import { renderLandingHtml } from './ui/landing.js';
+import { renderLandingPage } from './ui/landing.js';
 import { detectLang } from './ui/i18n.js';
 import { VERSION } from './version.js';
 
@@ -40,9 +42,16 @@ export interface HttpServerOptions {
   host?: string;
   corsOrigin?: string;
   skillsDir?: string;
+  allowedOrigins?: string[];
+  allowedHosts?: string[];
+  /** Number of trusted reverse-proxy hops for X-Forwarded-For (0 = ignore XFF; undefined = auto 1 for private/loopback peers). */
+  trustProxy?: number | boolean;
   rateLimitPerMin?: number;
+  readRateLimitPerMin?: number;
+  maxConcurrentMcp?: number;
   dbaHttp?: DbaHttp;
   elpriser?: ElpriserClient;
+  publicClients?: PublicClients;
   stats?: PublicStatsStore;
   statsFile?: string | null;
   pulse?: DenmarkPulseService | false;
@@ -53,45 +62,220 @@ export interface HttpServerOptions {
   log?: (s: string) => void;
 }
 
+export interface RateLimitResult {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  resetSeconds: number;
+}
+
 export class RateLimiter {
   private hits = new Map<string, number[]>();
 
   constructor(
     private readonly maxRequests: number,
     private readonly windowMs = 60_000,
+    private readonly maxKeys = 10_000,
   ) {}
 
-  allow(ip: string, now = Date.now()): boolean {
-    if (this.maxRequests <= 0) return true;
+  check(ip: string, now = Date.now(), cost = 1): RateLimitResult {
+    const units = Math.max(1, Math.floor(cost));
+    if (this.maxRequests <= 0) {
+      return { allowed: true, limit: 0, remaining: 0, resetSeconds: 0 };
+    }
     const cutoff = now - this.windowMs;
-    const list = (this.hits.get(ip) ?? []).filter((t) => t > cutoff);
-    if (list.length >= this.maxRequests) {
-      this.hits.set(ip, list);
-      return false;
-    }
-    list.push(now);
-    this.hits.set(ip, list);
-    if (this.hits.size > 5000) {
-      for (const [k, v] of this.hits) {
-        if (!v.some((t) => t > cutoff)) this.hits.delete(k);
+    const prev = this.hits.get(ip);
+    const list = prev ? prev.filter((t) => t > cutoff) : [];
+
+    if (list.length + units > this.maxRequests) {
+      if (list.length > 0) {
+        this.hits.delete(ip);
+        this.hits.set(ip, list);
+      } else {
+        this.hits.delete(ip);
       }
+      const oldest = list[0] ?? now;
+      const resetSeconds = Math.max(1, Math.ceil((oldest + this.windowMs - now) / 1000));
+      return { allowed: false, limit: this.maxRequests, remaining: 0, resetSeconds };
     }
-    return true;
+
+    for (let i = 0; i < units; i++) list.push(now);
+    this.hits.delete(ip);
+    this.hits.set(ip, list);
+    this.evictIfNeeded(cutoff);
+
+    const oldest = list[0] ?? now;
+    const resetSeconds = Math.max(1, Math.ceil((oldest + this.windowMs - now) / 1000));
+    return {
+      allowed: true,
+      limit: this.maxRequests,
+      remaining: Math.max(0, this.maxRequests - list.length),
+      resetSeconds,
+    };
+  }
+
+  allow(ip: string, now = Date.now(), cost = 1): boolean {
+    return this.check(ip, now, cost).allowed;
+  }
+
+  private evictIfNeeded(cutoff: number): void {
+    if (this.hits.size <= this.maxKeys) return;
+    for (const [k, v] of this.hits) {
+      if (!v.some((t) => t > cutoff)) this.hits.delete(k);
+    }
+    while (this.hits.size > this.maxKeys) {
+      const oldestKey = this.hits.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.hits.delete(oldestKey);
+    }
   }
 }
 
-function clientIp(req: IncomingMessage): string {
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0]!.trim();
-  return req.socket.remoteAddress ?? 'unknown';
+function normalizeIp(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return 'unknown';
+  const unmapped = trimmed.startsWith('::ffff:') ? trimmed.slice(7) : trimmed;
+  return unmapped.slice(0, 64);
 }
 
-function setCors(res: ServerResponse, origin: string): void {
-  res.setHeader('access-control-allow-origin', origin);
+function isPrivateOrLoopbackIp(ip: string): boolean {
+  if (ip === '::1' || ip === '127.0.0.1' || ip.startsWith('127.')) return true;
+  if (ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
+  const m172 = /^172\.(\d+)\./.exec(ip);
+  if (m172) {
+    const second = Number(m172[1]);
+    if (second >= 16 && second <= 31) return true;
+  }
+  const low = ip.toLowerCase();
+  if (low.startsWith('fc') || low.startsWith('fd') || low.startsWith('fe80:')) return true;
+  return false;
+}
+
+function resolveTrustProxyHops(opt: number | boolean | undefined, envVal: string | undefined): number | 'auto' {
+  if (typeof opt === 'boolean') return opt ? 1 : 0;
+  if (typeof opt === 'number' && Number.isFinite(opt) && opt >= 0) return Math.floor(opt);
+  if (envVal !== undefined && envVal.trim() !== '') {
+    const low = envVal.trim().toLowerCase();
+    if (low === 'true') return 1;
+    if (low === 'false') return 0;
+    const n = Number.parseInt(low, 10);
+    if (Number.isFinite(n) && n >= 0) return n;
+  }
+  return 'auto';
+}
+
+/**
+ * Extract the client IP safely without allowing leftmost X-Forwarded-For spoofing.
+ * Reverse proxies (Traefik/Coolify, Caddy, Nginx) append the real client IP to the
+ * RIGHT of X-Forwarded-For, so we select from the right based on trusted proxy hops
+ * and ignore X-Forwarded-For completely when the peer socket is not a trusted proxy.
+ */
+export function extractClientIp(req: IncomingMessage, trustProxy: number | 'auto' = 'auto'): string {
+  const peer = normalizeIp(req.socket?.remoteAddress ?? 'unknown');
+  const hops = trustProxy === 'auto' ? (isPrivateOrLoopbackIp(peer) ? 1 : 0) : trustProxy;
+  if (hops > 0) {
+    const xff = req.headers['x-forwarded-for'];
+    const raw = Array.isArray(xff) ? xff.join(',') : xff;
+    if (typeof raw === 'string' && raw.trim()) {
+      const parts = raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (parts.length > 0) {
+        const idx = Math.max(0, parts.length - hops);
+        return normalizeIp(parts[idx]!);
+      }
+    }
+  }
+  return peer;
+}
+
+function parseCsvList(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function isLoopbackBindHost(host: string | undefined): boolean {
+  if (!host) return false;
+  const h = host.trim().toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost' || h === '::1';
+}
+
+function isLoopbackHostHeader(hostHeader: string): boolean {
+  return /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(hostHeader.trim());
+}
+
+function isLoopbackOriginHeader(origin: string): boolean {
+  try {
+    const u = new URL(origin);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]');
+  } catch {
+    return false;
+  }
+}
+
+function isHttpsRequest(req: IncomingMessage): boolean {
+  const xfp = req.headers['x-forwarded-proto'];
+  if (typeof xfp === 'string' && xfp.split(',')[0]!.trim().toLowerCase() === 'https') return true;
+  return Boolean((req.socket as { encrypted?: boolean } | undefined)?.encrypted);
+}
+
+function setBaseSecurityHeaders(res: ServerResponse, req: IncomingMessage, kind: 'html' | 'api', scriptHash?: string): void {
+  const https = isHttpsRequest(req);
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+  res.setHeader('x-permitted-cross-domain-policies', 'none');
+  if (https) {
+    res.setHeader('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  }
+  if (kind === 'html') {
+    const cspParts = [
+      "default-src 'none'",
+      scriptHash ? `script-src ${scriptHash}` : "script-src 'none'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      'font-src https://fonts.gstatic.com',
+      "img-src 'self' data:",
+      "connect-src 'self'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+    ];
+    if (https) cspParts.push('upgrade-insecure-requests');
+    res.setHeader('content-security-policy', cspParts.join('; '));
+    res.setHeader('cross-origin-opener-policy', 'same-origin');
+    res.setHeader('cross-origin-resource-policy', 'same-origin');
+  } else {
+    res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
+    res.setHeader('cross-origin-resource-policy', 'cross-origin');
+  }
+}
+
+function setCors(res: ServerResponse, req: IncomingMessage, corsOrigin: string, allowedOrigins: Set<string> | null): void {
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+  if (allowedOrigins && allowedOrigins.size > 0) {
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('access-control-allow-origin', origin);
+      res.setHeader('vary', 'Origin');
+    }
+  } else {
+    res.setHeader('access-control-allow-origin', corsOrigin);
+  }
   res.setHeader('access-control-allow-methods', 'GET, HEAD, POST, DELETE, OPTIONS');
   res.setHeader('access-control-allow-headers', 'content-type, accept, mcp-session-id, mcp-protocol-version, x-dk-mcp-bg');
   res.setHeader('access-control-expose-headers', 'mcp-session-id, x-markdown-tokens');
-  res.setHeader('x-content-type-options', 'nosniff');
+}
+
+function setRateLimitHeaders(res: ServerResponse, rl: RateLimitResult): void {
+  if (rl.limit <= 0) return;
+  res.setHeader('ratelimit-limit', String(rl.limit));
+  res.setHeader('ratelimit-remaining', String(rl.remaining));
+  res.setHeader('ratelimit-reset', String(rl.resetSeconds));
 }
 
 function sendBody(
@@ -117,7 +301,7 @@ function sendJson(
   status: number,
   body: unknown,
   extraHeaders?: Record<string, string>,
-  req?: IncomingMessage,
+  headOnly = false,
 ): void {
   const buf = Buffer.from(JSON.stringify(body), 'utf8');
   res.statusCode = status;
@@ -126,10 +310,11 @@ function sendJson(
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
   }
-  res.end(req?.method === 'HEAD' ? undefined : buf);
+  res.end(headOnly ? undefined : buf);
 }
 
 const MAX_MCP_BODY_BYTES = 256 * 1024;
+const MAX_MCP_BATCH_SIZE = 10;
 
 class PayloadTooLargeError extends Error {
   constructor() {
@@ -138,6 +323,13 @@ class PayloadTooLargeError extends Error {
 }
 
 async function readJsonBody(req: IncomingMessage): Promise<{ ok: true; value: unknown } | { ok: false; status: number; message: string }> {
+  const cl = req.headers['content-length'];
+  if (typeof cl === 'string' && cl.trim()) {
+    const declared = Number(cl);
+    if (Number.isFinite(declared) && declared > MAX_MCP_BODY_BYTES) {
+      return { ok: false, status: 413, message: 'Request payload too large.' };
+    }
+  }
   const chunks: Buffer[] = [];
   let total = 0;
   try {
@@ -156,16 +348,28 @@ async function readJsonBody(req: IncomingMessage): Promise<{ ok: true; value: un
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   if (!raw) return { ok: false, status: 400, message: 'Empty JSON-RPC request body.' };
   try {
-    return { ok: true, value: JSON.parse(raw) };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, status: 400, message: 'JSON-RPC payload must be an object or array.' };
+    }
+    if (Array.isArray(parsed)) {
+      if (parsed.length === 0) {
+        return { ok: false, status: 400, message: 'Empty JSON-RPC batch.' };
+      }
+      if (parsed.length > MAX_MCP_BATCH_SIZE) {
+        return { ok: false, status: 400, message: `JSON-RPC batch too large (max ${MAX_MCP_BATCH_SIZE}).` };
+      }
+    }
+    return { ok: true, value: parsed };
   } catch {
     return { ok: false, status: 400, message: 'Invalid JSON-RPC payload.' };
   }
 }
 
 const INSTALL_SH = `#!/usr/bin/env sh
-set -e
+set -eu
 
-echo "DK-MCP (Skarnlabs · dkmcp.dk) — 1-line local installer"
+echo "DK-MCP (Skarnlabs) — 1-line local installer"
 echo ""
 
 if ! command -v node >/dev/null 2>&1; then
@@ -173,9 +377,19 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v git >/dev/null 2>&1; then
+  echo "git is required. Install it via https://git-scm.com or: xcode-select --install"
+  exit 1
+fi
+
+if ! command -v npm >/dev/null 2>&1; then
+  echo "npm is required alongside Node.js 22+."
+  exit 1
+fi
+
 MAJOR=$(node -p "process.versions.node.split('.')[0]")
 if [ "$MAJOR" -lt 22 ]; then
-  echo "Node.js 22+ is required (found v$(node -v)). Upgrade via https://nodejs.org or: brew install node"
+  echo "Node.js 22+ is required (found $(node -v)). Upgrade via https://nodejs.org or: brew install node"
   exit 1
 fi
 
@@ -189,7 +403,11 @@ else
 fi
 
 cd "$DIR"
-npm install --no-fund --no-audit
+if [ -f package-lock.json ]; then
+  npm ci --no-fund --no-audit
+else
+  npm install --no-fund --no-audit
+fi
 npm run build
 node dist/index.js setup --write
 
@@ -201,12 +419,35 @@ exec node dist/index.js ui
 
 export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const corsOrigin = opts.corsOrigin ?? process.env.DK_HTTP_CORS_ORIGIN ?? '*';
+  const configuredOrigins = opts.allowedOrigins ?? parseCsvList(process.env.DK_HTTP_ALLOWED_ORIGINS);
+  const allowedOrigins = configuredOrigins.length > 0 ? new Set(configuredOrigins) : null;
+  const configuredHosts = opts.allowedHosts ?? parseCsvList(process.env.DK_HTTP_ALLOWED_HOSTS);
+  const allowedHosts = configuredHosts.length > 0 ? new Set(configuredHosts.map((h) => h.toLowerCase())) : null;
+  const loopbackOnly = isLoopbackBindHost(opts.host);
+  const trustProxy = resolveTrustProxyHops(opts.trustProxy, process.env.DK_TRUST_PROXY);
+
   const rateLimit = opts.rateLimitPerMin ?? (Number(process.env.DK_HTTP_RATE_LIMIT) || 30);
-  const limiter = new RateLimiter(rateLimit);
-  const dbaHttp = opts.dbaHttp ?? new DbaHttp();
-  const elpriser = opts.elpriser ?? new ElpriserClient();
+  const readRateLimit = opts.readRateLimitPerMin ?? Math.max(120, rateLimit * 4);
+  const maxConcurrentMcp = Math.max(1, opts.maxConcurrentMcp ?? (Number(process.env.DK_HTTP_MAX_CONCURRENT) || 24));
+  const mcpLimiter = new RateLimiter(rateLimit);
+  const readLimiter = new RateLimiter(readRateLimit);
+
+  const publicClients = createPublicClients({
+    ...opts.publicClients,
+    ...(opts.dbaHttp ? { dbaHttp: opts.dbaHttp } : {}),
+    ...(opts.elpriser ? { elpriser: opts.elpriser } : {}),
+  });
+
   const stats = opts.stats ?? new PublicStatsStore({ statsFile: opts.statsFile });
-  const pulse = opts.pulse === false ? null : (opts.pulse ?? new DenmarkPulseService({ elpriser }));
+  const pulse =
+    opts.pulse === false
+      ? null
+      : (opts.pulse ??
+        new DenmarkPulseService({
+          elpriser: publicClients.elpriser,
+          kalender: publicClients.kalender,
+          valuta: publicClients.valuta,
+        }));
   const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://dkmcp.dk/mcp';
   let publicOrigin = 'https://dkmcp.dk';
   let publicHost = 'dkmcp.dk';
@@ -219,7 +460,6 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   }
   const hostedSkills = loadHostedSkills(opts.skillsDir);
   const discoveryLinkHeader = buildDiscoveryLinkHeader(publicOrigin);
-
   const serverCard = {
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
     name: 'io.github.thrugz/dk-mcp',
@@ -316,12 +556,13 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   };
 
   const intervalHours = opts.statusIntervalHours ?? (Number(process.env.DK_STATUS_INTERVAL_HOURS) || 12);
+  const log = opts.log ?? (() => undefined);
   const statusMonitor =
     opts.statusMonitor ??
     new StatusMonitor({
       intervalMs: Math.max(1, intervalHours) * 60 * 60 * 1000,
       initialReport: opts.initialStatusReport,
-      log: opts.log,
+      log,
     });
   if (opts.enableStatusProbe) {
     statusMonitor.start();
@@ -331,6 +572,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     // Warm the cached Denmark snapshot in the background so the first crawler/visitor sees live prices immediately
     void pulse.get().catch(() => undefined);
   }
+
+  let inflightMcp = 0;
 
   const getSsrPulse = async () => {
     if (!pulse) return null;
@@ -348,17 +591,44 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   };
 
   const server = createHttpServer(async (req, res) => {
-    setCors(res, corsOrigin);
-    const url = new URL(req.url ?? '/', 'http://localhost');
-    const isRead = req.method === 'GET' || req.method === 'HEAD';
+    const method = (req.method ?? 'GET').toUpperCase();
+    const isRead = method === 'GET' || method === 'HEAD';
+    const headOnly = method === 'HEAD';
 
-    if (req.method === 'OPTIONS') {
+    // Host header validation (DNS rebinding defense when allowlisted or loopback-bound)
+    const rawHost = typeof req.headers.host === 'string' ? req.headers.host.trim() : '';
+    const hostHostname = rawHost.replace(/:\d+$/, '').toLowerCase();
+    if (allowedHosts && (!rawHost || (!allowedHosts.has(rawHost.toLowerCase()) && !allowedHosts.has(hostHostname)))) {
+      setBaseSecurityHeaders(res, req, 'api');
+      sendJson(res, 403, { error: 'Forbidden host.' }, { 'cache-control': 'no-store' }, headOnly);
+      return;
+    }
+    if (loopbackOnly && rawHost && !isLoopbackHostHeader(rawHost)) {
+      setBaseSecurityHeaders(res, req, 'api');
+      sendJson(res, 403, { error: 'Forbidden host.' }, { 'cache-control': 'no-store' }, headOnly);
+      return;
+    }
+
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', 'http://localhost');
+    } catch {
+      setBaseSecurityHeaders(res, req, 'api');
+      sendJson(res, 400, { error: 'Malformed request URL.' }, { 'cache-control': 'no-store' }, headOnly);
+      return;
+    }
+
+    if (method === 'OPTIONS') {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       res.statusCode = 204;
       res.end();
       return;
     }
 
     if (url.pathname === '/health' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       sendJson(
         res,
         200,
@@ -369,19 +639,22 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           mode: 'public-read-only',
           version: VERSION,
         },
-        undefined,
-        req,
+        { 'cache-control': 'no-store' },
+        headOnly,
       );
       return;
     }
 
     const iconAsset = DK_ICON_ROUTES[url.pathname];
     if (iconAsset && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
       sendBody(req, res, 200, iconAsset.contentType, iconAsset.body, {
         'cache-control': 'public, max-age=86400',
       });
       return;
     }
+
+    const ip = extractClientIp(req, trustProxy);
 
     if (
       isRead &&
@@ -389,6 +662,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         url.pathname === '/.well-known/mcp/server-card.json' ||
         url.pathname === '/.well-known/mcp.json')
     ) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       const contentType =
         url.pathname === '/mcp/server-card' ? 'application/mcp-server-card+json; charset=utf-8' : 'application/json; charset=utf-8';
       sendJson(
@@ -399,25 +674,21 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           'content-type': contentType,
           'cache-control': 'public, max-age=3600',
         },
-        req,
+        headOnly,
       );
       return;
     }
 
     if ((url.pathname === '/.well-known/ai-catalog.json' || url.pathname === '/.well-known/ard.json') && isRead) {
-      sendJson(
-        res,
-        200,
-        aiCatalog,
-        {
-          'cache-control': 'public, max-age=3600',
-        },
-        req,
-      );
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
+      sendJson(res, 200, aiCatalog, { 'cache-control': 'public, max-age=3600' }, headOnly);
       return;
     }
 
     if (url.pathname === '/.well-known/api-catalog' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       sendBody(
         req,
         res,
@@ -430,6 +701,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/.well-known/agent-skills/index.json' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       sendBody(req, res, 200, 'application/json; charset=utf-8', agentSkillsIndexJson, {
         'cache-control': 'public, max-age=3600',
       });
@@ -440,6 +713,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     if (skillMatch && isRead) {
       const skill = findHostedSkill(skillMatch[1]!, hostedSkills);
       if (skill) {
+        setBaseSecurityHeaders(res, req, 'api');
+        setCors(res, req, corsOrigin, allowedOrigins);
         sendBody(req, res, 200, 'text/markdown; charset=utf-8', skill.raw, {
           'cache-control': 'public, max-age=3600',
           'content-signal': CONTENT_SIGNAL_HEADER,
@@ -450,6 +725,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/robots.txt' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
       sendBody(req, res, 200, 'text/plain; charset=utf-8', robotsTxt, {
         'cache-control': 'public, max-age=3600',
         'content-signal': CONTENT_SIGNAL_HEADER,
@@ -458,6 +734,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/sitemap.xml' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
       sendBody(req, res, 200, 'application/xml; charset=utf-8', sitemapXml, {
         'cache-control': 'public, max-age=3600',
       });
@@ -465,6 +742,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/llms.txt' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       sendBody(req, res, 200, 'text/markdown; charset=utf-8', llmsTxt, {
         'cache-control': 'public, max-age=3600',
         'content-signal': CONTENT_SIGNAL_HEADER,
@@ -474,6 +753,14 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/llms-full.txt' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
+      const rl = readLimiter.check(ip);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        sendJson(res, 429, { error: 'Rate limit exceeded. Please slow down.' }, { 'retry-after': String(rl.resetSeconds) }, headOnly);
+        return;
+      }
       const full = await getLlmsFull();
       sendBody(req, res, 200, 'text/markdown; charset=utf-8', full.text, {
         'cache-control': 'public, max-age=3600',
@@ -484,6 +771,14 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/index.md' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
+      const rl = readLimiter.check(ip);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        sendJson(res, 429, { error: 'Rate limit exceeded. Please slow down.' }, { 'retry-after': String(rl.resetSeconds) }, headOnly);
+        return;
+      }
       const md = await getHomepageMd();
       sendBody(req, res, 200, 'text/markdown; charset=utf-8', md.text, {
         'cache-control': 'public, max-age=3600',
@@ -495,26 +790,60 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
 
     if (url.pathname === '/status.json' && isRead) {
-      sendJson(res, 200, statusMonitor.getSnapshot(), { 'cache-control': 'public, max-age=60' }, req);
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
+      const rl = readLimiter.check(ip);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        sendJson(res, 429, { error: 'Rate limit exceeded. Please slow down.' }, { 'retry-after': String(rl.resetSeconds) }, headOnly);
+        return;
+      }
+      sendJson(res, 200, statusMonitor.getSnapshot(), { 'cache-control': 'public, max-age=60' }, headOnly);
       return;
     }
 
     if (url.pathname === '/stats' && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
+      const rl = readLimiter.check(ip);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        sendJson(res, 429, { error: 'Rate limit exceeded. Please slow down.' }, { 'retry-after': String(rl.resetSeconds) }, headOnly);
+        return;
+      }
       const base = stats.snapshot();
       const wantPulse = pulse !== null && url.searchParams.get('pulse') !== '0';
       const body: PublicStatsResponse = wantPulse ? { ...base, pulse: await pulse.get() } : base;
-      sendJson(res, 200, body, { 'cache-control': 'no-store' }, req);
+      sendJson(res, 200, body, { 'cache-control': 'no-store' }, headOnly);
       return;
     }
 
     if (url.pathname === '/install.sh' && isRead) {
-      if (req.method === 'GET') stats.recordInstallFetch();
-      sendBody(req, res, 200, 'text/x-shellscript; charset=utf-8', INSTALL_SH);
+      setBaseSecurityHeaders(res, req, 'api');
+      const rl = readLimiter.check(ip);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        sendJson(res, 429, { error: 'Rate limit exceeded. Please slow down.' }, { 'retry-after': String(rl.resetSeconds) }, headOnly);
+        return;
+      }
+      if (!headOnly) stats.recordInstallFetch();
+      sendBody(req, res, 200, 'text/x-shellscript; charset=utf-8', INSTALL_SH, {
+        'cache-control': 'public, max-age=300',
+      });
       return;
     }
 
     if (url.pathname === '/' && isRead) {
+      const rl = readLimiter.check(ip);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        setBaseSecurityHeaders(res, req, 'api');
+        sendJson(res, 429, { error: 'Rate limit exceeded. Please slow down.' }, { 'retry-after': String(rl.resetSeconds) }, headOnly);
+        return;
+      }
       if (prefersMarkdown(req.headers.accept)) {
+        setBaseSecurityHeaders(res, req, 'api');
+        setCors(res, req, corsOrigin, allowedOrigins);
         const md = await getHomepageMd();
         sendBody(req, res, 200, 'text/markdown; charset=utf-8', md.text, {
           'cache-control': 'public, max-age=300',
@@ -529,13 +858,14 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
         const pulseSnap = await getSsrPulse();
         const statsSnap = stats.snapshot();
-        const html = renderLandingHtml({
+        const { html, scriptHash } = renderLandingPage({
           mcpUrl,
           version: VERSION,
           lang,
           pulse: pulseSnap,
           stats: statsSnap,
         });
+        setBaseSecurityHeaders(res, req, 'html', scriptHash);
         sendBody(req, res, 200, 'text/html; charset=utf-8', html, {
           'cache-control': 'public, max-age=60, stale-while-revalidate=300',
           vary: 'Accept, Accept-Language',
@@ -544,6 +874,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         });
         return;
       }
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
       const [toolDefs, prompts] = await Promise.all([listPublicTools(), listPublicPromptNames()]);
       const tools = toolDefs.map((t) => t.name);
       sendJson(
@@ -576,27 +908,50 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           link: discoveryLinkHeader,
           'content-signal': CONTENT_SIGNAL_HEADER,
         },
-        req,
+        headOnly,
       );
       return;
     }
 
     if (url.pathname === '/mcp') {
-      if (req.method !== 'POST') {
+      setBaseSecurityHeaders(res, req, 'api');
+      setCors(res, req, corsOrigin, allowedOrigins);
+      res.setHeader('cache-control', 'no-store');
+
+      // Origin validation for MCP Streamable HTTP (DNS rebinding & cross-site protection)
+      const origin = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+      if (origin) {
+        if (allowedOrigins && !allowedOrigins.has(origin)) {
+          sendJson(res, 403, { jsonrpc: '2.0', error: { code: -32000, message: 'Forbidden origin.' }, id: null });
+          return;
+        }
+        if (loopbackOnly && !allowedOrigins && !isLoopbackOriginHeader(origin)) {
+          sendJson(res, 403, { jsonrpc: '2.0', error: { code: -32000, message: 'Forbidden origin.' }, id: null });
+          return;
+        }
+      }
+
+      if (method !== 'POST') {
         res.setHeader('allow', 'POST, OPTIONS');
-        sendJson(res, 405, {
-          jsonrpc: '2.0',
-          error: { code: -32000, message: 'Method not allowed. Use POST /mcp (stateless Streamable HTTP).' },
-          id: null,
-        });
+        sendJson(
+          res,
+          405,
+          {
+            jsonrpc: '2.0',
+            error: { code: -32000, message: 'Method not allowed. Use POST /mcp (stateless Streamable HTTP).' },
+            id: null,
+          },
+          undefined,
+          headOnly,
+        );
         return;
       }
 
-      if (!limiter.allow(clientIp(req))) {
-        res.setHeader('retry-after', '60');
-        sendJson(res, 429, {
+      const contentType = (req.headers['content-type'] ?? '').toLowerCase();
+      if (!contentType.includes('application/json')) {
+        sendJson(res, 415, {
           jsonrpc: '2.0',
-          error: { code: -32000, message: 'Rate limit exceeded. Please slow down.' },
+          error: { code: -32700, message: 'Unsupported Media Type. Expected application/json.' },
           id: null,
         });
         return;
@@ -611,31 +966,65 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         });
         return;
       }
+
+      const batchCost = Array.isArray(parsed.value) ? parsed.value.length : 1;
+      const rl = mcpLimiter.check(ip, Date.now(), batchCost);
+      setRateLimitHeaders(res, rl);
+      if (!rl.allowed) {
+        res.setHeader('retry-after', String(rl.resetSeconds));
+        sendJson(res, 429, {
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'Rate limit exceeded. Please slow down.' },
+          id: null,
+        });
+        return;
+      }
+
+      if (inflightMcp >= maxConcurrentMcp) {
+        res.setHeader('retry-after', '5');
+        sendJson(res, 503, {
+          jsonrpc: '2.0',
+          error: { code: -32000, message: 'Server busy. Please retry shortly.' },
+          id: null,
+        });
+        return;
+      }
+
       if (req.headers['x-dk-mcp-bg'] !== '1') {
         stats.recordFromJsonRpcBody(parsed.value);
       }
 
-      const mcpServer = createPublicServer({ dbaHttp, elpriser, websiteUrl: publicOrigin });
+      inflightMcp += 1;
+      const mcpServer = createPublicServer({ ...publicClients, websiteUrl: publicOrigin });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-      res.on('close', () => {
+      let cleanedUp = false;
+      const cleanup = () => {
+        if (cleanedUp) return;
+        cleanedUp = true;
+        inflightMcp = Math.max(0, inflightMcp - 1);
         void transport.close().catch(() => undefined);
         void mcpServer.close().catch(() => undefined);
-      });
+      };
+      res.once('close', cleanup);
       try {
         await mcpServer.connect(transport);
         await transport.handleRequest(req, res, parsed.value);
       } catch (e) {
+        log(`dk-mcp /mcp error: ${(e as Error).message}`);
         if (!res.headersSent) {
           sendJson(res, 500, {
             jsonrpc: '2.0',
-            error: { code: -32603, message: (e as Error).message || 'Internal server error' },
+            error: { code: -32603, message: 'Internal server error' },
             id: null,
           });
         }
+      } finally {
+        if (res.writableEnded) cleanup();
       }
       return;
     }
 
+    setBaseSecurityHeaders(res, req, 'api');
     sendJson(
       res,
       404,
@@ -644,9 +1033,15 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           'Not found. MCP endpoint is POST /mcp; discovery is GET /.well-known/mcp/server-card.json, GET /.well-known/ai-catalog.json, GET /.well-known/agent-skills/index.json, GET /llms.txt; health is GET /health; status is GET /status.json.',
       },
       undefined,
-      req,
+      headOnly,
     );
   });
+
+  // Harden Node HTTP server timeouts against Slowloris / slow-body attacks
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 64;
 
   server.on('close', () => statusMonitor.stop());
   return server;
@@ -658,10 +1053,29 @@ export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Serve
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
   const enableStatusProbe = opts.enableStatusProbe ?? process.env.DK_STATUS_PROBE !== '0';
   const stats = opts.stats ?? new PublicStatsStore({ statsFile: opts.statsFile });
-  const server = createPublicHttpApp({ ...opts, stats, log, enableStatusProbe });
-  const onExit = () => stats.flushNow();
-  process.once('SIGTERM', onExit);
-  process.once('SIGINT', onExit);
+  const server = createPublicHttpApp({ ...opts, host, stats, log, enableStatusProbe });
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    log(`dk-mcp received ${signal}; draining connections and flushing stats...`);
+    stats.flushNow();
+    server.closeIdleConnections?.();
+    const forceTimer = setTimeout(() => {
+      log('dk-mcp shutdown timed out; forcing exit.');
+      process.exit(0);
+    }, 8_000);
+    forceTimer.unref?.();
+    server.close(() => {
+      clearTimeout(forceTimer);
+      stats.flushNow();
+      process.exit(0);
+    });
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve());

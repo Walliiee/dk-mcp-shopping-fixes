@@ -50,7 +50,10 @@ export function registerHavTools(server: McpServer, vejr: VejrClient = new VejrC
           current: 'sea_surface_temperature,wave_height,wave_period',
           timezone: 'Europe/Copenhagen',
         });
-        const res = await fetch(`${MARINE_URL}?${qs}`, { headers: { accept: 'application/json' } });
+        const res = await fetch(`${MARINE_URL}?${qs}`, {
+          headers: { accept: 'application/json' },
+          signal: AbortSignal.timeout(12_000),
+        });
         if (!res.ok) throw new Error(`Marine API answered HTTP ${res.status}`);
         const data = (await res.json()) as {
           current?: { time?: string; sea_surface_temperature?: number | null; wave_height?: number | null; wave_period?: number | null };

@@ -90,7 +90,10 @@ export class AdresserClient {
 
   private async get<T>(path: string, params: Record<string, string> = {}): Promise<T> {
     const qs = new URLSearchParams({ ...params, token: this.token });
-    const res = await this.fetchImpl(`${BASE}${path}?${qs}`, { headers: { accept: 'application/json' } });
+    const res = await this.fetchImpl(`${BASE}${path}?${qs}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`Adressevælger answered HTTP ${res.status}`);
     const data = (await res.json()) as { status?: string; beskrivelse?: string } & T;
     if (data.status && data.status !== 'ok') {

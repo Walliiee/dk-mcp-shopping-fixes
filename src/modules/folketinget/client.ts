@@ -31,7 +31,10 @@ export class FolketingetClient {
       const safe = query.trim().replace(/'/g, "''");
       params.push(`$filter=${encodeURIComponent(`substringof('${safe}',titel)`)}`);
     }
-    const res = await this.fetchImpl(`${BASE}/Sag?${params.join('&')}`, { headers: { accept: 'application/json' } });
+    const res = await this.fetchImpl(`${BASE}/Sag?${params.join('&')}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`Folketinget ODA answered HTTP ${res.status}`);
     const data = (await res.json()) as { value?: FtCase[] };
     return data.value ?? [];
@@ -43,6 +46,7 @@ export class FolketingetClient {
     const filter = encodeURIComponent(`substringof('${safe}',navn)`);
     const res = await this.fetchImpl(`${BASE}/Akt%C3%B8r?$top=${top}&$filter=${filter}`, {
       headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`Folketinget ODA answered HTTP ${res.status}`);
     const data = (await res.json()) as { value?: FtActor[] };

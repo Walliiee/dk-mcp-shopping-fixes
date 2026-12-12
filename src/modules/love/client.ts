@@ -4,7 +4,10 @@
  * Full statutory XML: https://www.retsinformation.dk{retsinfoLink}/xml
  */
 
+import { fetchWithRedirectGuard } from '../../core/http-guard.js';
+
 const BASE = 'https://www.retsinformation.dk';
+const RETSINFO_HOST_RE = /^www\.retsinformation\.dk$/;
 const UA = 'dk-mcp/0.1 (+https://dkmcp.dk)';
 
 export interface LoveHit {
@@ -111,13 +114,15 @@ export class LoveClient {
 
   async fetchXml(eliLink: string): Promise<{ url: string; title: string; paragraffer: ParsedParagraf[] }> {
     const cleanPath = eliLink.trim().replace(/^https?:\/\/www\.retsinformation\.dk/i, '').replace(/\/xml$/i, '');
-    if (!cleanPath.startsWith('/eli/')) {
+    if (!/^\/eli\/[a-z0-9/_-]+$/i.test(cleanPath) || cleanPath.includes('..') || cleanPath.includes('//')) {
       throw new Error(`Expected an ELI link starting with "/eli/" (from love_search), got "${eliLink}".`);
     }
-    const res = await this.fetchImpl(`${BASE}${cleanPath}/xml`, {
-      headers: { 'user-agent': UA, accept: 'application/xml, text/xml' },
-      signal: AbortSignal.timeout(12_000),
-    });
+    const { res } = await fetchWithRedirectGuard(
+      this.fetchImpl,
+      `${BASE}${cleanPath}/xml`,
+      { headers: { 'user-agent': UA, accept: 'application/xml, text/xml' } },
+      { allowedHostPattern: RETSINFO_HOST_RE, label: 'Retsinformation', timeoutMs: 12_000 },
+    );
     if (!res.ok) throw new Error(`Retsinformation XML (${cleanPath}) answered HTTP ${res.status}`);
     const xml = await res.text();
     const titleMatch =

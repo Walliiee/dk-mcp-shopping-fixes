@@ -97,6 +97,7 @@ export class TilbudClient {
     });
     const res = await this.fetchImpl(`${BASE}/offers/search?${qs}`, {
       headers: { 'user-agent': UA, accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`eTilbudsavis answered HTTP ${res.status}`);
     let offers = (await res.json()) as TilbudOffer[];
@@ -124,6 +125,7 @@ export class TilbudClient {
     });
     const res = await this.fetchImpl(`${BASE}/catalogs?${qs}`, {
       headers: { 'user-agent': UA, accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`eTilbudsavis catalogs answered HTTP ${res.status}`);
     let catalogs = (await res.json()) as TilbudCatalog[];

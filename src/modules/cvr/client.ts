@@ -52,6 +52,7 @@ export class CvrClient {
   private async get<T>(path: string): Promise<T> {
     const res = await this.fetchImpl(`${BASE}${path}`, {
       headers: { accept: 'application/json', 'user-agent': UA },
+      signal: AbortSignal.timeout(12_000),
     });
     if (res.status === 404) throw new Error('CVR record not found.');
     if (!res.ok) throw new Error(`CVR API answered HTTP ${res.status}`);
