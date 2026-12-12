@@ -9,7 +9,13 @@
  *     animated onboarding stepper, interactive service modals, and live POST /mcp demo
  */
 
-import { SKARNLABS_HEAD_ASSETS, SKARNLABS_LOGO_SVG } from './brand.js';
+import {
+  SKARNLABS_HEAD_ASSETS,
+  SKARNLABS_LOGO_SVG,
+  SKARNLABS_SHARDS_CSS,
+  SKARNLABS_SHARDS_HTML,
+  SKARNLABS_SHARDS_SCRIPT,
+} from './brand.js';
 import type { UiLang } from './i18n.js';
 
 interface ServiceCopy {
@@ -734,7 +740,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     }
     a { color: inherit; text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .wrap { max-width: 1000px; margin: 0 auto; padding: 26px max(18px, 4vw) 88px; }
+    .wrap { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 26px max(18px, 4vw) 88px; }
+    ${SKARNLABS_SHARDS_CSS}
 
     /* Signature Skarnlabs chamfered plate */
     .plate {
@@ -1043,6 +1050,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
   </style>
 </head>
 <body>
+  ${SKARNLABS_SHARDS_HTML}
   <div class="wrap">
     <header class="fade-1">
       <a class="plate mark" href="https://skarnlabs.dk">
@@ -1387,6 +1395,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         window._tt = setTimeout(() => t.classList.remove('show'), 2000);
       });
     }
+    ${SKARNLABS_SHARDS_SCRIPT}
   </script>
 </body>
 </html>`;

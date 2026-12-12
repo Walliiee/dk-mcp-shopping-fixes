@@ -3,7 +3,8 @@
  *   - Official shattered geometric "SL" SVG mark & favicon
  *   - Schibsted Grotesk (500/700/900) + JetBrains Mono (500/700)
  *   - Signal Yellow (#EAFF00) + Deep Ink (#0a0a0a) + Lens Orange (#FF7A00)
- *   - Chamfered polygon plate geometry (--ch: 12px)
+ *   - Chamfered polygon plate geometry (--ch: 11px)
+ *   - Subtle scroll-morphing geometric grey shards (inspired by skarnlabs.dk .shard layers)
  */
 
 export const SKARNLABS_LOGO_PATH =
@@ -22,4 +23,113 @@ export const SKARNLABS_HEAD_ASSETS = `
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Schibsted+Grotesk:wght@500;700;900&display=swap" rel="stylesheet" />
+`;
+
+export const SKARNLABS_SHARDS_CSS = `
+    .shard {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      will-change: clip-path;
+    }
+    .shard[data-i="0"] { background: rgba(17, 17, 18, 0.048); }
+    .shard[data-i="1"] { background: rgba(17, 17, 18, 0.032); }
+    .shard[data-i="2"] { background: rgba(82, 82, 76, 0.042); }
+    .shard[data-i="3"] { background: rgba(17, 17, 18, 0.024); }
+`;
+
+export const SKARNLABS_SHARDS_HTML = `
+  <div class="shard" data-i="0" aria-hidden="true"></div>
+  <div class="shard" data-i="1" aria-hidden="true"></div>
+  <div class="shard" data-i="2" aria-hidden="true"></div>
+  <div class="shard" data-i="3" aria-hidden="true"></div>
+`;
+
+export const SKARNLABS_SHARDS_SCRIPT = `
+    (function initScrollShards() {
+      const els = Array.from(document.querySelectorAll('.shard'));
+      if (!els.length) return;
+      // 4 scroll scenes x 4 shards x 5-vertex viewport percentage polygons
+      const SCENES = [
+        [
+          [[68, 0], [100, 0], [100, 44], [84, 52], [60, 18]],
+          [[0, 56], [24, 46], [34, 78], [14, 100], [0, 100]],
+          [[76, 62], [100, 50], [100, 88], [86, 100], [66, 86]],
+          [[0, 0], [28, 0], [16, 22], [4, 28], [0, 18]]
+        ],
+        [
+          [[52, 0], [92, 0], [100, 26], [76, 40], [46, 14]],
+          [[0, 30], [18, 20], [30, 58], [10, 76], [0, 68]],
+          [[62, 54], [100, 38], [100, 76], [78, 94], [54, 74]],
+          [[8, 82], [38, 74], [48, 100], [18, 100], [0, 94]]
+        ],
+        [
+          [[0, 8], [32, 0], [46, 24], [22, 44], [0, 36]],
+          [[66, 10], [100, 0], [100, 52], [80, 60], [58, 34]],
+          [[0, 66], [28, 58], [40, 88], [18, 100], [0, 100]],
+          [[56, 76], [90, 66], [100, 92], [74, 100], [48, 94]]
+        ],
+        [
+          [[14, 0], [50, 0], [38, 28], [12, 34], [0, 14]],
+          [[74, 18], [100, 8], [100, 62], [82, 72], [64, 42]],
+          [[0, 50], [22, 42], [34, 74], [12, 94], [0, 84]],
+          [[58, 66], [100, 56], [100, 100], [68, 100], [48, 86]]
+        ]
+      ];
+
+      const toPoly = (pts) => 'polygon(' + pts.map(([x, y]) => x.toFixed(2) + '% ' + y.toFixed(2) + '%').join(', ') + ')';
+      const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+      const render = (p) => {
+        const clamped = Math.max(0, Math.min(1, p));
+        const maxIdx = SCENES.length - 1;
+        const scaled = clamped * maxIdx;
+        const idx = Math.min(maxIdx - 1, Math.floor(scaled));
+        const localT = ease(scaled - idx);
+        const from = SCENES[idx];
+        const to = SCENES[idx + 1];
+        for (let i = 0; i < els.length; i++) {
+          const a = from[i];
+          const b = to[i];
+          const pts = a.map(([ax, ay], k) => [
+            ax + (b[k][0] - ax) * localT,
+            ay + (b[k][1] - ay) * localT
+          ]);
+          els[i].style.clipPath = toPoly(pts);
+        }
+      };
+
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const getTarget = () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        return Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      };
+
+      let current = getTarget();
+      let target = current;
+      let raf = 0;
+      render(current);
+      if (reduced) return;
+
+      const tick = () => {
+        current += (target - current) * 0.14;
+        if (Math.abs(target - current) < 0.0004) {
+          current = target;
+          render(current);
+          raf = 0;
+          return;
+        }
+        render(current);
+        raf = requestAnimationFrame(tick);
+      };
+
+      const onScroll = () => {
+        target = getTarget();
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+    })();
 `;

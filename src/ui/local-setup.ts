@@ -17,7 +17,13 @@ import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '../setup.js';
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
 import { VERSION } from '../version.js';
-import { SKARNLABS_HEAD_ASSETS, SKARNLABS_LOGO_SVG } from './brand.js';
+import {
+  SKARNLABS_HEAD_ASSETS,
+  SKARNLABS_LOGO_SVG,
+  SKARNLABS_SHARDS_CSS,
+  SKARNLABS_SHARDS_HTML,
+  SKARNLABS_SHARDS_SCRIPT,
+} from './brand.js';
 import { detectLang, type UiLang } from './i18n.js';
 
 interface PendingAuth {
@@ -185,7 +191,8 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       line-height: 1.55;
     }
     a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .wrap { max-width: 900px; margin: 0 auto; padding: 26px max(18px, 4vw) 80px; }
+    .wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 26px max(18px, 4vw) 80px; }
+    ${SKARNLABS_SHARDS_CSS}
     .plate {
       background: var(--ink-card);
       color: var(--sig);
@@ -305,6 +312,7 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
   </style>
 </head>
 <body>
+  ${SKARNLABS_SHARDS_HTML}
   <div class="wrap">
     <header>
       <div class="plate brand">${SKARNLABS_LOGO_SVG}<span data-i18n="brandLabel">${c.brandLabel}</span></div>
@@ -490,6 +498,7 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       else showMsg('desktopMsg', r.error || dict.desktopFailed, false);
     }
     refreshStatus();
+    ${SKARNLABS_SHARDS_SCRIPT}
   </script>
 </body>
 </html>`;
