@@ -1805,20 +1805,20 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       };
 
       callMcpTool('elpriser_cheapest', { area: 'DK2', hours: 2 }).then((txt) => {
-        const m = txt.match(/([0-9]+[.,][0-9]+)\s*(?:DKK|kr)\/kWh/i);
-        const hr = txt.match(/(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})/);
+        const m = txt.match(/([0-9]+[.,][0-9]+)\\s*(?:DKK|kr)[/]kWh/i);
+        const hr = txt.match(/(\\d{2}:\\d{2})[^\\n]*?(\\d{2}:\\d{2})/);
         if (m) setTile('hzPowerTile', 'hzPowerVal', 'hzPowerSub', m[1].replace('.', ',') + ' kr/kWh', hr ? hr[1] + '–' + hr[2] : 'Energinet DK2');
       }).catch(() => {});
 
       callMcpTool('dk_weather', { place: 'København', days: 1 }).then((txt) => {
-        const temp = txt.match(/(-?\d+(?:[.,]\d+)?)\s*°C/);
-        const wind = txt.match(/(\d+(?:[.,]\d+)?)\s*m\/s/);
+        const temp = txt.match(/(-?\\d+(?:[.,]\\d+)?)\\s*°C/);
+        const wind = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m[/]s/);
         if (temp) setTile('hzWeatherTile', 'hzWeatherVal', 'hzWeatherSub', temp[1].replace('.', ',') + '°C', wind ? wind[1].replace('.', ',') + ' m/s · DMI' : 'DMI Harmonie');
       }).catch(() => {});
 
       callMcpTool('dk_sea_temp', { spot: 'amager strand' }).then((txt) => {
-        const temp = txt.match(/(-?\d+(?:[.,]\d+)?)\s*°C/);
-        const wave = txt.match(/(\d+(?:[.,]\d+)?)\s*m\b/);
+        const temp = txt.match(/(-?\\d+(?:[.,]\\d+)?)\\s*°C/);
+        const wave = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m\\b/);
         if (temp) setTile('hzSeaTile', 'hzSeaVal', 'hzSeaSub', temp[1].replace('.', ',') + '°C', wave ? wave[1].replace('.', ',') + ' m · Amager' : 'Amager Strand');
       }).catch(() => {});
     })();

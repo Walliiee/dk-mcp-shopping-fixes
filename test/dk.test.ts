@@ -174,6 +174,9 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.match(enText, /#EAFF00/);
     assert.match(enText, /Schibsted Grotesk/);
     assert.match(enText, /class="mark__logo"/);
+    const localScript = enText.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.ok(localScript, 'missing inline script in local setup UI');
+    new Function(localScript);
 
     const daHtml = await fetch(`http://127.0.0.1:${port}/`, { headers: { 'accept-language': 'da-DK,da;q=0.9,en;q=0.8' } });
     assert.equal(daHtml.status, 200);
@@ -210,6 +213,9 @@ test('public HTTP server exposes only the 11 zero-PII Danish tools and blocks pe
     assert.match(htmlText, /#EAFF00/);
     assert.match(htmlText, /Schibsted Grotesk/);
     assert.match(htmlText, /class="mark__logo"/);
+    const landingScript = htmlText.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.ok(landingScript, 'missing inline script in landing page');
+    new Function(landingScript);
 
     const daHtml = await fetch(`${base}/`, {
       headers: { accept: 'text/html', 'accept-language': 'da,en;q=0.8' },
