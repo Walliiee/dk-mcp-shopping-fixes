@@ -2159,7 +2159,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .lang-btn.active { background: var(--ink); color: var(--on-dark); }
 
     /* Hero — Option C: 3-size type scale + 4 Live Tiles as Stage Tabs */
-    .hero { padding: 56px 0 32px; }
+    .hero { padding: 56px 0 32px; scroll-margin-top: 200px; }
+    section[id] { scroll-margin-top: 24px; }
     .hero-head { margin-bottom: 36px; }
     h1 {
       font-size: clamp(32px, 4.4vw, 42px);
@@ -2180,6 +2181,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: grid;
       gap: 12px;
       margin-bottom: 32px;
+      overflow-anchor: none;
       animation: fadeLift .65s .08s cubic-bezier(.16,1,.3,1) both;
     }
     .stage {
@@ -2263,7 +2265,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1.65;
       color: var(--ink);
       white-space: pre-wrap;
-      min-height: 92px;
+      height: 168px;
+      min-height: 168px;
       max-height: 230px;
       overflow-y: auto;
     }
@@ -4152,8 +4155,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
 
     function triggerFromHorizon(toolName, args) {
-      const liveEl = document.getElementById('live');
-      if (liveEl) liveEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       runDemo(toolName, args, null);
     }
 
@@ -4586,8 +4588,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       decodeIdx = i;
       clearInterval(decodeTimer);
       renderDecode(true, true, false);
-      const liveEl = document.getElementById('live');
-      if (liveEl && window.scrollY > 140) liveEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function triggerCustomStage(sig, q, tool, args) {
@@ -4598,8 +4599,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       if (sigEl) sigEl.textContent = sig;
       if (qEl) animateDecodeText(qEl, q, true);
       loadStageAnswer(tool, args, false);
-      const liveEl = document.getElementById('live');
-      if (liveEl && window.scrollY > 140) liveEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function resetDecodeTimer() {
