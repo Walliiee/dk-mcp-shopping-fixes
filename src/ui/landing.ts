@@ -2106,19 +2106,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       height: 48px;
       width: auto;
       overflow: visible;
-      filter: drop-shadow(0 1px 0 rgba(20, 20, 19, 0.12));
+      filter: drop-shadow(0 2px 5px rgba(20, 20, 19, 0.16)) drop-shadow(0 1px 1.5px rgba(20, 20, 19, 0.08));
     }
     .dk-wordmark__glyph {
       font-family: var(--font-sans);
       font-weight: 900;
       font-size: 56px;
       letter-spacing: -0.03em;
-    }
-    .dk-wordmark__outline {
-      fill: rgba(20, 20, 19, 0.42);
-      stroke: rgba(20, 20, 19, 0.42);
-      stroke-width: 4px;
-      stroke-linejoin: round;
     }
     .dk-wordmark__mask-text {
       fill: #ffffff;
@@ -3407,7 +3401,6 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
               <stop offset="100%" stop-color="#ffffff" stop-opacity="0.22" />
             </linearGradient>
           </defs>
-          <text x="3" y="47" class="dk-wordmark__glyph dk-wordmark__outline" aria-hidden="true">DK-MCP</text>
           <g mask="url(#dkFlagMask)">
             <rect x="0" y="0" width="268" height="56" fill="#C8102E" />
             <g class="dk-flag-wave">
