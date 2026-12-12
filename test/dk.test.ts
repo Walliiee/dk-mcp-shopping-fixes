@@ -213,6 +213,8 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const enText = await html.text();
     assert.match(enText, /Skarnlabs · DK-MCP Local Setup/);
+    assert.match(enText, /03 \/ Connect Your AI Client/);
+    assert.match(enText, /Copy MCP JSON/);
     assert.match(enText, /#EAFF00/);
     assert.match(enText, /Schibsted Grotesk/);
     assert.match(enText, /class="mark__logo"/);
@@ -222,7 +224,10 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
 
     const daHtml = await fetch(`http://127.0.0.1:${port}/`, { headers: { 'accept-language': 'da-DK,da;q=0.9,en;q=0.8' } });
     assert.equal(daHtml.status, 200);
-    assert.match(await daHtml.text(), /Styr dine danske AI-værktøjer\./);
+    const localDaText = await daHtml.text();
+    assert.match(localDaText, /Styr dine danske AI-værktøjer\./);
+    assert.match(localDaText, /03 \/ Forbind din AI-klient/);
+    assert.match(localDaText, /Kopiér MCP JSON/);
 
     const st = await fetch(`http://127.0.0.1:${port}/api/status`);
     assert.equal(st.status, 200);
@@ -266,6 +271,14 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=header/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=footer/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
+    for (const id of ['chatgpt', 'claude', 'gemini', 'codex', 'cursor', 'vscode', 'windsurf', 'generic']) {
+      assert.match(htmlText, new RegExp(`data-client-tab="${id}"`), `missing client tab ${id}`);
+      assert.match(htmlText, new RegExp(`data-client-pill="${id}"`), `missing client pill ${id}`);
+    }
+    assert.match(htmlText, /gemini mcp add --transport http dk/);
+    assert.match(htmlText, /codex mcp add dk --url/);
+    assert.match(htmlText, /claude mcp add --transport http dk/);
+    assert.match(htmlText, /Any MCP/);
     assert.match(htmlText, /#EAFF00/);
     assert.match(htmlText, /Schibsted Grotesk/);
     assert.match(htmlText, /class="mark__logo"/);
@@ -288,6 +301,8 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
     assert.match(daText, /Svømmehaller/);
+    assert.match(daText, /Opsætningsguides:/);
+    assert.match(daText, /Anden MCP/);
 
     const discoveryRes = await fetch(`${base}/`, { headers: { accept: 'application/json' } });
     assert.equal(discoveryRes.status, 200);

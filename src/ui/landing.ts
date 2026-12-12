@@ -39,6 +39,19 @@ interface ServiceCopy {
   tools: string[];
 }
 
+interface ClientSnippet {
+  label: string;
+  code: string;
+  toast: string;
+}
+
+interface ClientGuide {
+  id: string;
+  name: string;
+  note: string;
+  snippets: ClientSnippet[];
+}
+
 interface LandingCopy {
   title: string;
   description: string;
@@ -53,6 +66,7 @@ interface LandingCopy {
   how2: string;
   how3: string;
   worksLine: string;
+  worksWithLabel: string;
   horizonKicker: string;
   hzPower: string;
   hzWeather: string;
@@ -135,6 +149,7 @@ interface LandingCopy {
   techCliLabel: string;
   techJsonLabel: string;
   techProtoNote: string;
+  clients: ClientGuide[];
   svcDbaPubName: string;
   svcDbaPubDesc: string;
   svcElName: string;
@@ -196,17 +211,152 @@ interface LandingCopy {
   services: Record<string, ServiceCopy>;
 }
 
+function buildClientGuides(mcpUrl: string, lang: UiLang): ClientGuide[] {
+  const genericJson = JSON.stringify({ mcpServers: { dk: { url: mcpUrl } } }, null, 2);
+  const geminiJson = JSON.stringify({ mcpServers: { dk: { httpUrl: mcpUrl } } }, null, 2);
+  const vscodeJson = JSON.stringify({ servers: { dk: { type: 'http', url: mcpUrl } } }, null, 2);
+  const codexToml = `[mcp_servers.dk]\nurl = ${JSON.stringify(mcpUrl)}`;
+
+  if (lang === 'da') {
+    return [
+      {
+        id: 'chatgpt',
+        name: 'ChatGPT',
+        note: 'Web: Plugins → + → Tilføj brugerdefineret MCP-server (ingen auth). Desktop: Indstillinger → MCP-servere → Tilføj server → Streamable HTTP.',
+        snippets: [{ label: 'MCP-server URL (Streamable HTTP)', code: mcpUrl, toast: 'MCP-URL kopieret' }],
+      },
+      {
+        id: 'claude',
+        name: 'Claude',
+        note: 'Claude.ai & Desktop: Tilpas → Connectors → + → Tilføj brugerdefineret connector (intet login). Eller brug Claude Code CLI herunder.',
+        snippets: [
+          { label: 'Connector URL (Claude.ai / Desktop)', code: mcpUrl, toast: 'MCP-URL kopieret' },
+          { label: 'Claude Code CLI', code: `claude mcp add --transport http dk ${mcpUrl}`, toast: 'CLI-kommando kopieret' },
+        ],
+      },
+      {
+        id: 'gemini',
+        name: 'Gemini',
+        note: 'Kør Gemini CLI-kommandoen eller tilføj httpUrl i ~/.gemini/settings.json (bruger) eller .gemini/settings.json (projekt).',
+        snippets: [
+          { label: 'Gemini CLI', code: `gemini mcp add --transport http dk ${mcpUrl}`, toast: 'CLI-kommando kopieret' },
+          { label: '~/.gemini/settings.json', code: geminiJson, toast: 'JSON-konfig kopieret' },
+        ],
+      },
+      {
+        id: 'codex',
+        name: 'Codex',
+        note: 'Tilføj via OpenAI Codex CLI eller indsæt i ~/.codex/config.toml (virker i Codex CLI og Codex App).',
+        snippets: [
+          { label: 'Codex CLI', code: `codex mcp add dk --url ${mcpUrl}`, toast: 'CLI-kommando kopieret' },
+          { label: '~/.codex/config.toml', code: codexToml, toast: 'TOML-konfig kopieret' },
+        ],
+      },
+      {
+        id: 'cursor',
+        name: 'Cursor',
+        note: 'Åbn Indstillinger → Tools & MCP → Add Custom MCP, eller indsæt i ~/.cursor/mcp.json (eller .cursor/mcp.json).',
+        snippets: [{ label: '~/.cursor/mcp.json', code: genericJson, toast: 'JSON-konfig kopieret' }],
+      },
+      {
+        id: 'vscode',
+        name: 'VS Code',
+        note: 'Command Palette → MCP: Add Server… → HTTP, eller gem i .vscode/mcp.json (VS Code & Copilot bruger "servers" og "type": "http").',
+        snippets: [{ label: '.vscode/mcp.json', code: vscodeJson, toast: 'JSON-konfig kopieret' }],
+      },
+      {
+        id: 'windsurf',
+        name: 'Windsurf / Devin',
+        note: 'Åbn Customize → MCPs (eller Cascade → Open MCP config file) og indsæt i ~/.config/devin/mcp_config.json eller ~/.codeium/windsurf/mcp_config.json.',
+        snippets: [{ label: 'mcp_config.json', code: genericJson, toast: 'JSON-konfig kopieret' }],
+      },
+      {
+        id: 'generic',
+        name: 'Anden MCP',
+        note: 'Virker med enhver klient der understøtter MCP Streamable HTTP (ingen OAuth, ingen API-nøgle) — eller lokal stdio via installeren ovenfor.',
+        snippets: [
+          { label: 'Streamable HTTP-endpoint', code: mcpUrl, toast: 'MCP-URL kopieret' },
+          { label: 'Generisk MCP JSON', code: genericJson, toast: 'JSON-konfig kopieret' },
+        ],
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'chatgpt',
+      name: 'ChatGPT',
+      note: 'Web: Plugins → + → Add custom MCP server (no auth). Desktop: Settings → MCP servers → Add server → Streamable HTTP.',
+      snippets: [{ label: 'MCP Server URL (Streamable HTTP)', code: mcpUrl, toast: 'Copied MCP URL' }],
+    },
+    {
+      id: 'claude',
+      name: 'Claude',
+      note: 'Claude.ai & Desktop: Customize → Connectors → + → Add custom connector (no sign-in needed). Or use Claude Code CLI below.',
+      snippets: [
+        { label: 'Connector URL (Claude.ai / Desktop)', code: mcpUrl, toast: 'Copied MCP URL' },
+        { label: 'Claude Code CLI', code: `claude mcp add --transport http dk ${mcpUrl}`, toast: 'Copied CLI command' },
+      ],
+    },
+    {
+      id: 'gemini',
+      name: 'Gemini',
+      note: 'Run the Gemini CLI command or add httpUrl to ~/.gemini/settings.json (user) or .gemini/settings.json (project).',
+      snippets: [
+        { label: 'Gemini CLI', code: `gemini mcp add --transport http dk ${mcpUrl}`, toast: 'Copied CLI command' },
+        { label: '~/.gemini/settings.json', code: geminiJson, toast: 'Copied JSON config' },
+      ],
+    },
+    {
+      id: 'codex',
+      name: 'Codex',
+      note: 'Add via OpenAI Codex CLI or paste into ~/.codex/config.toml (works in Codex CLI and Codex App).',
+      snippets: [
+        { label: 'Codex CLI', code: `codex mcp add dk --url ${mcpUrl}`, toast: 'Copied CLI command' },
+        { label: '~/.codex/config.toml', code: codexToml, toast: 'Copied TOML config' },
+      ],
+    },
+    {
+      id: 'cursor',
+      name: 'Cursor',
+      note: 'Open Settings → Tools & MCP → Add Custom MCP, or add to ~/.cursor/mcp.json (or .cursor/mcp.json).',
+      snippets: [{ label: '~/.cursor/mcp.json', code: genericJson, toast: 'Copied JSON config' }],
+    },
+    {
+      id: 'vscode',
+      name: 'VS Code',
+      note: 'Command Palette → MCP: Add Server… → HTTP, or save in .vscode/mcp.json (VS Code & Copilot use "servers" and "type": "http").',
+      snippets: [{ label: '.vscode/mcp.json', code: vscodeJson, toast: 'Copied JSON config' }],
+    },
+    {
+      id: 'windsurf',
+      name: 'Windsurf / Devin',
+      note: 'Open Customize → MCPs (or Cascade → Open MCP config file) and add to ~/.config/devin/mcp_config.json or ~/.codeium/windsurf/mcp_config.json.',
+      snippets: [{ label: 'mcp_config.json', code: genericJson, toast: 'Copied JSON config' }],
+    },
+    {
+      id: 'generic',
+      name: 'Any MCP',
+      note: 'Works with any client supporting MCP Streamable HTTP (no OAuth, no API key required) — or local stdio via the installer above.',
+      snippets: [
+        { label: 'Streamable HTTP endpoint', code: mcpUrl, toast: 'Copied MCP URL' },
+        { label: 'Generic MCP JSON', code: genericJson, toast: 'Copied JSON config' },
+      ],
+    },
+  ];
+}
+
 export function buildCopy(mcpUrl: string, version: string): Record<UiLang, LandingCopy> {
   return {
     en: {
       title: 'DK-MCP — Everyday Denmark, connected · Skarnlabs',
       description:
-        'One open-source MCP server for everyday life in Denmark, built by Skarnlabs. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
+        'One open-source MCP server for everyday life in Denmark, built by Skarnlabs. Works with ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, Windsurf, and any MCP client.',
       navLive: 'Try',
       navServices: 'Services',
       navPrivacy: 'Privacy',
       h1: 'Everyday Denmark, connected',
-      stageSub: 'One MCP link that gives Claude, ChatGPT, or Cursor live Danish data.',
+      stageSub: 'One MCP link that gives ChatGPT, Claude, Gemini, Cursor, and any MCP client live Danish data.',
       lead: 'Electricity prices, DBA, CVR, weather, news, and your own personal accounts — directly inside the AI you already use.',
       decodeItems: [
         { label: 'Power', sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
@@ -215,9 +365,10 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         { label: 'Denmark', sig: 'DK · CALENDAR', q: 'What week is it, and when is the next holiday?', tool: 'dk_holidays', args: {} },
       ],
       how1: '1. Copy the link',
-      how2: '2. Paste in Claude, ChatGPT, or Cursor',
+      how2: '2. Paste in ChatGPT, Claude, Gemini, or any MCP client',
       how3: '3. Ask in plain Danish or English',
       worksLine: 'No login, no tracking. Live in 10 seconds.',
+      worksWithLabel: 'Setup guides:',
       horizonKicker: 'Denmark, right now — live through this server',
       hzPower: 'Power · DK2',
       hzWeather: 'Copenhagen',
@@ -321,6 +472,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
+      clients: buildClientGuides(mcpUrl, 'en'),
       svcDbaPubName: 'DBA.dk',
       svcDbaPubDesc: 'Search listings & fair price checks',
       svcElName: 'Elpriser & CO2',
@@ -386,7 +538,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           title: 'DBA.dk Search & Price Check',
           sub: 'Research fair second-hand prices and browse DBA listings from any MCP client.',
           steps: [
-            ['Copy the hosted URL', `Add ${mcpUrl} in Claude, ChatGPT, Cursor, VS Code, or any MCP client.`],
+            ['Copy the hosted URL', `Add ${mcpUrl} in ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, or any MCP client.`],
             ['Ask for a price check', 'Try: "Hvad er en fair pris for en brugt Bugaboo Fox 3 på DBA?"'],
             ['Zero personal data', 'Read-only public search with polite caching. No DBA account needed.'],
           ],
@@ -674,12 +826,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
     da: {
       title: 'DK-MCP — Hverdagens Danmark, forbundet · Skarnlabs',
       description:
-        'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
+        'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, Windsurf og enhver MCP-klient.',
       navLive: 'Prøv',
       navServices: 'Tjenester',
       navPrivacy: 'Privatliv',
       h1: 'Hverdagens Danmark, forbundet',
-      stageSub: 'Ét MCP-link der giver Claude, ChatGPT eller Cursor adgang til live danske data.',
+      stageSub: 'Ét MCP-link der giver ChatGPT, Claude, Gemini, Cursor og enhver MCP-klient live danske data.',
       lead: 'Elpriser, DBA, CVR, vejr, nyheder og dine egne personlige konti — direkte i den AI, du allerede bruger.',
       decodeItems: [
         { label: 'Strøm', sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
@@ -688,9 +840,10 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         { label: 'Danmark', sig: 'DK · KALENDER', q: 'Hvilken uge er det, og hvornår er næste helligdag?', tool: 'dk_holidays', args: {} },
       ],
       how1: '1. Kopiér linket',
-      how2: '2. Indsæt i Claude, ChatGPT eller Cursor',
+      how2: '2. Indsæt i ChatGPT, Claude, Gemini eller en anden MCP-klient',
       how3: '3. Spørg på almindeligt dansk',
       worksLine: 'Ingen konto, ingen tracking. Klar på 10 sekunder.',
+      worksWithLabel: 'Opsætningsguides:',
       horizonKicker: 'Danmark lige nu — live gennem denne server',
       hzPower: 'Strøm · DK2',
       hzWeather: 'København',
@@ -794,6 +947,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
+      clients: buildClientGuides(mcpUrl, 'da'),
       svcDbaPubName: 'DBA.dk',
       svcDbaPubDesc: 'Søg annoncer og tjek fair brugtpriser',
       svcElName: 'Elpriser & CO2',
@@ -859,7 +1013,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           title: 'DBA.dk søgning & pristjek',
           sub: 'Undersøg fair brugtpriser og gennemse DBA-annoncer fra enhver MCP-klient.',
           steps: [
-            ['Kopiér den hostede URL', `Tilføj ${mcpUrl} i Claude, ChatGPT, Cursor, VS Code eller en anden MCP-klient.`],
+            ['Kopiér den hostede URL', `Tilføj ${mcpUrl} i ChatGPT, Claude, Gemini, Codex, Cursor, VS Code eller en anden MCP-klient.`],
             ['Bed om et pristjek', 'Prøv: "Hvad er en fair pris for en brugt Bugaboo Fox 3 på DBA?"'],
             ['Ingen persondata', 'Read-only offentlig søgning med skånsom caching. Ingen DBA-konto krævet.'],
           ],
@@ -1245,7 +1399,6 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   const lang: UiLang = opts.lang ?? 'en';
   const allCopy = buildCopy(mcpUrl, opts.version);
   const c = allCopy[lang];
-  const cursorJson = JSON.stringify({ mcpServers: { dk: { url: mcpUrl } } }, null, 2);
   const now = opts.now ?? new Date();
   const pulse = opts.pulse ?? null;
   const statsSnap = opts.stats ?? null;
@@ -1297,6 +1450,33 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         rawText: ssrPower.rawEn,
       }
     : null;
+
+  const initialClient = c.clients[0]!;
+  const heroClientPillsHtml = c.clients
+    .map(
+      (cl) =>
+        `<button class="client-pill" type="button" data-client-pill="${cl.id}" onclick="openClientSetup('${cl.id}')">${escapeHtml(cl.name)}</button>`,
+    )
+    .join('');
+  const clientTabsHtml = c.clients
+    .map(
+      (cl, idx) =>
+        `<button class="client-tab${idx === 0 ? ' active' : ''}" type="button" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" data-client-tab="${cl.id}" onclick="selectClientTab('${cl.id}')">${escapeHtml(cl.name)}</button>`,
+    )
+    .join('');
+  const initialClientPanelHtml = `
+            <p class="client-guide-note">${escapeHtml(initialClient.note)}</p>
+            ${initialClient.snippets
+              .map(
+                (sn, idx) => `<div>
+              <div class="tech-row-label">${escapeHtml(sn.label)}</div>
+              <div class="install-row"${sn.code.includes('\n') ? ' style="align-items:flex-start"' : ''}>
+                <pre class="cmd"${sn.code.includes('\n') ? ' style="white-space:pre"' : ''}>${escapeHtml(sn.code)}</pre>
+                <button class="btn ghost" type="button" onclick="copyClientSnippet(${idx}, this)">${escapeHtml(c.copyShort)}</button>
+              </div>
+            </div>`,
+              )
+              .join('')}`;
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -1617,6 +1797,38 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       font-size: 13.5px;
       color: var(--muted);
     }
+    .client-strip {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .client-strip-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .client-pill {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color .15s ease, border-color .15s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
+    }
+    .client-pill:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+    }
+    .client-pill:active { transform: scale(0.96); }
 
     /* Kinetic editorial reveals */
     @keyframes maskRise {
@@ -2086,6 +2298,33 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
     .tech-details[open] summary { color: var(--ink); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
     .tech-details[open] .tech-grid { animation: fadeLift .32s cubic-bezier(.16,1,.3,1) both; }
     .tech-grid { display: grid; gap: 12px; }
+    .client-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .client-tab {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .16s ease, color .16s ease, border-color .16s ease, transform .15s ease;
+    }
+    .client-tab:hover { color: var(--ink); border-color: var(--line-strong); }
+    .client-tab:active { transform: scale(0.96); }
+    .client-tab.active {
+      background: var(--ink);
+      color: var(--on-dark);
+      border-color: var(--ink);
+    }
+    .client-panel { display: grid; gap: 12px; }
+    .client-guide-note { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
     .tech-row-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
     .tech-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
 
@@ -2452,6 +2691,10 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
       </div>
       <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
+      <div class="client-strip" aria-label="AI client setup guides">
+        <span class="client-strip-label" data-i18n="worksWithLabel">${c.worksWithLabel}</span>
+        ${heroClientPillsHtml}
+      </div>
     </div>
 
     <section class="stats-section" id="stats">
@@ -2669,22 +2912,14 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
         </div>
       </div>
 
-      <details class="tech-details">
+      <details class="tech-details" id="techDetails">
         <summary data-i18n="techSummary">${c.techSummary}</summary>
         <div class="tech-grid">
-          <div>
-            <div class="tech-row-label" data-i18n="techCliLabel">${c.techCliLabel}</div>
-            <div class="install-row">
-              <pre class="cmd">claude mcp add dk --transport http ${mcpUrl}</pre>
-              <button class="btn ghost" onclick="copyText('claude mcp add dk --transport http ' + MCP_URL, COPY[LANG].copiedCli, this)" data-i18n="copyShort">${c.copyShort}</button>
-            </div>
+          <div class="client-tabs" role="tablist" aria-label="AI clients">
+            ${clientTabsHtml}
           </div>
-          <div>
-            <div class="tech-row-label" data-i18n="techJsonLabel">${c.techJsonLabel}</div>
-            <div class="install-row" style="align-items:flex-start">
-              <pre class="cmd" style="white-space:pre">${cursorJson}</pre>
-              <button class="btn ghost" onclick="copyText(CURSOR_JSON, COPY[LANG].copiedJson, this)" data-i18n="copyShort">${c.copyShort}</button>
-            </div>
+          <div class="client-panel" id="clientSetupPanel" role="tabpanel">
+            ${initialClientPanelHtml}
           </div>
           <p class="tech-note" data-i18n="techProtoNote">${c.techProtoNote}</p>
         </div>
@@ -2734,10 +2969,10 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   <div class="toast" id="toast"></div>
   <script>
     const MCP_URL = ${JSON.stringify(mcpUrl)};
-    const CURSOR_JSON = ${JSON.stringify(cursorJson)};
     const COPY = ${JSON.stringify(allCopy)};
     const INITIAL_STAGE = ${JSON.stringify(initialStagePayload)};
     let LANG = ${JSON.stringify(lang)};
+    let activeClientKey = 'chatgpt';
     let activeServiceKey = null;
     let activeServiceCat = 'all';
     let pubMobileExpanded = false;
@@ -2776,6 +3011,90 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       syncMobileServicesToggle();
     }
 
+    function getActiveClient() {
+      const list = (COPY[LANG] && COPY[LANG].clients) || [];
+      return list.find(cl => cl.id === activeClientKey) || list[0] || null;
+    }
+
+    function renderClientSetup() {
+      const dict = COPY[LANG];
+      const list = (dict && dict.clients) || [];
+      if (!list.length) return;
+      const client = getActiveClient();
+      if (!client) return;
+      activeClientKey = client.id;
+
+      list.forEach((cl) => {
+        const pill = document.querySelector('[data-client-pill="' + cl.id + '"]');
+        if (pill) pill.textContent = cl.name;
+        const tab = document.querySelector('[data-client-tab="' + cl.id + '"]');
+        if (tab) {
+          tab.textContent = cl.name;
+          const isActive = cl.id === activeClientKey;
+          tab.classList.toggle('active', isActive);
+          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        }
+      });
+
+      const panel = document.getElementById('clientSetupPanel');
+      if (!panel) return;
+      panel.textContent = '';
+
+      const note = document.createElement('p');
+      note.className = 'client-guide-note';
+      note.textContent = client.note;
+      panel.appendChild(note);
+
+      client.snippets.forEach((sn, idx) => {
+        const block = document.createElement('div');
+        const label = document.createElement('div');
+        label.className = 'tech-row-label';
+        label.textContent = sn.label;
+        block.appendChild(label);
+
+        const row = document.createElement('div');
+        row.className = 'install-row';
+        if (sn.code.indexOf('\\n') !== -1) row.style.alignItems = 'flex-start';
+
+        const pre = document.createElement('pre');
+        pre.className = 'cmd';
+        if (sn.code.indexOf('\\n') !== -1) pre.style.whiteSpace = 'pre';
+        pre.textContent = sn.code;
+        row.appendChild(pre);
+
+        const btn = document.createElement('button');
+        btn.className = 'btn ghost';
+        btn.type = 'button';
+        btn.textContent = dict.copyShort;
+        btn.onclick = () => copyClientSnippet(idx, btn);
+        row.appendChild(btn);
+
+        block.appendChild(row);
+        panel.appendChild(block);
+      });
+    }
+
+    function selectClientTab(id) {
+      activeClientKey = id;
+      renderClientSetup();
+    }
+
+    function copyClientSnippet(idx, btn) {
+      const client = getActiveClient();
+      if (!client || !client.snippets || !client.snippets[idx]) return;
+      const sn = client.snippets[idx];
+      copyText(sn.code, sn.toast || COPY[LANG].copiedGeneric, btn);
+    }
+
+    function openClientSetup(id) {
+      selectClientTab(id);
+      const det = document.getElementById('techDetails');
+      if (det) {
+        det.open = true;
+        det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
     function applyLang(next) {
       if (!COPY[next]) return;
       LANG = next;
@@ -2793,6 +3112,7 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       syncMobileServicesToggle();
+      if (typeof renderClientSetup === 'function') renderClientSetup();
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
       if (typeof renderDecode === 'function') renderDecode(false, false);
       if (typeof renderVerificationStatus === 'function' && statusSnapshot) renderVerificationStatus(statusSnapshot);

@@ -60,6 +60,8 @@ const LOCAL_COPY: Record<
     sec3SubHtml: string;
     writeToggleLabel: string;
     saveDesktop: string;
+    copyMcpJson: string;
+    copiedMcpJson: string;
     verifiedPrefix: string;
     verifiedSuffix: string;
     verifyFailed: string;
@@ -92,11 +94,14 @@ const LOCAL_COPY: Record<
     connectMitid: 'Connect with MitID →',
     connectedBanksLabel: 'Connected banks:',
     accountsWord: 'accounts',
-    sec3H2: '03 / Configure Claude Desktop',
-    sec3SubHtml: 'Safely merges <code>dk</code> into your <code>claude_desktop_config.json</code> without touching other MCP servers.',
+    sec3H2: '03 / Connect Your AI Client',
+    sec3SubHtml:
+      'Save directly to <code>claude_desktop_config.json</code> or copy the local stdio MCP JSON for ChatGPT Desktop, Cursor, Gemini CLI, Codex, VS Code, Windsurf, or any MCP client.',
     writeToggleLabel:
       'Enable write tools (DBA drafting/publishing/replies, Holdsport RSVPs, Aula, Nemlig — always preview & confirm first)',
     saveDesktop: 'Save to Claude Desktop',
+    copyMcpJson: 'Copy MCP JSON',
+    copiedMcpJson: 'Copied local MCP JSON — paste into your AI client config.',
     verifiedPrefix: 'Verified! Connected to Enable Banking (',
     verifiedSuffix: ' Danish banks available).',
     verifyFailed: 'Verification failed.',
@@ -128,11 +133,14 @@ const LOCAL_COPY: Record<
     connectMitid: 'Forbind med MitID →',
     connectedBanksLabel: 'Forbundne banker:',
     accountsWord: 'konti',
-    sec3H2: '03 / Konfigurér Claude Desktop',
-    sec3SubHtml: 'Tilføjer <code>dk</code> sikkert i din <code>claude_desktop_config.json</code> uden at røre andre MCP-servere.',
+    sec3H2: '03 / Forbind din AI-klient',
+    sec3SubHtml:
+      'Gem direkte i <code>claude_desktop_config.json</code> eller kopiér lokal stdio MCP JSON til ChatGPT Desktop, Cursor, Gemini CLI, Codex, VS Code, Windsurf eller enhver MCP-klient.',
     writeToggleLabel:
       'Aktivér skriveværktøjer (DBA kladder/udgivelse/svar, Holdsport til-/afmelding, Aula, Nemlig — altid forhåndsvisning & godkendelse først)',
     saveDesktop: 'Gem til Claude Desktop',
+    copyMcpJson: 'Kopiér MCP JSON',
+    copiedMcpJson: 'Lokal MCP JSON kopieret — indsæt i din AI-klients konfiguration.',
     verifiedPrefix: 'Verificeret! Forbundet til Enable Banking (',
     verifiedSuffix: ' danske banker tilgængelige).',
     verifyFailed: 'Verificering fejlede.',
@@ -375,6 +383,7 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       </label>
       <div class="row">
         <button class="plate-sm" onclick="saveClaudeDesktop()" data-i18n="saveDesktop">${c.saveDesktop}</button>
+        <button class="secondary" onclick="copyLocalMcpJson()" data-i18n="copyMcpJson">${c.copyMcpJson}</button>
       </div>
       <div class="msg" id="desktopMsg"></div>
     </div>
@@ -496,6 +505,19 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       const dict = COPY[LANG];
       if (r.ok) showMsg('desktopMsg', dict.desktopSavedPrefix + r.path + dict.desktopSavedSuffix, true);
       else showMsg('desktopMsg', r.error || dict.desktopFailed, false);
+    }
+    function copyLocalMcpJson() {
+      const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
+      const writeEnabled = document.getElementById('writeToggle').checked;
+      const env = {};
+      if (services.length && services.length < ALL.length) env.DK_SERVICES = services.join(',');
+      if (writeEnabled) env.DK_ENABLE_WRITE = '1';
+      const entry = { command: 'npx', args: ['-y', 'dk-mcp'] };
+      if (Object.keys(env).length) entry.env = env;
+      const snippet = JSON.stringify({ mcpServers: { dk: entry } }, null, 2);
+      navigator.clipboard.writeText(snippet).then(() => {
+        showMsg('desktopMsg', COPY[LANG].copiedMcpJson, true);
+      });
     }
     refreshStatus();
     ${SKARNLABS_SHARDS_SCRIPT}
