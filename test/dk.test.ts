@@ -318,9 +318,8 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /Boligsiden, Byggegrunde &amp; Leje|Boligsiden, Byggegrunde & Leje/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=studio_cta/);
     assert.doesNotMatch(htmlText, /utm_content=header/);
-    assert.match(htmlText, /class="dk-wordmark"/);
-    assert.match(htmlText, /id="dkFlagMask"/);
-    assert.match(htmlText, /class="dk-flag-wave"/);
+    assert.match(htmlText, /class="dk-brand__title">DK-MCP<\/span>/);
+    assert.match(htmlText, /class="dk-brand__flag"/);
     assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=footer/);
     assert.match(htmlText, /dkmcp\.dk\/mcp/);
     for (const id of ['chatgpt', 'claude', 'gemini', 'codex', 'cursor', 'vscode', 'windsurf', 'generic']) {

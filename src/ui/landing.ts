@@ -2093,52 +2093,29 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .dk-brand {
       display: inline-flex;
       align-items: center;
+      gap: 8px;
       text-decoration: none;
       flex-shrink: 0;
-      padding: 2px 0;
-      transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+      color: var(--ink);
+      transition: opacity .15s ease;
     }
-    .dk-brand:hover { text-decoration: none; transform: translateY(-1px); }
-    .dk-brand:active { transform: scale(0.98); }
+    .dk-brand:hover { text-decoration: none; opacity: 0.82; }
     .dk-brand:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
-    .dk-wordmark {
-      display: block;
-      height: 48px;
-      width: auto;
-      overflow: visible;
-      filter: drop-shadow(0 2px 5px rgba(20, 20, 19, 0.16)) drop-shadow(0 1px 1.5px rgba(20, 20, 19, 0.08));
-    }
-    .dk-wordmark__glyph {
+    .dk-brand__title {
       font-family: var(--font-sans);
-      font-weight: 900;
-      font-size: 56px;
-      letter-spacing: -0.03em;
+      font-weight: 800;
+      font-size: 1.125rem;
+      line-height: 1;
+      letter-spacing: -0.025em;
+      color: var(--ink);
     }
-    .dk-wordmark__mask-text {
-      fill: #ffffff;
-      stroke: #ffffff;
-      stroke-width: 2.2px;
-      stroke-linejoin: round;
-    }
-    .dk-flag-wave {
-      animation: dkFlagWave 3.8s linear infinite;
-      will-change: transform;
-    }
-    .dk-flag-vbar {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: dkFlagVbar 3.8s ease-in-out infinite;
-      will-change: transform;
-    }
-    .dk-brand:hover .dk-flag-wave { animation-duration: 2.4s; }
-    .dk-brand:hover .dk-flag-vbar { animation-duration: 2.4s; }
-    @keyframes dkFlagWave {
-      from { transform: translateX(-160px); }
-      to { transform: translateX(0px); }
-    }
-    @keyframes dkFlagVbar {
-      0%, 100% { transform: translateX(-2.2px) skewX(-4deg); }
-      50% { transform: translateX(2.4px) skewX(4deg); }
+    .dk-brand__flag {
+      display: block;
+      width: 21px;
+      height: 16px;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(20, 20, 19, 0.08);
+      flex: none;
     }
     .mark__logo { height: 1.4em; width: auto; flex: none; display: block; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
 
@@ -3369,15 +3346,14 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .privacy-head { align-items: flex-start; }
       .eu-seal-svg { width: 48px; height: 48px; }
       .eu-made .eu-pop { right: auto; left: 0; }
-      .dk-wordmark { height: 38px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .dk-flag-wave, .dk-flag-vbar { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
       .svc-btn, .svc-arrow, .svc-filter, .eu-seal-svg, .eu-pop, .dk-brand { transition: none !important; }
-      .eu-seal:hover .eu-seal-svg, .eu-seal:focus-visible .eu-seal-svg, .dk-brand:hover { transform: none !important; }
+      .eu-seal:hover .eu-seal-svg, .eu-seal:focus-visible .eu-seal-svg { transform: none !important; }
       .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
     }
   </style>
@@ -3387,37 +3363,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   <div class="wrap">
     <header>
       <a class="dk-brand" href="#live" aria-label="DK-MCP">
-        <svg class="dk-wordmark" viewBox="0 0 268 56" width="230" height="48" role="img" aria-label="DK-MCP">
-          <defs>
-            <mask id="dkFlagMask" maskUnits="userSpaceOnUse" x="0" y="0" width="268" height="56">
-              <rect width="268" height="56" fill="#000000" />
-              <text x="3" y="47" class="dk-wordmark__glyph dk-wordmark__mask-text">DK-MCP</text>
-            </mask>
-            <linearGradient id="dkFlagShade" x1="0" y1="0" x2="160" y2="16" gradientUnits="userSpaceOnUse" spreadMethod="repeat">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
-              <stop offset="22%" stop-color="#140408" stop-opacity="0.04" />
-              <stop offset="50%" stop-color="#1e030a" stop-opacity="0.34" />
-              <stop offset="76%" stop-color="#ffffff" stop-opacity="0.08" />
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.22" />
-            </linearGradient>
-          </defs>
-          <g mask="url(#dkFlagMask)">
-            <rect x="0" y="0" width="268" height="56" fill="#C8102E" />
-            <g class="dk-flag-wave">
-              <path
-                fill="#FFFFFF"
-                d="M 0,19 C 30,19 50,27 80,27 C 110,27 130,19 160,19 C 190,19 210,27 240,27 C 270,27 290,19 320,19 C 350,19 370,27 400,27 C 430,27 450,19 480,19 L 480,29 C 450,29 430,37 400,37 C 370,37 350,29 320,29 C 290,29 270,37 240,37 C 210,37 190,29 160,29 C 130,29 110,37 80,37 C 50,37 30,29 0,29 Z"
-              />
-            </g>
-            <path
-              class="dk-flag-vbar"
-              fill="#FFFFFF"
-              d="M 76,-4 C 78,14 73,34 76,60 L 87,60 C 84,34 89,14 87,-4 Z"
-            />
-            <g class="dk-flag-wave">
-              <rect x="0" y="-10" width="480" height="76" fill="url(#dkFlagShade)" />
-            </g>
-          </g>
+        <span class="dk-brand__title">DK-MCP</span>
+        <svg class="dk-brand__flag" viewBox="0 0 37 28" width="21" height="16" aria-hidden="true">
+          <rect width="37" height="28" fill="#C8102E" />
+          <rect x="12" width="4" height="28" fill="#FFFFFF" />
+          <rect y="12" width="37" height="4" fill="#FFFFFF" />
         </svg>
       </a>
       <nav class="nav">
