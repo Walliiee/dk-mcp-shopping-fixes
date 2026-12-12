@@ -1297,18 +1297,55 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       flex-shrink: 0;
     }
     .stage-answer {
-      padding: 16px 20px 18px;
+      position: relative;
+      padding: 18px 20px 20px;
       background: #fcfcfa;
+      overflow: hidden;
+    }
+    .stage-answer::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, rgba(234, 255, 0, 0.92) 38%, rgba(255, 122, 0, 0.55) 62%, transparent 100%);
+      background-size: 200% 100%;
+      opacity: 0;
+      transition: opacity .35s ease;
+      pointer-events: none;
+    }
+    .stage-answer.streaming::before {
+      opacity: 1;
+      animation: siriSheen 1.4s ease-in-out infinite;
+    }
+    @keyframes siriSheen {
+      0% { background-position: 120% 0; }
+      100% { background-position: -120% 0; }
+    }
+    @keyframes siriWord {
+      0% { opacity: 0; filter: blur(5px); transform: translateY(3px); }
+      55% { opacity: 0.92; filter: blur(0.5px); }
+      100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+    .siri-tok {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(5px);
+      transform: translateY(3px);
+      animation: siriWord .44s cubic-bezier(.16, 1, .3, 1) forwards;
+      will-change: opacity, filter, transform;
     }
     .stage-out {
       margin: 0;
-      font-family: var(--font-mono);
-      font-size: 12px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
       line-height: 1.65;
       color: var(--ink);
       white-space: pre-wrap;
       min-height: 92px;
-      max-height: 220px;
+      max-height: 230px;
       overflow-y: auto;
     }
     .stage-out.muted { color: var(--muted); }
@@ -2018,7 +2055,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       .decode { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
+      .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
       .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
@@ -2741,28 +2779,142 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       }, 24);
     }
 
+    let streamRunId = 0;
+    let streamDoneTimer = null;
+    let lastStage = null;
+
+    function localizeStageText(toolName, rawText, lang) {
+      let txt = String(rawText || '').trim();
+      if (!txt) return txt;
+      if (lang !== 'da') {
+        return txt.replace(/^- /gm, '• ');
+      }
+      if (toolName === 'elpriser_cheapest') {
+        txt = txt
+          .replace(/Cheapest (\\d+)-hour window in (DK\\d) \\(pure spot price excl\\. tariffs[/]VAT\\):/i, 'Billigste $1-timers vindue i $2 (ren spotpris ekskl. tariffer og moms):')
+          .replace(/\\(avg ([^)]+)\\)/gi, '(gns. $1)')
+          .replace(/^- /gm, '• ');
+        return txt;
+      }
+      if (toolName === 'dk_weather') {
+        txt = txt
+          .replace(/DMI Harmonie forecast for ([^(\\n]+?)(?:\\s*\\([^)]*\\))?:/i, 'DMI Harmonie-prognose for $1:')
+          .replace(/Now \\([^)]*\\):/gi, 'Lige nu:')
+          .replace(/\\(feels like ([^)]+)\\)/gi, '(føles som $1)')
+          .replace(/\\|\\s*Wind /gi, '· Vind ')
+          .replace(/\\|\\s*Rain /gi, '· Regn ')
+          .replace(/\\|\\s*Max wind /gi, '· Maks. vind ')
+          .replace(/\\s*\\|\\s*/g, ' · ')
+          .replace(/^Daily:/gm, 'Kommende dage:')
+          .replace(/(-?\\d+)\\.(\\d+)\\.\\./g, '$1,$2 til ')
+          .replace(/\\.\\./g, ' til ')
+          .replace(/(-?\\d+)\\.(\\d+)°C/g, '$1,$2°C')
+          .replace(/(\\d+)\\.(\\d+) m[/]s/g, '$1,$2 m/s')
+          .replace(/^- /gm, '• ');
+        return txt;
+      }
+      if (toolName === 'dk_sea_temp') {
+        txt = txt
+          .replace(/Danish sea conditions — ([^\\n]+?)\\s*\\(\\d{4}-[^)]*\\):/i, 'Havforhold — $1:')
+          .replace(/^- Sea temperature:/gm, '• Vandtemperatur:')
+          .replace(/^- Wave height:/gm, '• Bølgehøjde:')
+          .replace(/^- Wave period:/gm, '• Bølgeperiode:')
+          .replace(/(-?\\d+)\\.(\\d+)(°C| m\\b| s\\b)/g, '$1,$2$3');
+        return txt;
+      }
+      if (toolName === 'dk_holidays') {
+        const lines = txt.split('\\n');
+        const outLines = [];
+        let holidayCount = 0;
+        const todayIso = new Date().toISOString().slice(0, 10);
+        for (const rawLine of lines) {
+          let line = rawLine
+            .replace(/Denmark — today is ([^ (]+) \\(([^)]+)\\)\\./i, 'Danmark — i dag er det $1 ($2).')
+            .replace(/Next public holiday in (\\d{4}):/i, 'Næste helligdag i $1:')
+            .replace(/Danish public holidays (\\d{4}):/i, 'Kommende helligdage $1:')
+            .replace(/Typical Danish school breaks:/i, 'Typiske skoleferier:')
+            .replace(/depending on municipality/gi, 'afhængigt af kommune')
+            .replace(/ or /g, ' eller ');
+          const hMatch = /^- (\\d{4}-\\d{2}-\\d{2}):\\s*(.+)$/.exec(line);
+          if (hMatch) {
+            if (hMatch[1] >= todayIso && holidayCount < 5) {
+              const cleanName = hMatch[2].replace(/\\s*\\([^)]*\\)\\s*$/, '');
+              outLines.push('• ' + hMatch[1] + ': ' + cleanName);
+              holidayCount++;
+            }
+            continue;
+          }
+          outLines.push(line.replace(/^- /, '• '));
+        }
+        return outLines.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+      }
+      return txt.replace(/^- /gm, '• ');
+    }
+
+    function streamSiriText(out, text) {
+      streamRunId++;
+      const runId = streamRunId;
+      clearTimeout(streamDoneTimer);
+      const wrap = out.closest('.stage-answer');
+      out.classList.remove('muted', 'fresh');
+      out.textContent = '';
+
+      if (decodeReduced) {
+        out.textContent = text;
+        if (wrap) wrap.classList.remove('streaming');
+        return;
+      }
+
+      if (wrap) wrap.classList.add('streaming');
+      const frag = document.createDocumentFragment();
+      const parts = text.split(/(\\s+)/);
+      let wordIdx = 0;
+      const stepMs = parts.length > 90 ? 14 : 24;
+      let maxDelay = 0;
+
+      for (const part of parts) {
+        if (!part) continue;
+        if (/^\\s+$/.test(part)) {
+          frag.appendChild(document.createTextNode(part));
+        } else {
+          const span = document.createElement('span');
+          span.className = 'siri-tok';
+          const delay = Math.min(wordIdx * stepMs, 1150);
+          span.style.animationDelay = delay + 'ms';
+          span.textContent = part;
+          frag.appendChild(span);
+          maxDelay = delay;
+          wordIdx++;
+        }
+      }
+      out.appendChild(frag);
+      streamDoneTimer = setTimeout(() => {
+        if (runId === streamRunId && wrap) wrap.classList.remove('streaming');
+      }, maxDelay + 480);
+    }
+
     async function loadStageAnswer(toolName, args, isBg) {
       const out = document.getElementById('demoOut');
       if (!out) return;
+      const wrap = out.closest('.stage-answer');
       const key = toolName + ':' + JSON.stringify(args);
       if (toolCache.has(key)) {
-        out.classList.remove('muted', 'fresh');
-        out.textContent = toolCache.get(key);
-        void out.offsetWidth;
-        out.classList.add('fresh');
+        const raw = toolCache.get(key);
+        lastStage = { toolName, rawText: raw };
+        streamSiriText(out, localizeStageText(toolName, raw, LANG));
         return;
       }
+      if (wrap) wrap.classList.add('streaming');
       out.classList.remove('fresh');
       out.classList.add('muted');
       out.textContent = COPY[LANG].demoCalling + '…';
       try {
         const text = await callMcpTool(toolName, args, isBg);
         toolCache.set(key, text);
-        out.classList.remove('muted');
-        out.textContent = text;
-        void out.offsetWidth;
-        out.classList.add('fresh');
+        lastStage = { toolName, rawText: text };
+        streamSiriText(out, localizeStageText(toolName, text, LANG));
       } catch (e) {
+        if (wrap) wrap.classList.remove('streaming');
         out.classList.remove('muted');
         out.textContent = 'Error: ' + e.message;
       }
@@ -2782,7 +2934,12 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         tile.classList.toggle('on', Number(tile.getAttribute('data-tile')) === decodeIdx);
       });
       animateDecodeText(qEl, item.q, animate);
-      if (fetchLive !== false) loadStageAnswer(item.tool, item.args, isBg);
+      if (fetchLive !== false) {
+        loadStageAnswer(item.tool, item.args, isBg);
+      } else if (lastStage) {
+        const out = document.getElementById('demoOut');
+        if (out) streamSiriText(out, localizeStageText(lastStage.toolName, lastStage.rawText, LANG));
+      }
     }
 
     function pickDecode(i) {
