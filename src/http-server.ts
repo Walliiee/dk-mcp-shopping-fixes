@@ -1049,7 +1049,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
 
 export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Server> {
   const port = opts.port ?? (Number(process.env.PORT || process.env.DK_HTTP_PORT) || 3000);
-  const host = opts.host ?? process.env.HOST ?? process.env.DK_HTTP_HOST ?? '0.0.0.0';
+  const explicitHost = opts.host ?? process.env.HOST ?? process.env.DK_HTTP_HOST;
+  const host = explicitHost ?? '::';
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
   const enableStatusProbe = opts.enableStatusProbe ?? process.env.DK_STATUS_PROBE !== '0';
   const stats = opts.stats ?? new PublicStatsStore({ statsFile: opts.statsFile });
@@ -1076,11 +1077,35 @@ export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Serve
   process.once('SIGTERM', () => shutdown('SIGTERM'));
   process.once('SIGINT', () => shutdown('SIGINT'));
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, host, () => resolve());
-  });
-  log(`dk-mcp (public read-only Streamable HTTP) listening on http://${host}:${port}/mcp`);
+  const listenOn = (targetHost: string) =>
+    new Promise<void>((resolve, reject) => {
+      const onError = (err: NodeJS.ErrnoException) => {
+        server.off('listening', onListening);
+        reject(err);
+      };
+      const onListening = () => {
+        server.off('error', onError);
+        resolve();
+      };
+      server.once('error', onError);
+      server.once('listening', onListening);
+      server.listen(targetHost === '::' ? { port, host: targetHost, ipv6Only: false } : { port, host: targetHost });
+    });
+
+  let boundHost = host;
+  try {
+    await listenOn(host);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (!explicitHost && (code === 'EAFNOSUPPORT' || code === 'EADDRNOTAVAIL' || code === 'EINVAL')) {
+      boundHost = '0.0.0.0';
+      await listenOn(boundHost);
+    } else {
+      throw err;
+    }
+  }
+  const displayHost = boundHost.includes(':') ? `[${boundHost}]` : boundHost;
+  log(`dk-mcp (public read-only Streamable HTTP) listening on http://${displayHost}:${port}/mcp`);
   log('Privacy mode: 19 public Danish modules (zero login, zero cookies, zero user tracking; anonymous integer counters at /stats).');
   return server;
 }

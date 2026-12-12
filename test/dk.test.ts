@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ALL_SERVICES, parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
 import { safeJsonForScript, sha256CspHash } from '../src/core/http-guard.js';
 import { prefersMarkdown } from '../src/discovery.js';
-import { createPublicHttpApp, extractClientIp, RateLimiter } from '../src/http-server.js';
+import { createPublicHttpApp, extractClientIp, RateLimiter, runPublicHttp } from '../src/http-server.js';
 import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
 import { createServer } from '../src/server.js';
 import { compareSemver } from '../src/update.js';
@@ -1585,5 +1585,26 @@ test('aula module registers read-only tools by default and gates write tools beh
   const selectiveTools = await listToolNames({ AULA_ENABLE_WRITE: 'aula_answer_invitation' });
   assert.ok(selectiveTools.includes('aula_answer_invitation'));
   assert.ok(!selectiveTools.includes('aula_report_sick'));
+});
+
+test('runPublicHttp binds dual-stack by default so both IPv4 127.0.0.1 and IPv6 [::1] healthchecks pass', async () => {
+  const server = await runPublicHttp({
+    port: 0,
+    statsFile: null,
+    pulse: false,
+    enableStatusProbe: false,
+    log: () => undefined,
+  });
+  try {
+    const addr = server.address() as AddressInfo;
+    const v4 = await fetch(`http://127.0.0.1:${addr.port}/health`);
+    assert.equal(v4.status, 200);
+    if (addr.family === 'IPv6') {
+      const v6 = await fetch(`http://[::1]:${addr.port}/health`);
+      assert.equal(v6.status, 200);
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });
 
