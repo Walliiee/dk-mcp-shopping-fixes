@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
 import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
@@ -12,12 +15,13 @@ import { maskIban, signEnableBankingJwt } from '../src/modules/bank/client.js';
 import { normalizePlate } from '../src/modules/bil/client.js';
 import { normalizeAddressTypes } from '../src/modules/bolig/client.js';
 import { renderCompany } from '../src/modules/cvr/client.js';
-import { aggregateHourly, findCheapestWindow } from '../src/modules/elpriser/client.js';
+import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
 import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
 import { parseParagraffer } from '../src/modules/love/client.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
 import { decodeNuxtData, parseSvoemKbhHours } from '../src/modules/svoemmehal/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
+import { DenmarkPulseService, PUBLIC_TOOL_TO_MODULE, PublicStatsStore } from '../src/stats.js';
 import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
@@ -226,7 +230,8 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
 
-  const server = createPublicHttpApp({ rateLimitPerMin: 30 });
+  const mockElpriser = new ElpriserClient((async () => new Response(JSON.stringify({ records: [] }), { status: 200 })) as unknown as typeof fetch);
+  const server = createPublicHttpApp({ rateLimitPerMin: 30, statsFile: null, pulse: false, elpriser: mockElpriser });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   const { port } = server.address() as AddressInfo;
   const base = `http://127.0.0.1:${port}`;
@@ -239,8 +244,10 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const htmlText = await html.text();
     assert.match(htmlText, /Everyday Denmark, connected/);
+    assert.match(htmlText, /Public MCP counter/);
     assert.match(htmlText, /Continuously verified/);
     assert.match(htmlText, /\/status\.json/);
+    assert.match(htmlText, /\/stats/);
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
     assert.match(htmlText, /Boligsiden &amp; BBR|Boligsiden & BBR/);
@@ -258,6 +265,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.equal(daHtml.status, 200);
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
+    assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
@@ -266,8 +274,9 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 
     const discoveryRes = await fetch(`${base}/`, { headers: { accept: 'application/json' } });
     assert.equal(discoveryRes.status, 200);
-    const discovery = (await discoveryRes.json()) as { tools: string[]; statusEndpoint: string };
+    const discovery = (await discoveryRes.json()) as { tools: string[]; statusEndpoint: string; statsEndpoint: string };
     assert.equal(discovery.statusEndpoint, '/status.json');
+    assert.equal(discovery.statsEndpoint, '/stats');
     assert.equal(discovery.tools.length, 34);
 
     const statusRes = await fetch(`${base}/status.json`);
@@ -293,6 +302,23 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(body, /svoemmehal_search/);
     assert.match(body, /svoemmehal_info/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
+
+    // Verify background hydration header is NOT counted, while /install.sh IS counted
+    const bgRes = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-dk-mcp-bg': '1' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'elpriser_today', arguments: {} } }),
+    });
+    await bgRes.text();
+
+    const statsRes = await fetch(`${base}/stats`);
+    assert.equal(statsRes.status, 200);
+    assert.equal(statsRes.headers.get('cache-control'), 'no-store');
+    const statsJson = (await statsRes.json()) as {
+      counters: { totalToolCalls: number; installScriptFetches: number };
+    };
+    assert.equal(statsJson.counters.installScriptFetches, 1);
+    assert.equal(statsJson.counters.totalToolCalls, 0);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
@@ -302,6 +328,7 @@ test('health probes cover all 19 public modules with valid registered tools and 
   const publicTools = new Set(await listPublicToolNames());
   assert.equal(publicTools.size, 34);
   assert.equal(PUBLIC_PROBES.length, 19);
+  assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
   for (const p of PUBLIC_PROBES) {
     assert.ok(!seenModules.has(p.module), `duplicate probe module ${p.module}`);
@@ -333,6 +360,89 @@ test('health probes cover all 19 public modules with valid registered tools and 
   assert.equal(snap.status, 'ok');
   assert.equal(snap.summary.ok, 19);
   assert.equal(snap.modules.elpriser?.latencyMs, 42);
+});
+
+test('PublicStatsStore only counts allowlisted public tool integers and persists safely', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dk-mcp-stats-'));
+  const file = join(dir, 'stats.json');
+  try {
+    const store = new PublicStatsStore({ statsFile: file, flushDelayMs: 0 });
+    store.recordFromJsonRpcBody({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'elpriser_cheapest', arguments: { secretQuery: 'must-never-be-stored' } },
+    });
+    store.recordFromJsonRpcBody([
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'svoemmehal_search', arguments: { city: 'København' } } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'bank_balances', arguments: {} } },
+      { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'elpriser_today', arguments: {} } },
+      { jsonrpc: '2.0', id: 5, method: 'tools/list', params: {} },
+    ]);
+    store.recordInstallFetch();
+
+    const snap = store.snapshot();
+    assert.equal(snap.persisted, true);
+    assert.equal(snap.counters.totalToolCalls, 3);
+    assert.equal(snap.counters.installScriptFetches, 1);
+    assert.equal(snap.counters.byTool.bank_balances, undefined);
+    assert.equal(snap.counters.byModule.elpriser, 2);
+    assert.equal(snap.counters.byModule.svoemmehal, 1);
+    assert.deepEqual(snap.counters.topModules[0], { module: 'elpriser', calls: 2, sharePct: 67 });
+
+    const diskText = readFileSync(file, 'utf8');
+    assert.doesNotMatch(diskText, /must-never-be-stored|København|bank_balances/);
+
+    const reloaded = new PublicStatsStore({ statsFile: file, flushDelayMs: 0 });
+    assert.equal(reloaded.snapshot().counters.totalToolCalls, 3);
+    assert.equal(reloaded.snapshot().counters.installScriptFetches, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('DenmarkPulseService aggregates live Danish facts with caching and graceful fallback', async () => {
+  let calls = 0;
+  const mockFetch = (async (url: string) => {
+    calls += 1;
+    if (url.includes('DayAheadPrices') && url.includes('DK2')) {
+      return new Response(
+        JSON.stringify({ records: [{ TimeDK: '2026-12-12T10:00:00', TimeUTC: '2026-12-12T09:00:00', DayAheadPriceDKK: 780 }] }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('CO2EmisProg')) {
+      return new Response(JSON.stringify({ records: [{ CO2Emission: 84.4 }] }), { status: 200 });
+    }
+    if (url.includes('marine-api.open-meteo.com')) {
+      return new Response(JSON.stringify({ current: { sea_surface_temperature: 5.36 } }), { status: 200 });
+    }
+    if (url.includes('date.nager.at')) {
+      return new Response(
+        JSON.stringify([{ date: '2026-12-25', localName: 'Juledag', name: 'Christmas Day' }]),
+        { status: 200 },
+      );
+    }
+    if (url.includes('frankfurter.dev')) {
+      return new Response(JSON.stringify({ date: '2026-12-11', rates: { DKK: 7.4582 } }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const pulse = new DenmarkPulseService({ fetchImpl: mockFetch, ttlMs: 60_000 });
+  const now = new Date('2026-12-12T09:15:00Z');
+  const first = await pulse.get(now);
+  assert.equal(first.elpriser?.dk2, 0.78);
+  assert.equal(first.elpriser?.co2Dk2, 84);
+  assert.equal(first.seaTemp?.celsius, 5.4);
+  assert.equal(first.nextHoliday?.name, 'Juledag');
+  assert.equal(first.nextHoliday?.daysUntil, 13);
+  assert.equal(first.eurDkk, 7.4582);
+
+  const countAfterFirst = calls;
+  const second = await pulse.get(new Date('2026-12-12T09:15:30Z'));
+  assert.equal(calls, countAfterFirst, 'pulse result should be served from cache');
+  assert.equal(second.eurDkk, 7.4582);
 });
 
 test('compareSemver orders versions accurately', () => {

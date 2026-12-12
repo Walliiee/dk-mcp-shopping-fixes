@@ -12,6 +12,7 @@ import { listPublicToolNames, LiveCheckReport, StatusMonitor } from './health-ch
 import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicServer } from './server.js';
+import { DenmarkPulseService, PublicStatsResponse, PublicStatsStore } from './stats.js';
 import { renderLandingHtml } from './ui/landing.js';
 import { detectLang } from './ui/i18n.js';
 import { VERSION } from './version.js';
@@ -23,6 +24,9 @@ export interface HttpServerOptions {
   rateLimitPerMin?: number;
   dbaHttp?: DbaHttp;
   elpriser?: ElpriserClient;
+  stats?: PublicStatsStore;
+  statsFile?: string | null;
+  pulse?: DenmarkPulseService | false;
   statusMonitor?: StatusMonitor;
   initialStatusReport?: LiveCheckReport;
   enableStatusProbe?: boolean;
@@ -66,14 +70,50 @@ function clientIp(req: IncomingMessage): string {
 function setCors(res: ServerResponse, origin: string): void {
   res.setHeader('access-control-allow-origin', origin);
   res.setHeader('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('access-control-allow-headers', 'content-type, accept, mcp-session-id, mcp-protocol-version');
+  res.setHeader('access-control-allow-headers', 'content-type, accept, mcp-session-id, mcp-protocol-version, x-dk-mcp-bg');
   res.setHeader('access-control-expose-headers', 'mcp-session-id');
 }
 
-function sendJson(res: ServerResponse, status: number, body: unknown): void {
+function sendJson(res: ServerResponse, status: number, body: unknown, extraHeaders?: Record<string, string>): void {
   res.statusCode = status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
+  }
   res.end(JSON.stringify(body));
+}
+
+const MAX_MCP_BODY_BYTES = 256 * 1024;
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Request body too large');
+  }
+}
+
+async function readJsonBody(req: IncomingMessage): Promise<{ ok: true; value: unknown } | { ok: false; status: number; message: string }> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    for await (const chunk of req) {
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer);
+      total += buf.length;
+      if (total > MAX_MCP_BODY_BYTES) throw new PayloadTooLargeError();
+      chunks.push(buf);
+    }
+  } catch (e) {
+    if (e instanceof PayloadTooLargeError) {
+      return { ok: false, status: 413, message: 'Request payload too large.' };
+    }
+    return { ok: false, status: 400, message: 'Failed to read request body.' };
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) return { ok: false, status: 400, message: 'Empty JSON-RPC request body.' };
+  try {
+    return { ok: true, value: JSON.parse(raw) };
+  } catch {
+    return { ok: false, status: 400, message: 'Invalid JSON-RPC payload.' };
+  }
 }
 
 const INSTALL_SH = `#!/usr/bin/env sh
@@ -119,6 +159,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const limiter = new RateLimiter(rateLimit);
   const dbaHttp = opts.dbaHttp ?? new DbaHttp();
   const elpriser = opts.elpriser ?? new ElpriserClient();
+  const stats = opts.stats ?? new PublicStatsStore({ statsFile: opts.statsFile });
+  const pulse = opts.pulse === false ? null : (opts.pulse ?? new DenmarkPulseService({ elpriser }));
   const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://mcp.skarnlabs.dk/mcp';
   const intervalHours = opts.statusIntervalHours ?? (Number(process.env.DK_STATUS_INTERVAL_HOURS) || 12);
   const statusMonitor =
@@ -158,7 +200,16 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
+    if (url.pathname === '/stats' && req.method === 'GET') {
+      const base = stats.snapshot();
+      const wantPulse = pulse !== null && url.searchParams.get('pulse') !== '0';
+      const body: PublicStatsResponse = wantPulse ? { ...base, pulse: await pulse.get() } : base;
+      sendJson(res, 200, body, { 'cache-control': 'no-store' });
+      return;
+    }
+
     if (url.pathname === '/install.sh' && req.method === 'GET') {
+      stats.recordInstallFetch();
       res.statusCode = 200;
       res.setHeader('content-type', 'text/x-shellscript; charset=utf-8');
       res.end(INSTALL_SH);
@@ -181,6 +232,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         mode: 'public-read-only',
         mcpEndpoint: '/mcp',
         statusEndpoint: '/status.json',
+        statsEndpoint: '/stats',
         installer: '/install.sh',
         tools,
         privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
@@ -210,6 +262,19 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         return;
       }
 
+      const parsed = await readJsonBody(req);
+      if (!parsed.ok) {
+        sendJson(res, parsed.status, {
+          jsonrpc: '2.0',
+          error: { code: -32700, message: parsed.message },
+          id: null,
+        });
+        return;
+      }
+      if (req.headers['x-dk-mcp-bg'] !== '1') {
+        stats.recordFromJsonRpcBody(parsed.value);
+      }
+
       const mcpServer = createPublicServer({ dbaHttp, elpriser });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       res.on('close', () => {
@@ -218,7 +283,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       });
       try {
         await mcpServer.connect(transport);
-        await transport.handleRequest(req, res);
+        await transport.handleRequest(req, res, parsed.value);
       } catch (e) {
         if (!res.headersSent) {
           sendJson(res, 500, {
@@ -231,7 +296,9 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
-    sendJson(res, 404, { error: 'Not found. MCP endpoint is POST /mcp; health check is GET /health; live status is GET /status.json.' });
+    sendJson(res, 404, {
+      error: 'Not found. MCP endpoint is POST /mcp; health check is GET /health; live status is GET /status.json; anonymous stats is GET /stats.',
+    });
   });
 
   server.on('close', () => statusMonitor.stop());
@@ -243,12 +310,16 @@ export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Serve
   const host = opts.host ?? process.env.HOST ?? process.env.DK_HTTP_HOST ?? '0.0.0.0';
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
   const enableStatusProbe = opts.enableStatusProbe ?? process.env.DK_STATUS_PROBE !== '0';
-  const server = createPublicHttpApp({ ...opts, log, enableStatusProbe });
+  const stats = opts.stats ?? new PublicStatsStore({ statsFile: opts.statsFile });
+  const server = createPublicHttpApp({ ...opts, stats, log, enableStatusProbe });
+  const onExit = () => stats.flushNow();
+  process.once('SIGTERM', onExit);
+  process.once('SIGINT', onExit);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve());
   });
   log(`dk-mcp (public read-only Streamable HTTP) listening on http://${host}:${port}/mcp`);
-  log('Privacy mode: 19 public Danish modules (zero login, zero cookies, zero user data).');
+  log('Privacy mode: 19 public Danish modules (zero login, zero cookies, zero user tracking; anonymous integer counters at /stats).');
   return server;
 }

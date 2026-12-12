@@ -45,6 +45,23 @@ interface LandingCopy {
   hzSea: string;
   hzTime: string;
   hzWeekPrefix: string;
+  statsKicker: string;
+  statsCallsLabel: string;
+  statsCallsSinceBoot: string;
+  statsCallsAllTime: string;
+  statsInstallsLabel: string;
+  statsInstallsSub: string;
+  statsEurLabel: string;
+  statsTopLabel: string;
+  statsTopEmpty: string;
+  statsUptimeLabel: string;
+  statsJsonLink: string;
+  statsNote: string;
+  statsDaysUntil: string;
+  statsHolidayToday: string;
+  statsLoading: string;
+  statsUnavailable: string;
+  moduleNames: Record<string, string>;
   copyUrl: string;
   copyShort: string;
   copiedUrl: string;
@@ -185,6 +202,44 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       hzSea: 'Amager Sea',
       hzTime: 'Denmark',
       hzWeekPrefix: 'Week',
+      statsKicker: 'Public MCP counter · Zero tracking',
+      statsCallsLabel: 'Public tool calls',
+      statsCallsSinceBoot: 'since last restart',
+      statsCallsAllTime: 'total served',
+      statsInstallsLabel: 'Local installer',
+      statsInstallsSub: '/install.sh fetches',
+      statsEurLabel: '1 EUR → DKK',
+      statsTopLabel: 'Most called modules',
+      statsTopEmpty: 'Waiting for the first call — click a tab above or connect your AI.',
+      statsUptimeLabel: 'Uptime',
+      statsJsonLink: 'GET /stats →',
+      statsNote:
+        'Only anonymous tool ticks are counted — zero IPs, zero queries, zero cookies. Personal modules (Bank, Aula, Holdsport, Nemlig) run 100% locally and never touch our server — we couldn’t tell you what anyone bought or traded if we tried.',
+      statsDaysUntil: '{days}d until {name}',
+      statsHolidayToday: 'Today: {name}',
+      statsLoading: 'Loading…',
+      statsUnavailable: '—',
+      moduleNames: {
+        dba: 'DBA.dk',
+        elpriser: 'Elpriser & CO2',
+        rema: 'REMA 1000',
+        cvr: 'CVR',
+        adresser: 'Addresses',
+        vejr: 'DMI Weather',
+        dr: 'DR News',
+        folketinget: 'Folketinget',
+        dst: 'StatBank',
+        kalender: 'Holidays',
+        valuta: 'Currency',
+        guloggratis: 'GulogGratis',
+        hav: 'Sea & Waves',
+        luft: 'Pollen & AQI',
+        bolig: 'Boligsiden & BBR',
+        bil: 'Motorregister',
+        tilbud: 'Weekly Offers',
+        love: 'Danish Law',
+        svoemmehal: 'Swimming Pools',
+      },
       copyUrl: 'Copy URL',
       copyShort: 'Copy',
       copiedUrl: 'Copied MCP URL',
@@ -612,6 +667,44 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       hzSea: 'Amager Hav',
       hzTime: 'Danmark',
       hzWeekPrefix: 'Uge',
+      statsKicker: 'Offentlig MCP-tæller · Ingen sporing',
+      statsCallsLabel: 'Offentlige kald',
+      statsCallsSinceBoot: 'siden seneste genstart',
+      statsCallsAllTime: 'i alt betjent',
+      statsInstallsLabel: 'Lokal installer',
+      statsInstallsSub: '/install.sh hentninger',
+      statsEurLabel: '1 EUR → DKK',
+      statsTopLabel: 'Mest kaldte moduler',
+      statsTopEmpty: 'Venter på første kald — klik på en fane ovenfor eller forbind din AI.',
+      statsUptimeLabel: 'Oppetid',
+      statsJsonLink: 'GET /stats →',
+      statsNote:
+        'Kun anonyme heltal tælles — ingen IP’er, ingen forespørgsler, ingen cookies. Personlige moduler (Bank, Aula, Holdsport, Nemlig) kører 100 % lokalt og rammer aldrig vores server — vi kan bogstaveligt talt ikke se, hvad nogen køber eller handler for.',
+      statsDaysUntil: '{days} dage til {name}',
+      statsHolidayToday: 'I dag: {name}',
+      statsLoading: 'Henter…',
+      statsUnavailable: '—',
+      moduleNames: {
+        dba: 'DBA.dk',
+        elpriser: 'Elpriser & CO2',
+        rema: 'REMA 1000',
+        cvr: 'CVR',
+        adresser: 'Adresser',
+        vejr: 'DMI Vejr',
+        dr: 'DR Nyheder',
+        folketinget: 'Folketinget',
+        dst: 'Statistikbanken',
+        kalender: 'Helligdage',
+        valuta: 'Valuta',
+        guloggratis: 'GulogGratis',
+        hav: 'Hav & bølger',
+        luft: 'Pollen & AQI',
+        bolig: 'Boligsiden & BBR',
+        bil: 'Motorregister',
+        tilbud: 'Tilbudsaviser',
+        love: 'Danske Love',
+        svoemmehal: 'Svømmehaller',
+      },
       copyUrl: 'Kopiér URL',
       copyShort: 'Kopiér',
       copiedUrl: 'MCP-URL kopieret',
@@ -1873,8 +1966,91 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     }
     .toast.show { opacity: 1; transform: translateY(0) scale(1); }
 
+    /* Zero-Tracking Public MCP Counter & Fun Facts */
+    .stats-section { margin-top: 32px; }
+    .stats-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stats-tile {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 12px 14px;
+    }
+    .stats-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stats-val {
+      font-family: var(--font-sans);
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stats-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stats-bottom {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .stats-top-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .top-mods-list { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .mod-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .mod-pill span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .top-mods-empty { font-size: 12.5px; color: var(--muted); }
+    .stats-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .stats-meta a { color: var(--ink); font-weight: 600; }
+    .stats-note {
+      margin: 10px 2px 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
     @media (max-width: 760px) {
-      .split, .privacy-grid { grid-template-columns: 1fr; }
+      .split, .privacy-grid, .stats-grid { grid-template-columns: 1fr; }
       .horizon-grid { grid-template-columns: repeat(2, 1fr); }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
@@ -1969,6 +2145,42 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         </div>
       </div>
     </div>
+
+    <section class="stats-section" id="stats">
+      <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
+      <div class="stats-card">
+        <div class="stats-grid">
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsCallsLabel">${c.statsCallsLabel}</div>
+            <div class="stats-val" id="statTotalCalls">—</div>
+            <div class="stats-sub" id="statCallsScope" data-i18n="statsCallsSinceBoot">${c.statsCallsSinceBoot}</div>
+          </div>
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsInstallsLabel">${c.statsInstallsLabel}</div>
+            <div class="stats-val" id="statInstalls">—</div>
+            <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
+          </div>
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsEurLabel">${c.statsEurLabel}</div>
+            <div class="stats-val" id="statEurVal">${c.statsLoading}</div>
+            <div class="stats-sub" id="statHolidaySub">ECB</div>
+          </div>
+        </div>
+        <div class="stats-bottom">
+          <div class="stats-top-wrap">
+            <span class="stats-label" data-i18n="statsTopLabel">${c.statsTopLabel}</span>
+            <div class="top-mods-list" id="statTopMods">
+              <span class="top-mods-empty" data-i18n="statsTopEmpty">${c.statsTopEmpty}</span>
+            </div>
+          </div>
+          <div class="stats-meta">
+            <span id="statUptime">${c.statsUptimeLabel}: —</span>
+            <a href="/stats" target="_blank" rel="noopener" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
+          </div>
+        </div>
+      </div>
+      <p class="stats-note" data-i18n="statsNote">${c.statsNote}</p>
+    </section>
 
     <section id="services">
       <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
@@ -2189,6 +2401,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     let LANG = ${JSON.stringify(lang)};
     let activeServiceKey = null;
     let statusSnapshot = null;
+    let statsSnapshot = null;
 
     function applyLang(next) {
       if (!COPY[next]) return;
@@ -2209,6 +2422,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
       if (typeof renderDecode === 'function') renderDecode(false, false);
       if (typeof renderVerificationStatus === 'function' && statusSnapshot) renderVerificationStatus(statusSnapshot);
+      if (typeof renderPublicStats === 'function' && statsSnapshot) renderPublicStats(statsSnapshot);
       if (activeServiceKey && document.getElementById('modalBackdrop').classList.contains('open')) {
         openService(activeServiceKey);
       }
@@ -2285,15 +2499,18 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       }
     }
 
-    async function callMcpTool(toolName, args) {
+    async function callMcpTool(toolName, args, isBg) {
+      const headers = { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' };
+      if (isBg) headers['x-dk-mcp-bg'] = '1';
       const res = await fetch('/mcp', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'accept': 'application/json, text/event-stream' },
+        headers,
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } })
       });
       const raw = await res.text();
       const dataLine = raw.split('\\n').find(l => l.startsWith('data: '));
       const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
+      if (!isBg && typeof loadPublicStats === 'function') void loadPublicStats(true);
       return parsed?.result?.content?.[0]?.text || raw;
     }
 
@@ -2309,7 +2526,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       out.textContent = COPY[LANG].demoCalling + '…';
 
       try {
-        const text = await callMcpTool(toolName, args);
+        const text = await callMcpTool(toolName, args, false);
         out.classList.remove('muted');
         out.textContent = text;
         void out.offsetWidth;
@@ -2395,19 +2612,19 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         }, 120);
       };
 
-      callMcpTool('elpriser_cheapest', { area: 'DK2', hours: 2 }).then((txt) => {
+      callMcpTool('elpriser_cheapest', { area: 'DK2', hours: 2 }, true).then((txt) => {
         const m = txt.match(/([0-9]+[.,][0-9]+)\\s*(?:DKK|kr)[/]kWh/i);
         const hr = txt.match(/(\\d{2}:\\d{2})[^\\n]*?(\\d{2}:\\d{2})/);
         if (m) setTile('hzPowerTile', 'hzPowerVal', 'hzPowerSub', m[1].replace('.', ',') + ' kr/kWh', hr ? hr[1] + '–' + hr[2] : 'Energinet DK2');
       }).catch(() => {});
 
-      callMcpTool('dk_weather', { place: 'København', days: 1 }).then((txt) => {
+      callMcpTool('dk_weather', { place: 'København', days: 1 }, true).then((txt) => {
         const temp = txt.match(/(-?\\d+(?:[.,]\\d+)?)\\s*°C/);
         const wind = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m[/]s/);
         if (temp) setTile('hzWeatherTile', 'hzWeatherVal', 'hzWeatherSub', temp[1].replace('.', ',') + '°C', wind ? wind[1].replace('.', ',') + ' m/s · DMI' : 'DMI Harmonie');
       }).catch(() => {});
 
-      callMcpTool('dk_sea_temp', { spot: 'amager strand' }).then((txt) => {
+      callMcpTool('dk_sea_temp', { spot: 'amager strand' }, true).then((txt) => {
         const temp = txt.match(/(-?\\d+(?:[.,]\\d+)?)\\s*°C/);
         const wave = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m\\b/);
         if (temp) setTile('hzSeaTile', 'hzSeaVal', 'hzSeaSub', temp[1].replace('.', ',') + '°C', wave ? wave[1].replace('.', ',') + ' m · Amager' : 'Amager Strand');
@@ -2461,6 +2678,91 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         .catch(() => {});
     })();
 
+    function fmtStatNum(n, digits) {
+      const loc = LANG === 'da' ? 'da-DK' : 'en-GB';
+      return Number(n).toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function fmtStatUptime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const hUnit = LANG === 'da' ? 't' : 'h';
+      if (d > 0) return d + 'd ' + h + hUnit;
+      if (h > 0) return h + hUnit + ' ' + m + 'm';
+      return Math.max(1, m) + 'm';
+    }
+
+    function renderPublicStats(data) {
+      if (!data) return;
+      const dict = COPY[LANG];
+      const dash = dict.statsUnavailable || '—';
+      const counters = data.counters || {};
+      const callsEl = document.getElementById('statTotalCalls');
+      const scopeEl = document.getElementById('statCallsScope');
+      const installsEl = document.getElementById('statInstalls');
+      const uptimeEl = document.getElementById('statUptime');
+      if (callsEl) callsEl.textContent = fmtStatNum(counters.totalToolCalls || 0, 0);
+      if (scopeEl) scopeEl.textContent = data.persisted ? dict.statsCallsAllTime : dict.statsCallsSinceBoot;
+      if (installsEl) installsEl.textContent = fmtStatNum(counters.installScriptFetches || 0, 0);
+      if (uptimeEl) uptimeEl.textContent = dict.statsUptimeLabel + ': ' + fmtStatUptime(data.uptimeSeconds);
+
+      const topEl = document.getElementById('statTopMods');
+      if (topEl) {
+        topEl.textContent = '';
+        const mods = Array.isArray(counters.topModules) ? counters.topModules : [];
+        if (!mods.length) {
+          const empty = document.createElement('span');
+          empty.className = 'top-mods-empty';
+          empty.textContent = dict.statsTopEmpty;
+          topEl.appendChild(empty);
+        } else {
+          mods.slice(0, 4).forEach((m) => {
+            const pill = document.createElement('span');
+            pill.className = 'mod-pill';
+            const label = (dict.moduleNames && dict.moduleNames[m.module]) || m.module;
+            pill.appendChild(document.createTextNode(label + ' '));
+            const pct = document.createElement('span');
+            pct.textContent = m.sharePct + '%';
+            pill.appendChild(pct);
+            topEl.appendChild(pill);
+          });
+        }
+      }
+
+      const p = data.pulse;
+      const eurEl = document.getElementById('statEurVal');
+      const holEl = document.getElementById('statHolidaySub');
+      if (p) {
+        if (eurEl) eurEl.textContent = typeof p.eurDkk === 'number' ? fmtStatNum(p.eurDkk, 2) + ' kr' : dash;
+        if (holEl) {
+          if (p.nextHoliday) {
+            const hName = LANG === 'da' ? p.nextHoliday.name : (p.nextHoliday.englishName || p.nextHoliday.name);
+            const tpl = p.nextHoliday.daysUntil === 0 ? dict.statsHolidayToday : dict.statsDaysUntil;
+            holEl.textContent = tpl.replace('{days}', String(p.nextHoliday.daysUntil)).replace('{name}', hName);
+          } else {
+            holEl.textContent = typeof p.eurDkk === 'number' ? 'ECB · ' + fmtStatNum(p.eurDkk, 4) : 'ECB';
+          }
+        }
+      }
+    }
+
+    async function loadPublicStats(countersOnly) {
+      try {
+        const res = await fetch(countersOnly ? '/stats?pulse=0' : '/stats', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (countersOnly && statsSnapshot && statsSnapshot.pulse && !data.pulse) {
+          data.pulse = statsSnapshot.pulse;
+        }
+        statsSnapshot = data;
+        renderPublicStats(statsSnapshot);
+      } catch (e) {}
+    }
+
+    void loadPublicStats(false);
+
     /* Choreographed scroll reveals */
     (function initScrollReveals() {
       const targets = document.querySelectorAll('section, .studio, .rule-draw');
@@ -2510,7 +2812,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       }, 24);
     }
 
-    async function loadStageAnswer(toolName, args) {
+    async function loadStageAnswer(toolName, args, isBg) {
       const out = document.getElementById('demoOut');
       if (!out) return;
       const key = toolName + ':' + JSON.stringify(args);
@@ -2525,7 +2827,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       out.classList.add('muted');
       out.textContent = COPY[LANG].demoCalling + '…';
       try {
-        const text = await callMcpTool(toolName, args);
+        const text = await callMcpTool(toolName, args, isBg);
         toolCache.set(key, text);
         out.classList.remove('muted');
         out.textContent = text;
@@ -2537,7 +2839,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       }
     }
 
-    function renderDecode(animate, fetchLive) {
+    function renderDecode(animate, fetchLive, isBg) {
       const items = COPY[LANG].decodeItems || [];
       if (!items.length) return;
       if (decodeIdx >= items.length) decodeIdx = 0;
@@ -2554,13 +2856,13 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         ).join('');
       }
       animateDecodeText(qEl, item.q, animate);
-      if (fetchLive !== false) loadStageAnswer(item.tool, item.args);
+      if (fetchLive !== false) loadStageAnswer(item.tool, item.args, isBg);
     }
 
     function pickDecode(i) {
       decodeIdx = i;
       clearInterval(decodeTimer);
-      renderDecode(true, true);
+      renderDecode(true, true, false);
       const liveEl = document.getElementById('live');
       if (liveEl && window.scrollY > 140) liveEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -2572,7 +2874,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       document.querySelectorAll('.stage-tab').forEach(b => b.classList.remove('on'));
       if (sigEl) sigEl.textContent = sig;
       if (qEl) animateDecodeText(qEl, q, true);
-      loadStageAnswer(tool, args);
+      loadStageAnswer(tool, args, false);
       const liveEl = document.getElementById('live');
       if (liveEl && window.scrollY > 140) liveEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -2585,7 +2887,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         const items = COPY[LANG].decodeItems || [];
         if (!items.length) return;
         decodeIdx = (decodeIdx + 1) % items.length;
-        renderDecode(true, true);
+        renderDecode(true, true, true);
       }, 6500);
     }
 
@@ -2595,7 +2897,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         box.addEventListener('mouseenter', () => { decodePaused = true; });
         box.addEventListener('mouseleave', () => { decodePaused = false; });
       }
-      renderDecode(false, true);
+      renderDecode(false, true, true);
       resetDecodeTimer();
     })();
     ${SKARNLABS_SHARDS_SCRIPT}
