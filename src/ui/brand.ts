@@ -32,38 +32,53 @@ export const SKARNLABS_SHARDS_CSS = `
       z-index: 0;
       pointer-events: none;
       will-change: clip-path;
+      transition: opacity .3s ease;
     }
-    .shard[data-i="0"] { background: rgba(20, 20, 18, 0.032); }
-    .shard[data-i="1"] { background: rgba(20, 20, 18, 0.024); }
-    .shard[data-i="2"] { background: rgba(82, 82, 76, 0.022); }
+    .shard[data-i="0"] { background: #141413; }
+    .shard[data-i="1"] { background: repeating-linear-gradient(115deg, rgba(20, 20, 19, 0.24) 0 2px, transparent 2px 11px); }
+    .shard[data-i="2"] { background: #141413; }
+    .shard[data-i="3"] { background: repeating-linear-gradient(115deg, rgba(20, 20, 19, 0.2) 0 2px, transparent 2px 11px); }
+    .shard[data-i="4"] { background: rgba(20, 20, 18, 0.036); }
+    @media (max-width: 1140px) {
+      .shard[data-i="0"], .shard[data-i="2"] { opacity: 0.14; }
+      .shard[data-i="1"], .shard[data-i="3"] { opacity: 0.35; }
+    }
 `;
 
 export const SKARNLABS_SHARDS_HTML = `
-  <div class="shard" data-i="0" aria-hidden="true"></div>
+  <div class="shard" data-i="4" aria-hidden="true"></div>
   <div class="shard" data-i="1" aria-hidden="true"></div>
+  <div class="shard" data-i="3" aria-hidden="true"></div>
+  <div class="shard" data-i="0" aria-hidden="true"></div>
   <div class="shard" data-i="2" aria-hidden="true"></div>
 `;
 
 export const SKARNLABS_SHARDS_SCRIPT = `
     (function initScrollShards() {
-      const els = Array.from(document.querySelectorAll('.shard'));
-      if (!els.length) return;
-      // 3 anchored edge shards: gentle vertical tilt/breathing on scroll, never crossing side-to-side
+      const els = [0, 1, 2, 3, 4].map((i) => document.querySelector('.shard[data-i="' + i + '"]')).filter(Boolean);
+      if (els.length !== 5) return;
+      // 3 scroll scenes x 5 edge-anchored shards (black corners + 115deg Skarnlabs hatch stripes + soft grey backing)
       const SCENES = [
         [
-          [[74, 0], [100, 0], [100, 38], [88, 44], [68, 12]],
-          [[0, 62], [20, 56], [26, 84], [12, 100], [0, 100]],
-          [[82, 68], [100, 60], [100, 100], [80, 100], [74, 86]]
+          [[91, 0], [100, 0], [100, 26], [96, 30], [88, 9]],
+          [[84, 0], [100, 0], [100, 42], [90, 48], [80, 16]],
+          [[0, 74], [9, 68], [13, 91], [6, 100], [0, 100]],
+          [[0, 54], [15, 48], [19, 82], [11, 100], [0, 100]],
+          [[82, 66], [100, 58], [100, 100], [78, 100], [74, 84]]
         ],
         [
-          [[72, 0], [100, 0], [100, 46], [85, 50], [66, 18]],
-          [[0, 54], [22, 48], [28, 78], [14, 100], [0, 100]],
-          [[80, 62], [100, 54], [100, 100], [78, 100], [72, 80]]
+          [[93, 6], [100, 0], [100, 46], [94, 52], [90, 24]],
+          [[86, 12], [100, 4], [100, 60], [89, 66], [83, 32]],
+          [[0, 56], [8, 50], [12, 78], [5, 92], [0, 88]],
+          [[0, 38], [14, 32], [18, 70], [10, 88], [0, 84]],
+          [[80, 58], [100, 50], [100, 100], [76, 100], [72, 78]]
         ],
         [
-          [[76, 0], [100, 0], [100, 34], [90, 42], [70, 10]],
-          [[0, 48], [18, 44], [24, 74], [10, 96], [0, 96]],
-          [[78, 58], [100, 50], [100, 100], [76, 100], [70, 76]]
+          [[92, 18], [100, 12], [100, 62], [95, 68], [91, 38]],
+          [[85, 24], [100, 16], [100, 76], [90, 82], [84, 46]],
+          [[0, 66], [10, 60], [14, 88], [8, 100], [0, 100]],
+          [[0, 46], [16, 40], [20, 78], [12, 100], [0, 100]],
+          [[78, 54], [100, 46], [100, 100], [74, 100], [70, 74]]
         ]
       ];
 
@@ -81,7 +96,7 @@ export const SKARNLABS_SHARDS_SCRIPT = `
         for (let i = 0; i < els.length; i++) {
           const a = from[i];
           const b = to[i];
-          const depth = (i + 1) * 0.55;
+          const depth = i < 2 ? 0.85 : i < 4 ? 0.65 : 1.1;
           const pts = a.map(([ax, ay], k) => {
             const bx = ax + (b[k][0] - ax) * localT;
             const by = ay + (b[k][1] - ay) * localT;
@@ -132,8 +147,8 @@ export const SKARNLABS_SHARDS_SCRIPT = `
       const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
       const onScroll = () => { target = getTarget(); wake(); };
       const onMove = (e) => {
-        tgtX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 2.2;
-        tgtY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 2.2;
+        tgtX = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 1.8;
+        tgtY = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 1.8;
         wake();
       };
 
