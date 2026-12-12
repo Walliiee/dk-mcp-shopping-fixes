@@ -1082,6 +1082,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       border-bottom: 1px solid var(--line);
     }
     .mark {
+      position: relative;
+      overflow: hidden;
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -1093,14 +1095,28 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       text-decoration: none;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: transform .25s cubic-bezier(.34,1.56,.64,1), opacity .15s ease;
     }
-    .mark:hover { text-decoration: none; opacity: 0.92; }
-    .mark__logo { height: 1.4em; width: auto; flex: none; display: block; }
+    .mark::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(234, 255, 0, 0.16) 50%, transparent 75%);
+      transform: translateX(-130%);
+      transition: transform .65s cubic-bezier(.16,1,.3,1);
+      pointer-events: none;
+    }
+    .mark:hover { text-decoration: none; transform: translateY(-1px); }
+    .mark:hover::after { transform: translateX(130%); }
+    .mark:hover .mark__logo { transform: rotate(-7deg) scale(1.09); }
+    .mark:active { transform: scale(0.97); }
+    .mark__logo { height: 1.4em; width: auto; flex: none; display: block; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
     .mark__sep { opacity: 0.35; font-family: var(--font-mono); font-weight: 500; }
     .mark__sub { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; font-weight: 600; color: var(--on-dark); }
 
     .nav { display: flex; gap: 22px; align-items: center; flex-wrap: nowrap; }
     .nav a {
+      position: relative;
       font-size: 13.5px;
       font-weight: 500;
       color: var(--muted);
@@ -1108,7 +1124,20 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       white-space: nowrap;
       transition: color .15s ease;
     }
+    .nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -3px;
+      height: 1.5px;
+      background: var(--ink);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .26s cubic-bezier(.16,1,.3,1);
+    }
     .nav a:hover { color: var(--ink); text-decoration: none; }
+    .nav a:hover::after { transform: scaleX(1); }
     .lang-switch { display: inline-flex; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
     .lang-btn {
       background: transparent;
@@ -1119,7 +1148,9 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      transition: background .2s ease, color .2s ease, transform .15s ease;
     }
+    .lang-btn:active { transform: scale(0.93); }
     .lang-btn.active { background: var(--ink); color: var(--on-dark); }
 
     /* Hero */
@@ -1253,6 +1284,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       gap: 8px;
       flex-wrap: wrap;
       max-width: 680px;
+      transition: border-color .2s ease, box-shadow .25s ease;
+    }
+    .connect:focus-within, .connect:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 24px rgba(20, 20, 19, 0.04);
     }
     .url-box {
       flex: 1;
@@ -1264,6 +1300,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       padding: 6px 0;
     }
     .btn {
+      position: relative;
       background: var(--ink);
       color: var(--on-dark);
       border: 0;
@@ -1273,9 +1310,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity .15s ease;
+      transition: transform .22s cubic-bezier(.34,1.56,.64,1), opacity .15s ease, box-shadow .22s ease;
     }
-    .btn:hover { opacity: 0.86; }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:active { transform: scale(0.95); }
+    .btn.popped { animation: copyPop .42s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.7); }
     .btn.ghost {
       background: transparent;
       color: var(--muted);
@@ -1284,7 +1323,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-family: var(--font-mono);
       font-size: 12px;
     }
-    .btn.ghost:hover { color: var(--ink); border-color: var(--line-strong); opacity: 1; }
+    .btn.ghost:hover { color: var(--ink); border-color: var(--line-strong); opacity: 1; transform: translateY(-1px); }
     .works-line {
       margin: 14px 0 0;
       font-size: 13.5px;
@@ -1308,6 +1347,42 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes copyPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes hzPing {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.72); transform: scale(1); }
+      50% { box-shadow: 0 0 0 6px rgba(234, 255, 0, 0.14); transform: scale(1.12); }
+    }
+    @keyframes hzArrive {
+      0% { transform: translateY(0) scale(1); }
+      45% { transform: translateY(-2px) scale(1.015); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes clockBlink {
+      0%, 45%, 100% { opacity: 1; }
+      55%, 88% { opacity: 0.28; }
+    }
+    @keyframes tabPop {
+      0% { transform: scale(0.95); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(var(--rot)); }
+    }
+    .spark {
+      position: fixed;
+      width: 5px;
+      height: 5px;
+      pointer-events: none;
+      z-index: 90;
+      animation: sparkFly .52s cubic-bezier(.16,1,.3,1) forwards;
+    }
+    .clk-colon { display: inline-block; animation: clockBlink 2s ease-in-out infinite; }
     .hero h1 { animation: maskRise .75s cubic-bezier(.16,1,.3,1) both; }
     .hero .lead { animation: fadeLift .7s .1s cubic-bezier(.16,1,.3,1) both; }
     .hero .connect { animation: fadeLift .7s .18s cubic-bezier(.16,1,.3,1) both; }
@@ -1356,7 +1431,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-family: inherit;
       color: var(--ink);
       overflow: hidden;
-      transition: transform .22s cubic-bezier(.16,1,.3,1), border-color .2s ease, box-shadow .22s ease;
+      transition: transform .24s cubic-bezier(.34,1.56,.64,1), border-color .2s ease, box-shadow .24s ease;
     }
     .hz-tile::after {
       content: "";
@@ -1375,7 +1450,9 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       border-color: var(--line-strong);
       box-shadow: 0 10px 24px rgba(20, 20, 19, 0.05);
     }
+    .hz-tile:active { transform: translateY(-1px) scale(0.98); }
     .hz-tile:hover::after { transform: scaleX(1); }
+    .hz-tile.arrived { animation: hzArrive .48s cubic-bezier(.34,1.56,.64,1); }
     .hz-label {
       display: flex;
       justify-content: space-between;
@@ -1398,6 +1475,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .hz-tile.live .hz-sig {
       background: #141413;
       box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.75);
+      animation: hzPing 3.2s ease-in-out infinite;
     }
     .hz-val {
       font-size: 20px;
@@ -1443,10 +1521,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: transform .18s cubic-bezier(.16,1,.3,1), border-color .15s ease, background .15s ease, color .15s ease;
+      transition: transform .2s cubic-bezier(.34,1.56,.64,1), border-color .15s ease, background .15s ease, color .15s ease;
     }
-    .demo-tab:hover { border-color: var(--line-strong); background: var(--surface-soft); transform: translateY(-1px); }
-    .demo-tab.running { background: var(--ink); color: var(--on-dark); border-color: var(--ink); }
+    .demo-tab:hover { border-color: var(--line-strong); background: var(--surface-soft); transform: translateY(-2px); }
+    .demo-tab:active { transform: scale(0.95); }
+    .demo-tab.running { background: var(--ink); color: var(--on-dark); border-color: var(--ink); animation: tabPop .3s cubic-bezier(.34,1.56,.64,1); }
     .demo-out {
       background: var(--surface);
       color: var(--ink);
@@ -1583,17 +1662,47 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     /* Privacy, GDPR & Reliability */
     .privacy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    .privacy-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+    .privacy-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      transition: transform .24s cubic-bezier(.34,1.56,.64,1), border-color .2s ease, box-shadow .24s ease;
+    }
+    .privacy-card::after {
+      content: "";
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.7);
+      transform: scale(0);
+      opacity: 0;
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1), opacity .2s ease;
+    }
+    .privacy-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-strong);
+      box-shadow: 0 10px 24px rgba(20, 20, 19, 0.05);
+    }
+    .privacy-card:hover::after { transform: scale(1); opacity: 1; }
     .privacy-card h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
     .privacy-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
 
     /* Background Technical Details (collapsible) */
-    .tech-details { margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
-    .tech-details summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--muted); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .tech-details { margin-top: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; transition: border-color .2s ease; }
+    .tech-details:hover { border-color: var(--line-strong); }
+    .tech-details summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--muted); list-style: none; display: flex; justify-content: space-between; align-items: center; transition: color .15s ease; }
+    .tech-details summary:hover { color: var(--ink); }
     .tech-details summary::-webkit-details-marker { display: none; }
-    .tech-details summary::after { content: "+"; font-size: 15px; color: var(--muted); }
-    .tech-details[open] summary::after { content: "−"; }
+    .tech-details summary::after { content: "+"; font-size: 16px; color: var(--muted); display: inline-block; transition: transform .28s cubic-bezier(.34,1.56,.64,1), color .15s ease; }
+    .tech-details[open] summary::after { transform: rotate(45deg); color: var(--ink); }
     .tech-details[open] summary { color: var(--ink); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .tech-details[open] .tech-grid { animation: fadeLift .32s cubic-bezier(.16,1,.3,1) both; }
     .tech-grid { display: grid; gap: 12px; }
     .tech-row-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
     .tech-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -1622,7 +1731,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       color: var(--sig);
       margin-bottom: 8px;
     }
-    .studio-kicker .mark__logo { height: 1.3em; }
+    .studio-kicker .mark__logo { height: 1.3em; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+    .studio:hover .studio-kicker .mark__logo { transform: rotate(-6deg) scale(1.08); }
     .studio h3 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.02em; font-weight: 700; color: var(--on-dark); }
     .studio p { margin: 0; color: var(--on-dark-muted); font-size: 14px; line-height: 1.55; }
     .studio-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -1637,25 +1747,38 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-weight: 700;
       letter-spacing: 0.05em;
       text-decoration: none;
+      transition: transform .22s cubic-bezier(.34,1.56,.64,1), opacity .15s ease, border-color .15s ease;
     }
-    .studio-btn:hover { opacity: 0.9; text-decoration: none; }
+    .studio-btn:hover { opacity: 0.92; text-decoration: none; transform: translateY(-2px); }
+    .studio-btn:active { transform: scale(0.96); }
     .studio-btn.outline { background: transparent; color: var(--on-dark); border: 1px solid rgba(255, 255, 255, 0.22); }
     .studio-btn.outline:hover { border-color: var(--on-dark); }
 
-    /* Calm Light Modal */
+    /* Calm Light Modal — smooth enter & exit transitions */
     .backdrop {
       position: fixed;
       inset: 0;
       background: rgba(20, 20, 19, 0.42);
-      backdrop-filter: blur(4px);
-      display: none;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
       z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .24s cubic-bezier(.16,1,.3,1), visibility 0s linear .24s, backdrop-filter .24s cubic-bezier(.16,1,.3,1), -webkit-backdrop-filter .24s cubic-bezier(.16,1,.3,1);
     }
-    .backdrop.open { display: flex; }
-    .backdrop.open .modal { animation: modalUnfold .32s cubic-bezier(.16,1,.3,1) both; }
+    .backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: opacity .26s cubic-bezier(.16,1,.3,1), visibility 0s linear 0s, backdrop-filter .26s cubic-bezier(.16,1,.3,1), -webkit-backdrop-filter .26s cubic-bezier(.16,1,.3,1);
+    }
     .modal {
       background: var(--surface);
       color: var(--ink);
@@ -1667,21 +1790,58 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       max-height: 88vh;
       overflow-y: auto;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+      transition: transform .22s cubic-bezier(.4,0,.2,1), opacity .18s ease;
+      will-change: transform, opacity;
+    }
+    .backdrop.open .modal {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: transform .32s cubic-bezier(.34,1.3,.64,1), opacity .22s ease;
     }
     .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
-    .modal-close { background: var(--surface-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; }
+    .modal-close {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1), background .15s ease, border-color .15s ease;
+    }
+    .modal-close:hover { background: var(--bg); border-color: var(--line-strong); transform: rotate(90deg); }
+    .modal-close:active { transform: rotate(90deg) scale(0.9); }
     .modal-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
     .modal h3 { margin: 4px 0 4px; font-size: 20px; letter-spacing: -0.02em; font-weight: 700; }
     .modal-sub { font-size: 14px; color: var(--muted); }
     .modal-steps { display: grid; gap: 8px; margin: 16px 0; }
-    .m-step { display: flex; gap: 11px; align-items: flex-start; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+    .m-step {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .24s ease, transform .3s cubic-bezier(.16,1,.3,1);
+    }
+    .backdrop.open .m-step { opacity: 1; transform: translateY(0); }
+    .backdrop.open .m-step:nth-child(1) { transition-delay: .05s; }
+    .backdrop.open .m-step:nth-child(2) { transition-delay: .10s; }
+    .backdrop.open .m-step:nth-child(3) { transition-delay: .15s; }
     .m-num { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); padding-top: 2px; flex-shrink: 0; }
     .m-title { font-weight: 600; font-size: 13.5px; }
     .m-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
     .m-code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px; overflow-x: auto; margin: 12px 0; white-space: pre; }
     .m-tools-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     .m-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .m-tool { font-family: var(--font-mono); font-size: 11.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; color: var(--ink); padding: 2px 7px; }
+    .m-tool { font-family: var(--font-mono); font-size: 11.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; color: var(--ink); padding: 2px 7px; transition: transform .18s cubic-bezier(.34,1.56,.64,1), border-color .15s ease; }
+    .m-tool:hover { transform: translateY(-1px); border-color: var(--line-strong); }
 
     footer {
       margin-top: 48px;
@@ -1706,12 +1866,12 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       font-size: 13px;
       font-weight: 500;
       opacity: 0;
-      transform: translateY(6px);
-      transition: opacity .16s ease, transform .16s ease;
+      transform: translateY(10px) scale(0.94);
+      transition: opacity .2s ease, transform .3s cubic-bezier(.34,1.56,.64,1);
       pointer-events: none;
       z-index: 60;
     }
-    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.show { opacity: 1; transform: translateY(0) scale(1); }
 
     @media (max-width: 760px) {
       .split, .privacy-grid { grid-template-columns: 1fr; }
@@ -1722,9 +1882,10 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       .decode { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .backdrop.open .modal, .demo-out.fresh { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark { animation: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
+      .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
     }
   </style>
 </head>
@@ -1907,7 +2068,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           <p class="card-sub" data-i18n="privSub">${c.privSub}</p>
           <div class="install-row">
             <pre class="cmd">curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh</pre>
-            <button class="btn ghost" onclick="copyText('curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh', COPY[LANG].copiedInstaller)" data-i18n="copyShort">${c.copyShort}</button>
+            <button class="btn ghost" onclick="copyText('curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh', COPY[LANG].copiedInstaller, this)" data-i18n="copyShort">${c.copyShort}</button>
           </div>
           <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
           <div class="svc-list">
@@ -1965,14 +2126,14 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
             <div class="tech-row-label" data-i18n="techCliLabel">${c.techCliLabel}</div>
             <div class="install-row">
               <pre class="cmd">claude mcp add dk --transport http ${mcpUrl}</pre>
-              <button class="btn ghost" onclick="copyText('claude mcp add dk --transport http ' + MCP_URL, COPY[LANG].copiedCli)" data-i18n="copyShort">${c.copyShort}</button>
+              <button class="btn ghost" onclick="copyText('claude mcp add dk --transport http ' + MCP_URL, COPY[LANG].copiedCli, this)" data-i18n="copyShort">${c.copyShort}</button>
             </div>
           </div>
           <div>
             <div class="tech-row-label" data-i18n="techJsonLabel">${c.techJsonLabel}</div>
             <div class="install-row" style="align-items:flex-start">
               <pre class="cmd" style="white-space:pre">${cursorJson}</pre>
-              <button class="btn ghost" onclick="copyText(CURSOR_JSON, COPY[LANG].copiedJson)" data-i18n="copyShort">${c.copyShort}</button>
+              <button class="btn ghost" onclick="copyText(CURSOR_JSON, COPY[LANG].copiedJson, this)" data-i18n="copyShort">${c.copyShort}</button>
             </div>
           </div>
           <p class="tech-note" data-i18n="techProtoNote">${c.techProtoNote}</p>
@@ -1999,7 +2160,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
   </div>
 
   <!-- Quiet Service Modal -->
-  <div class="backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+  <div class="backdrop" id="modalBackdrop" aria-hidden="true" onclick="if(event.target===this)closeModal()">
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
         <div>
@@ -2085,16 +2246,44 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         '<div class="m-step"><span class="m-num">0' + (idx + 1) + '</span><div><div class="m-title">' + st[0] + '</div><div class="m-desc">' + st[1] + '</div></div></div>'
       ).join('');
       document.getElementById('mCode').textContent = s.code;
-      document.getElementById('mCopyBtn').onclick = () => copyText(s.code, COPY[LANG].copiedGeneric);
+      document.getElementById('mCopyBtn').onclick = (ev) => copyText(s.code, COPY[LANG].copiedGeneric, ev && ev.currentTarget);
       document.getElementById('mTools').innerHTML = s.tools.map(t => '<span class="m-tool">' + t + '</span>').join('');
-      document.getElementById('modalBackdrop').classList.add('open');
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.setAttribute('aria-hidden', 'false');
+      void backdrop.offsetWidth;
+      backdrop.classList.add('open');
     }
 
     function closeModal() {
       activeServiceKey = null;
-      document.getElementById('modalBackdrop').classList.remove('open');
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    function burstSparks(el) {
+      if (!el || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const colors = ['#141413', '#EAFF00', '#141413', '#d6d4cc'];
+      for (let i = 0; i < 7; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'spark';
+        const angle = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.45;
+        const dist = 22 + Math.random() * 18;
+        sp.style.left = (cx - 2.5) + 'px';
+        sp.style.top = (cy - 2.5) + 'px';
+        sp.style.background = colors[i % colors.length];
+        sp.style.borderRadius = i % 2 === 0 ? '1px' : '50%';
+        sp.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+        sp.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 6) + 'px');
+        sp.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 160) + 'deg');
+        document.body.appendChild(sp);
+        setTimeout(() => sp.remove(), 560);
+      }
+    }
 
     async function callMcpTool(toolName, args) {
       const res = await fetch('/mcp', {
@@ -2110,7 +2299,10 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     async function runDemo(toolName, args, btn) {
       document.querySelectorAll('.demo-tab').forEach(b => b.classList.remove('running'));
-      if (btn) btn.classList.add('running');
+      if (btn) {
+        void btn.offsetWidth;
+        btn.classList.add('running');
+      }
       const out = document.getElementById('demoOut');
       out.classList.remove('fresh');
       out.classList.add('muted');
@@ -2136,16 +2328,23 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     function copyHeroUrl() {
       const btn = document.getElementById('heroCopyBtn');
-      copyText(MCP_URL, COPY[LANG].copiedUrl);
+      copyText(MCP_URL, COPY[LANG].copiedUrl, btn);
       if (btn) {
         btn.textContent = '✓ ' + COPY[LANG].copiedGeneric;
+        btn.classList.remove('popped');
+        void btn.offsetWidth;
+        btn.classList.add('popped');
         clearTimeout(window._hc);
-        window._hc = setTimeout(() => { btn.textContent = COPY[LANG].copyUrl; }, 1800);
+        window._hc = setTimeout(() => {
+          btn.textContent = COPY[LANG].copyUrl;
+          btn.classList.remove('popped');
+        }, 1800);
       }
     }
 
-    function copyText(text, msg) {
+    function copyText(text, msg, originEl) {
       navigator.clipboard.writeText(text).then(() => {
+        if (originEl) burstSparks(originEl);
         const t = document.getElementById('toast');
         t.textContent = msg;
         t.classList.add('show');
@@ -2157,11 +2356,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     /* Live Copenhagen clock + ISO week */
     function updateDenmarkClock() {
       const now = new Date();
-      const timeStr = new Intl.DateTimeFormat('da-DK', {
+      const parts = new Intl.DateTimeFormat('da-DK', {
         timeZone: 'Europe/Copenhagen',
         hour: '2-digit',
         minute: '2-digit'
-      }).format(now).replace('.', ':');
+      }).format(now).replace('.', ':').split(':');
       const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
       const dayNum = d.getUTCDay() || 7;
       d.setUTCDate(d.getUTCDate() + 4 - dayNum);
@@ -2169,7 +2368,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
       const vEl = document.getElementById('hzTimeVal');
       const sEl = document.getElementById('hzTimeSub');
-      if (vEl) vEl.textContent = timeStr;
+      if (vEl) vEl.innerHTML = (parts[0] || '') + '<span class="clk-colon">:</span>' + (parts[1] || '');
       if (sEl) sEl.textContent = COPY[LANG].hzWeekPrefix + ' ' + week + ' · CET';
     }
     updateDenmarkClock();
@@ -2187,7 +2386,12 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           vEl.textContent = val;
           if (sub && sEl) sEl.textContent = sub;
           vEl.classList.remove('updating');
-          if (tile) tile.classList.add('live');
+          if (tile) {
+            tile.classList.add('live');
+            tile.classList.remove('arrived');
+            void tile.offsetWidth;
+            tile.classList.add('arrived');
+          }
         }, 120);
       };
 
