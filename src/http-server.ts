@@ -174,9 +174,24 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     statusMonitor.start();
   }
 
-  const landingHtmlByLang = {
-    en: renderLandingHtml({ mcpUrl, version: VERSION, lang: 'en' }),
-    da: renderLandingHtml({ mcpUrl, version: VERSION, lang: 'da' }),
+  if (pulse) {
+    // Warm the cached Denmark snapshot in the background so the first crawler/visitor sees live prices immediately
+    void pulse.get().catch(() => undefined);
+  }
+
+  const getSsrPulse = async () => {
+    if (!pulse) return null;
+    try {
+      return await Promise.race([
+        pulse.get(),
+        new Promise<null>((resolve) => {
+          const t = setTimeout(() => resolve(null), 2500);
+          t.unref?.();
+        }),
+      ]);
+    } catch {
+      return null;
+    }
   };
 
   const server = createHttpServer(async (req, res) => {
@@ -219,10 +234,20 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     if (url.pathname === '/' && req.method === 'GET') {
       if ((req.headers.accept ?? '').includes('text/html')) {
         const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
+        const pulseSnap = await getSsrPulse();
+        const statsSnap = stats.snapshot();
+        const html = renderLandingHtml({
+          mcpUrl,
+          version: VERSION,
+          lang,
+          pulse: pulseSnap,
+          stats: statsSnap,
+        });
         res.statusCode = 200;
         res.setHeader('content-type', 'text/html; charset=utf-8');
+        res.setHeader('cache-control', 'public, max-age=60, stale-while-revalidate=300');
         res.setHeader('vary', 'Accept-Language');
-        res.end(landingHtmlByLang[lang]);
+        res.end(html);
         return;
       }
       const tools = await listPublicToolNames();

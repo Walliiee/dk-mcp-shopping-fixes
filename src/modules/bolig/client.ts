@@ -1,8 +1,9 @@
 /**
- * Danish real estate, building plots (byggegrunde), BBR property register, and rentals:
+ * Danish real estate, building plots (byggegrunde), BBR property register, rentals, and mortgage rates:
  *  - Homes & building plots for sale + BBR/sold history: Boligsiden public API (api.boligsiden.dk)
  *  - Address resolution to DAR UUID: Klimadatastyrelsen Adressevælger (adressevaelger.dk)
- *  - Danish rental apartments, houses & rooms: Lejebolig.dk SSR Schema.org JSON-LD
+ *  - Danish rentals & postcode market medians: Lejebolig.dk SSR Schema.org JSON-LD (Place Dataset + CollectionPage)
+ *  - Live Danish mortgage bond prices & rates (Fastforrentet, F-kort, F3, F5): Totalkredit / Nykredit public price overview API
  * Free, zero API key, zero cookies.
  */
 
@@ -10,6 +11,11 @@ import { AdresserClient } from '../adresser/client.js';
 
 const BASE = 'https://api.boligsiden.dk';
 const LEJEBOLIG_BASE = 'https://www.lejebolig.dk';
+const MORTGAGE_BASE = 'https://gateway.api.nykredit.it/mortgage-product-and-price-overview';
+const MORTGAGE_FIXED_QUERY =
+  'bondCouponType==FIXED_RATE_COUPON_BOND;preredemptionType==FULLY_CALLABLE;danishMortgageBondType==SDO;denominationCurrency==DKK;lifeCycleStatus==AVAILABLE;openForLoanOfferFlag==true';
+const MORTGAGE_FLOAT_QUERY =
+  'bondCouponType==FLOATING_RATE_COUPON_BOND;danishMortgageBondType==SDO;denominationCurrency==DKK;lifeCycleStatus==AVAILABLE;openForLoanOfferFlag==true';
 const UA = 'dk-mcp/0.1 (+https://mcp.skarnlabs.dk)';
 
 const TYPE_ALIASES: Record<string, string> = {
@@ -191,12 +197,30 @@ export interface RentalHit {
   url: string;
 }
 
+export interface RentalMarketStats {
+  placeName?: string;
+  dateModified?: string;
+  availableListings?: number;
+  newListingsPerMonth?: number;
+  medianRentApartmentDkk?: number;
+  medianSizeApartmentSqm?: number;
+  medianRentHouseDkk?: number;
+  medianSizeHouseSqm?: number;
+  medianRentRoomDkk?: number;
+  medianRentPerSqmDkk?: number;
+  rentPerSqmYoYPct?: number;
+  medianDaysToRented?: number;
+  demandIndex?: number;
+}
+
 export interface RentalSearchResult {
   city: string;
+  zipCode?: string;
   url: string;
   headline: string;
   totalCount?: number;
   marketNote?: string;
+  marketStats?: RentalMarketStats;
   items: RentalHit[];
 }
 
@@ -209,6 +233,49 @@ export interface RentalDetail {
   sqm?: number;
   address?: string;
   datePosted?: string;
+}
+
+export interface MortgageBondRate {
+  category: 'fixed' | 'floating';
+  name: string;
+  isin: string;
+  tenorYears?: number;
+  couponPct: number;
+  offerPrice?: number;
+  spotPrice?: number;
+  effectiveRatePct?: number;
+  interestOnlyYears?: number;
+  maturityDate?: string;
+  updatedAt?: string;
+}
+
+export interface MortgageAdjustRate {
+  name: string;
+  tenorYears?: number;
+  cashInterestRatePct: number;
+  interestOnlyYears?: number;
+  updatedAt?: string;
+}
+
+export interface MortgageRatesSnapshot {
+  source: string;
+  fetchedAt: string;
+  fixed: MortgageBondRate[];
+  floating: MortgageBondRate[];
+  adjustable: MortgageAdjustRate[];
+}
+
+export interface MortgageMonthlyEstimate {
+  label: string;
+  nominalRatePct: number;
+  offerPrice?: number;
+  principalDkk: number;
+  bidragPct: number;
+  interestOnly: boolean;
+  grossMonthlyDkk: number;
+  netMonthlyDkk: number;
+  totalWithExpenseGrossDkk?: number;
+  totalWithExpenseNetDkk?: number;
 }
 
 export function normalizeAddressTypes(raw?: string): string | undefined {
@@ -272,8 +339,144 @@ function extractJsonLdBlocks(html: string): unknown[] {
   return out;
 }
 
+export function parseRentalMarketStats(blocks: Record<string, unknown>[]): RentalMarketStats | undefined {
+  const place = blocks.find((b) => b['@type'] === 'Place');
+  const dataset = place?.subjectOf as
+    | {
+        dateModified?: string;
+        variableMeasured?: { name?: string; value?: unknown }[];
+      }
+    | undefined;
+  const vars = Array.isArray(dataset?.variableMeasured) ? dataset.variableMeasured : [];
+  if (!vars.length) return undefined;
+
+  const num = (v: unknown): number | undefined => {
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  };
+
+  const stats: RentalMarketStats = {
+    placeName: typeof place?.name === 'string' ? place.name : undefined,
+    dateModified: typeof dataset?.dateModified === 'string' ? dataset.dateModified : undefined,
+  };
+
+  for (const item of vars) {
+    const name = String(item.name ?? '').toLowerCase();
+    const val = num(item.value);
+    if (val === undefined) continue;
+    if (name === 'available listings') stats.availableListings = val;
+    else if (name === 'new listings per month') stats.newListingsPerMonth = val;
+    else if (name === 'median rent, apartment') stats.medianRentApartmentDkk = val;
+    else if (name === 'median size, apartment') stats.medianSizeApartmentSqm = val;
+    else if (name === 'median rent, house') stats.medianRentHouseDkk = val;
+    else if (name === 'median size, house') stats.medianSizeHouseSqm = val;
+    else if (name === 'median rent, room') stats.medianRentRoomDkk = val;
+    else if (name === 'median monthly rent per square meter') stats.medianRentPerSqmDkk = val;
+    else if (name.includes('change in rent per square meter')) stats.rentPerSqmYoYPct = val;
+    else if (name.includes('median days from listing to rented')) stats.medianDaysToRented = val;
+    else if (name.includes('demand index')) stats.demandIndex = val;
+  }
+
+  return stats;
+}
+
+export function parseIsoTenorYears(period?: string): number | undefined {
+  if (!period) return undefined;
+  const m = /^P(\d+)Y$/i.exec(period.trim());
+  return m ? Number(m[1]) : undefined;
+}
+
+function detectInterestOnlyYears(name: string): number | undefined {
+  const m = /(\d+)\s*års?\s*afdragsfri/i.exec(name);
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * Estimate indicative monthly Danish realkredit payment (ydelse før og efter skat).
+ * For callable bond loans with offerPrice < 100, adjusts principal for kurstab:
+ *   principal = loanAmount / (offerPrice / 100).
+ * Applies standard Danish rentefradrag (~33.1% on annual interest+bidrag up to 50,000 kr., ~25.1% above).
+ */
+export function estimateMortgageMonthly(opts: {
+  label: string;
+  loanAmountDkk: number;
+  nominalRatePct: number;
+  offerPrice?: number;
+  tenorYears?: number;
+  bidragPct?: number;
+  interestOnly?: boolean;
+  monthlyExpenseDkk?: number;
+}): MortgageMonthlyEstimate {
+  const tenorYears = opts.tenorYears ?? 30;
+  const interestOnly = Boolean(opts.interestOnly);
+  const bidragPct = opts.bidragPct ?? (interestOnly ? 1.06 : 0.74);
+  // Adjust principal for kurstab when issuing callable bonds below par (kurs < 100)
+  const priceFactor =
+    typeof opts.offerPrice === 'number' && opts.offerPrice > 50 && opts.offerPrice < 100 ? opts.offerPrice / 100 : 1;
+  const principalDkk = Math.round(opts.loanAmountDkk / priceFactor);
+
+  const r = opts.nominalRatePct / 100 / 12;
+  const n = tenorYears * 12;
+  const monthlyInterest = principalDkk * r;
+  const monthlyBidrag = principalDkk * (bidragPct / 100 / 12);
+  let monthlyDebtService: number;
+  if (interestOnly) {
+    monthlyDebtService = monthlyInterest;
+  } else if (r <= 0) {
+    monthlyDebtService = principalDkk / n;
+  } else {
+    monthlyDebtService = (principalDkk * r) / (1 - Math.pow(1 + r, -n));
+  }
+
+  const grossMonthlyDkk = Math.round(monthlyDebtService + monthlyBidrag);
+  const annualDeductible = (monthlyInterest + monthlyBidrag) * 12;
+  const lowBracket = Math.min(annualDeductible, 50_000);
+  const highBracket = Math.max(0, annualDeductible - 50_000);
+  const monthlyTaxSaving = (lowBracket * 0.331 + highBracket * 0.251) / 12;
+  const netMonthlyDkk = Math.round(grossMonthlyDkk - monthlyTaxSaving);
+
+  return {
+    label: opts.label,
+    nominalRatePct: opts.nominalRatePct,
+    offerPrice: opts.offerPrice,
+    principalDkk,
+    bidragPct,
+    interestOnly,
+    grossMonthlyDkk,
+    netMonthlyDkk,
+    ...(typeof opts.monthlyExpenseDkk === 'number'
+      ? {
+          totalWithExpenseGrossDkk: Math.round(grossMonthlyDkk + opts.monthlyExpenseDkk),
+          totalWithExpenseNetDkk: Math.round(netMonthlyDkk + opts.monthlyExpenseDkk),
+        }
+      : {}),
+  };
+}
+
+interface RawNykreditBond {
+  isinCode?: string;
+  interestRateInformation?: { interestRate?: { percentage?: number; dateTime?: string } };
+  characteristics?: {
+    loanTenorPeriod?: string;
+    loanTypeDisplayName?: string;
+    maturityDate?: string;
+  };
+  disbursementPriceInformation?: {
+    offerPrice?: { value?: number; dateTime?: string };
+    spotPrice?: { value?: number; dateTime?: string };
+    yieldToMaturity?: { percentage?: number };
+  };
+}
+
+interface RawNykreditLoan {
+  loanTenorPeriod?: string;
+  loanTypeDisplayName?: string;
+  cashInterestRate?: { percentage?: number; dateTime?: string };
+}
+
 export class BoligClient {
   private readonly adresser: AdresserClient;
+  private mortgageCache?: { at: number; data: MortgageRatesSnapshot };
 
   constructor(
     private readonly fetchImpl: typeof fetch = fetch,
@@ -285,6 +488,7 @@ export class BoligClient {
   private async get<T>(path: string): Promise<T> {
     const res = await this.fetchImpl(`${BASE}${path}`, {
       headers: { 'user-agent': UA, accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`Boligsiden answered HTTP ${res.status}`);
     return (await res.json()) as T;
@@ -337,6 +541,7 @@ export class BoligClient {
     for (const id of candidateIds) {
       const res = await this.fetchImpl(`${BASE}/addresses/${encodeURIComponent(id)}`, {
         headers: { 'user-agent': UA, accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000),
       });
       if (res.ok) return (await res.json()) as BoligAddress;
     }
@@ -345,19 +550,55 @@ export class BoligClient {
     );
   }
 
-  async searchRentals(opts: { city: string; type?: string; limit?: number }): Promise<RentalSearchResult> {
-    const slug = slugifyDkCity(opts.city);
-    if (!slug) throw new Error('Please provide a Danish city name, e.g. "København", "Aarhus", "Odense".');
+  async searchRentals(opts: {
+    city?: string;
+    zipCode?: string;
+    type?: string;
+    limit?: number;
+  }): Promise<RentalSearchResult> {
+    const rawZip = (opts.zipCode ?? '').trim();
+    const rawCity = (opts.city ?? '').trim();
+    const zipMatch = /^\d{4}$/.exec(rawZip) ?? /^\d{4}$/.exec(rawCity);
+    const zipCode = zipMatch ? zipMatch[0] : undefined;
+    const slug = zipCode ?? slugifyDkCity(rawCity);
+    if (!slug) {
+      throw new Error('Please provide a Danish postcode (e.g. "2100", "8000") or city name (e.g. "København", "Aarhus").');
+    }
+
     const typeSeg = RENTAL_TYPE_PATH[(opts.type ?? 'alle').trim().toLowerCase()] ?? 'lejeboliger';
     const url = `${LEJEBOLIG_BASE}/${typeSeg}/${encodeURIComponent(slug)}`;
-    const res = await this.fetchImpl(url, { headers: { 'user-agent': UA, accept: 'text/html' } });
-    if (res.status === 404) throw new Error(`No rental listings page found on Lejebolig.dk for "${opts.city}".`);
+    const res = await this.fetchImpl(url, {
+      headers: { 'user-agent': UA, accept: 'text/html' },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (res.status === 404) {
+      throw new Error(`No rental listings page found on Lejebolig.dk for "${zipCode ?? rawCity}".`);
+    }
     if (!res.ok) throw new Error(`Lejebolig.dk answered HTTP ${res.status}`);
     const html = await res.text();
+    const finalUrl = res.url || url;
     const blocks = extractJsonLdBlocks(html) as Record<string, unknown>[];
 
     const col = blocks.find((b) => b['@type'] === 'CollectionPage');
     const faq = blocks.find((b) => b['@type'] === 'FAQPage');
+    let marketStats = parseRentalMarketStats(blocks);
+
+    // Filtered pages (e.g. /lejligheder/2100) omit the Place Dataset JSON-LD; fetch /lejeboliger/{slug} for full postcode medians
+    if (!marketStats && typeSeg !== 'lejeboliger') {
+      try {
+        const statsRes = await this.fetchImpl(`${LEJEBOLIG_BASE}/lejeboliger/${encodeURIComponent(slug)}`, {
+          headers: { 'user-agent': UA, accept: 'text/html' },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (statsRes.ok) {
+          const statsBlocks = extractJsonLdBlocks(await statsRes.text()) as Record<string, unknown>[];
+          marketStats = parseRentalMarketStats(statsBlocks);
+        }
+      } catch {
+        // non-fatal: return listings even if stats sub-fetch fails
+      }
+    }
+
     const mainEntity = col?.mainEntity as { numberOfItems?: number; itemListElement?: { name?: string; url?: string }[] } | undefined;
     const rawItems = mainEntity?.itemListElement ?? [];
     const items: RentalHit[] = rawItems
@@ -372,12 +613,16 @@ export class BoligClient {
       marketNote = firstAns.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     }
 
+    const displayPlace = marketStats?.placeName ?? (rawCity && !zipCode ? rawCity : zipCode ? `Postnr. ${zipCode}` : slug);
+
     return {
-      city: opts.city.trim(),
-      url,
-      headline: String(col?.description ?? col?.name ?? `Lejeboliger i ${opts.city}`),
-      totalCount: typeof mainEntity?.numberOfItems === 'number' ? mainEntity.numberOfItems : undefined,
+      city: displayPlace,
+      zipCode,
+      url: finalUrl,
+      headline: String(col?.description ?? col?.name ?? `Lejeboliger i ${displayPlace}`),
+      totalCount: typeof mainEntity?.numberOfItems === 'number' ? mainEntity.numberOfItems : marketStats?.availableListings,
       marketNote,
+      marketStats,
       items,
     };
   }
@@ -387,7 +632,10 @@ export class BoligClient {
     if (!/^https:\/\/(www\.)?lejebolig\.dk\/lejebolig\//i.test(trimmed)) {
       throw new Error('Expected a Lejebolig.dk listing URL starting with https://www.lejebolig.dk/lejebolig/...');
     }
-    const res = await this.fetchImpl(trimmed, { headers: { 'user-agent': UA, accept: 'text/html' } });
+    const res = await this.fetchImpl(trimmed, {
+      headers: { 'user-agent': UA, accept: 'text/html' },
+      signal: AbortSignal.timeout(12_000),
+    });
     if (!res.ok) throw new Error(`Lejebolig.dk listing answered HTTP ${res.status}`);
     const html = await res.text();
     const blocks = extractJsonLdBlocks(html) as Record<string, unknown>[];
@@ -417,5 +665,87 @@ export class BoligClient {
       address: addr,
       datePosted: listing.datePosted ? String(listing.datePosted) : undefined,
     };
+  }
+
+  /**
+   * Fetch live Danish mortgage bond prices & rates (Fastforrentet, F-kort, F3, F5)
+   * from Totalkredit / Nykredit's official public price overview API (15-min cache).
+   */
+  async getMortgageRates(): Promise<MortgageRatesSnapshot> {
+    if (this.mortgageCache && Date.now() - this.mortgageCache.at < 15 * 60_000) {
+      return this.mortgageCache.data;
+    }
+
+    const headers = { accept: 'application/json;v=1', 'user-agent': UA };
+    const fetchJson = async <T>(url: string): Promise<T> => {
+      const res = await this.fetchImpl(url, { headers, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`Totalkredit/Nykredit rates API answered HTTP ${res.status}`);
+      return (await res.json()) as T;
+    };
+
+    const [fixedRes, floatRes, adjRes] = await Promise.all([
+      fetchJson<{ bondProductsAndPrices?: RawNykreditBond[] }>(
+        `${MORTGAGE_BASE}/get-bond-products-and-prices?query=${encodeURIComponent(MORTGAGE_FIXED_QUERY)}`,
+      ),
+      fetchJson<{ bondProductsAndPrices?: RawNykreditBond[] }>(
+        `${MORTGAGE_BASE}/get-bond-products-and-prices?query=${encodeURIComponent(MORTGAGE_FLOAT_QUERY)}`,
+      ),
+      fetchJson<{ loanProductsAndPrices?: RawNykreditLoan[] }>(`${MORTGAGE_BASE}/get-loan-products-and-prices`),
+    ]);
+
+    const mapBond = (category: 'fixed' | 'floating', b: RawNykreditBond): MortgageBondRate | null => {
+      const coupon = b.interestRateInformation?.interestRate?.percentage;
+      if (typeof coupon !== 'number' || !Number.isFinite(coupon)) return null;
+      const name = b.characteristics?.loanTypeDisplayName ?? b.isinCode ?? 'Realkreditlån';
+      return {
+        category,
+        name,
+        isin: b.isinCode ?? '',
+        tenorYears: parseIsoTenorYears(b.characteristics?.loanTenorPeriod),
+        couponPct: coupon,
+        offerPrice: b.disbursementPriceInformation?.offerPrice?.value,
+        spotPrice: b.disbursementPriceInformation?.spotPrice?.value,
+        effectiveRatePct: b.disbursementPriceInformation?.yieldToMaturity?.percentage,
+        interestOnlyYears: detectInterestOnlyYears(name),
+        maturityDate: b.characteristics?.maturityDate,
+        updatedAt:
+          b.disbursementPriceInformation?.spotPrice?.dateTime ??
+          b.disbursementPriceInformation?.offerPrice?.dateTime ??
+          b.interestRateInformation?.interestRate?.dateTime,
+      };
+    };
+
+    const fixed = (fixedRes.bondProductsAndPrices ?? [])
+      .map((b) => mapBond('fixed', b))
+      .filter((b): b is MortgageBondRate => b !== null && (b.offerPrice ?? 100) >= 85)
+      .sort((a, b) => (b.tenorYears ?? 0) - (a.tenorYears ?? 0) || (a.interestOnlyYears ?? 0) - (b.interestOnlyYears ?? 0) || b.couponPct - a.couponPct);
+
+    const floating = (floatRes.bondProductsAndPrices ?? [])
+      .map((b) => mapBond('floating', b))
+      .filter((b): b is MortgageBondRate => b !== null)
+      .sort((a, b) => a.couponPct - b.couponPct);
+
+    const adjustable: MortgageAdjustRate[] = (adjRes.loanProductsAndPrices ?? [])
+      .filter((l) => typeof l.cashInterestRate?.percentage === 'number')
+      .map((l) => {
+        const name = l.loanTypeDisplayName ?? 'Tilpasningslån';
+        return {
+          name,
+          tenorYears: parseIsoTenorYears(l.loanTenorPeriod),
+          cashInterestRatePct: l.cashInterestRate!.percentage!,
+          interestOnlyYears: detectInterestOnlyYears(name),
+          updatedAt: l.cashInterestRate?.dateTime,
+        };
+      });
+
+    const snapshot: MortgageRatesSnapshot = {
+      source: 'Totalkredit / Nykredit (public price list)',
+      fetchedAt: new Date().toISOString(),
+      fixed,
+      floating,
+      adjustable,
+    };
+    this.mortgageCache = { at: Date.now(), data: snapshot };
+    return snapshot;
   }
 }

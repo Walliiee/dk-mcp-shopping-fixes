@@ -11,9 +11,9 @@ export function registerDstTools(server: McpServer, client: DstClient = new DstC
     {
       title: 'Search Danmarks Statistik tables',
       description:
-        'Search official Statistics Denmark (StatBank) datasets in Danish — e.g. "inflation", "boligpriser", "befolkning", "løn", "arbejdsløshed".',
+        'Search official Statistics Denmark (StatBank) datasets in Danish or English with automatic synonym expansion — e.g. "inflation", "boligpriser", "ejerlejlighed pris", "befolkning", "løn", "arbejdsløshed", "house prices".',
       inputSchema: {
-        query: z.string().min(2).describe('Danish topic or table id, e.g. "befolkning", "prisindeks", "bolig"'),
+        query: z.string().min(2).describe('Danish or English topic or table id, e.g. "boligpriser", "inflation", "befolkning", "EJ5"'),
         limit: z.number().int().min(1).max(25).default(10),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -41,7 +41,7 @@ export function registerDstTools(server: McpServer, client: DstClient = new DstC
     'dst_table_info',
     {
       title: 'Inspect a Danmarks Statistik table',
-      description: 'Get metadata, description, and available dimensions/variables for a StatBank table ID (e.g. FOLK1A, PRIS111).',
+      description: 'Get metadata, description, and available dimensions/variables for a StatBank table ID (e.g. FOLK1A, PRIS111, EJ5).',
       inputSchema: {
         tableId: z.string().min(2).describe('StatBank table ID from dst_search_tables, e.g. "FOLK1A"'),
       },
@@ -50,9 +50,15 @@ export function registerDstTools(server: McpServer, client: DstClient = new DstC
     async ({ tableId }) => {
       try {
         const info = await client.tableInfo(tableId);
-        const vars = (info.variables ?? []).map(
-          (v) => `- ${v.id} (${v.text}): ${(v.values ?? []).slice(0, 6).map((x) => `${x.id}=${x.text}`).join(', ')}${(v.values?.length ?? 0) > 6 ? ` … (${v.values!.length} total)` : ''}`,
-        );
+        const vars = (info.variables ?? []).map((v) => {
+          const vals = v.values ?? [];
+          if (vals.length <= 8) {
+            return `- ${v.id} (${v.text}): ${vals.map((x) => `${x.id}=${x.text}`).join(', ')}`;
+          }
+          const head = vals.slice(0, 4).map((x) => `${x.id}=${x.text}`).join(', ');
+          const tail = vals.slice(-3).map((x) => `${x.id}=${x.text}`).join(', ');
+          return `- ${v.id} (${v.text}): ${head} … ${tail} (${vals.length} total)`;
+        });
         return ok(
           [
             `# [${info.id}] ${info.text}`,

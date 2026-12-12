@@ -65,23 +65,48 @@ export function parseParagraffer(xml: string): ParsedParagraf[] {
   return out;
 }
 
+/**
+ * Retsinformation's `t=` parameter treats plain spaces as OR, so multi-word queries
+ * like "asbest bygninger" match thousands of unrelated building regulations.
+ * Joining terms with `AND` (when the caller did not specify boolean operators or quotes)
+ * keeps all results relevant to every term.
+ */
+export function buildRetsinfoQuery(query: string): string {
+  const trimmed = query.trim();
+  if (!trimmed) return trimmed;
+  if (/[+"']|\b(AND|OR|NOT)\b/.test(trimmed)) return trimmed;
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  return words.length >= 2 ? words.join(' AND ') : trimmed;
+}
+
 export class LoveClient {
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
-  async search(query: string, includeHistory = false, limit = 8): Promise<{ total: number; documents: LoveHit[] }> {
+  private async runSearch(tParam: string, includeHistory: boolean, limit: number): Promise<{ total: number; documents: LoveHit[] }> {
     const qs = new URLSearchParams({
-      t: query.trim(),
+      t: tParam,
       ps: String(Math.min(Math.max(limit * 2, 10), 40)),
     });
     if (!includeHistory) qs.set('h', 'false');
     const res = await this.fetchImpl(`${BASE}/api/documentsearch?${qs}`, {
       headers: { 'user-agent': UA, accept: 'application/json' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`Retsinformation search answered HTTP ${res.status}`);
     const data = (await res.json()) as { resultCount?: number; documents?: LoveHit[] };
     let docs = data.documents ?? [];
     if (!includeHistory) docs = docs.filter((d) => !d.isHistoryFlag);
     return { total: data.resultCount ?? docs.length, documents: docs.slice(0, limit) };
+  }
+
+  async search(query: string, includeHistory = false, limit = 8): Promise<{ total: number; documents: LoveHit[] }> {
+    const raw = query.trim();
+    const narrowed = buildRetsinfoQuery(raw);
+    const primary = await this.runSearch(narrowed, includeHistory, limit);
+    if (primary.documents.length > 0 || narrowed === raw) {
+      return primary;
+    }
+    return this.runSearch(raw, includeHistory, limit);
   }
 
   async fetchXml(eliLink: string): Promise<{ url: string; title: string; paragraffer: ParsedParagraf[] }> {
@@ -91,6 +116,7 @@ export class LoveClient {
     }
     const res = await this.fetchImpl(`${BASE}${cleanPath}/xml`, {
       headers: { 'user-agent': UA, accept: 'application/xml, text/xml' },
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`Retsinformation XML (${cleanPath}) answered HTTP ${res.status}`);
     const xml = await res.text();

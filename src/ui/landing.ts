@@ -15,6 +15,20 @@ import {
   SKARNLABS_SHARDS_SCRIPT,
 } from './brand.js';
 import type { UiLang } from './i18n.js';
+import { formatHourShort } from '../modules/elpriser/client.js';
+import { isoWeekNumber } from '../modules/kalender/tools.js';
+import type { DenmarkPulseSnapshot, PublicStatsResponse } from '../stats.js';
+
+const SKARNLABS_UTM_BASE = 'https://skarnlabs.dk/?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing';
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 interface ServiceCopy {
   badge: string;
@@ -265,7 +279,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 19 modules · 36 tools',
+      pubTag: 'Hosted · 19 modules · 37 tools',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -336,7 +350,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcLuftName: 'Luft, Pollen & Dagslys',
       svcLuftDesc: 'Birch/grass pollen, European AQI & daylight hours',
       svcBoligName: 'Boligsiden, Byggegrunde & Leje',
-      svcBoligDesc: 'Homes & building plots for sale, BBR facts, past sales & rentals',
+      svcBoligDesc: 'Homes & plots for sale, BBR, mortgage rates & postcode rent medians',
       svcBilName: 'Nummerplade (Motorregister)',
       svcBilDesc: 'Vehicle specs, trailer weight, syn/odometer history & debt check',
       svcTilbudName: 'Tilbudsaviser',
@@ -361,7 +375,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'DK-MCP is open-source giftware for Denmark. For private company MCP infrastructure — ERP, e-conomic, or internal agents — talk to us at Skarnlabs.',
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Source (MIT)',
-      footerLeftHtml: `© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · MIT · v${version}`,
+      footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
       footerRight: 'Not affiliated with DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
       modalCopy: 'Copy',
       modalDone: 'Close',
@@ -500,16 +514,16 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           tools: ['dk_pollen_aqi'],
         },
         bolig: {
-          badge: 'Hosted · Boligsiden, BBR & Lejebolig',
-          title: 'Danish Real Estate, Building Plots & Rentals',
-          sub: 'Search homes & building plots (helårsgrunde / fritidsgrunde) for sale, inspect official BBR facts, past sales & municipal taxes, and browse Danish rentals.',
+          badge: 'Hosted · Boligsiden, BBR, Lejebolig & Realkredit',
+          title: 'Danish Real Estate, Mortgage Rates & Rentals',
+          sub: 'Search homes & building plots for sale, inspect official BBR facts & past sales, check postcode rent medians, and pull live Danish mortgage rates (Fastforrentet, F-kort, F3, F5) with monthly payment estimates.',
           steps: [
             ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
-            ['Search homes or building plots', 'Ask: "Find byggegrunde på 800–1.500 m² eller ejerlejligheder i 2100 under 5 mio. kr."'],
-            ['Check BBR & rentals', 'Ask: "Slå BBR op for Strandvejen 100, 2900" or "Find 2-værelses lejeboliger i Aarhus."'],
+            ['Check price & BBR', 'Ask: "Find ejerlejligheder i 2100 under 5 mio. kr. og slå BBR og tidligere handler op."'],
+            ['Compare buy vs. rent', 'Ask: "Hvad koster 4 mio. kr. om måneden med dagens realkreditrenter sammenlignet med huslejemedianen i 2100?"'],
           ],
           code: mcpUrl,
-          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details'],
+          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details', 'bolig_mortgage_rates'],
         },
         bil: {
           badge: 'Hosted · Motorregister (DMR)',
@@ -738,7 +752,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 19 moduler · 36 værktøjer',
+      pubTag: 'Hostet · 19 moduler · 37 værktøjer',
       pubH3: 'Offentlige danske data',
       pubSub: 'Read-only, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -809,7 +823,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcLuftName: 'Luft, pollen & dagslys',
       svcLuftDesc: 'Birke-/græspollen, luftkvalitet (AQI) og dagslængde',
       svcBoligName: 'Boligsiden, Byggegrunde & Leje',
-      svcBoligDesc: 'Boliger og byggegrunde til salg, BBR, handler og lejeboliger',
+      svcBoligDesc: 'Boliger og grunde, BBR, realkreditrenter & huslejemedian pr. postnr.',
       svcBilName: 'Nummerplade (Motorregister)',
       svcBilDesc: 'Bildata, trækvægt, syns-/km-historik og gældstjek',
       svcTilbudName: 'Tilbudsaviser',
@@ -834,7 +848,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'DK-MCP er open-source til Danmark. Har din virksomhed brug for privat MCP-infrastruktur — ERP, e-conomic eller produktionsklare AI-agenter — så tag fat i Skarnlabs.',
       studioVisit: 'skarnlabs.dk →',
       studioSource: 'Kildekode (MIT)',
-      footerLeftHtml: `© 2026 <a href="https://skarnlabs.dk">Skarnlabs</a> · MIT · v${version}`,
+      footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
       footerRight: 'Ikke tilknyttet DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
       modalCopy: 'Kopiér',
       modalDone: 'Luk',
@@ -973,16 +987,16 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           tools: ['dk_pollen_aqi'],
         },
         bolig: {
-          badge: 'Hostet · Boligsiden, BBR & Lejebolig',
-          title: 'Boliger, byggegrunde & lejeboliger',
-          sub: 'Søg danske boliger og byggegrunde (helårsgrunde / fritidsgrunde) til salg, slå BBR-data, tidligere handler og kommuneskat op, og find lejeboliger.',
+          badge: 'Hostet · Boligsiden, BBR, Lejebolig & Realkredit',
+          title: 'Boliger, realkreditrenter & lejeboliger',
+          sub: 'Søg danske boliger og byggegrunde til salg, slå BBR-data og tidligere handler op, tjek huslejemedian pr. postnummer, og hent live realkreditrenter (Fastforrentet, F-kort, F3, F5) med estimeret månedlig ydelse.',
           steps: [
             ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
-            ['Søg boliger eller byggegrunde', 'Spørg: "Find byggegrunde på 800–1.500 m² eller ejerlejligheder i 2100 under 5 mio. kr."'],
-            ['Slå BBR & lejeboliger op', 'Spørg: "Slå BBR op for Strandvejen 100, 2900" eller "Find 2-værelses lejeboliger i Aarhus."'],
+            ['Tjek pris & BBR', 'Spørg: "Find ejerlejligheder i 2100 under 5 mio. kr. og slå BBR og tidligere handler op."'],
+            ['Sammenlign køb vs. leje', 'Spørg: "Hvad koster 4 mio. kr. om måneden med dagens realkreditrenter sammenlignet med huslejemedianen i 2100?"'],
           ],
           code: mcpUrl,
-          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details'],
+          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details', 'bolig_mortgage_rates'],
         },
         bil: {
           badge: 'Hostet · Motorregister (DMR)',
@@ -1133,12 +1147,156 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
   };
 }
 
-export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang?: UiLang }): string {
+export interface RenderLandingOptions {
+  mcpUrl?: string;
+  version: string;
+  lang?: UiLang;
+  pulse?: DenmarkPulseSnapshot | null;
+  stats?: Omit<PublicStatsResponse, 'pulse'> | null;
+  now?: Date;
+}
+
+function fmtComma(n: number, digits: number): string {
+  return n.toFixed(digits).replace('.', ',');
+}
+
+function buildSsrPowerStage(pulse: DenmarkPulseSnapshot | null | undefined, lang: UiLang): {
+  rawEn?: string;
+  localized?: string;
+  tileVal: string;
+  tileSub: string;
+  live: boolean;
+} {
+  const win = pulse?.elpriser?.cheapest2h;
+  if (win && win.slots.length) {
+    const fmtPrice = (n: number) => `${fmtComma(n, 2)} kr/kWh`;
+    const rawEn = [
+      `Cheapest 2-hour window in DK2 (pure spot price excl. tariffs/VAT):`,
+      `${formatHourShort(win.startHourDk)} → ${formatHourShort(win.endHourDk)} (avg ${fmtPrice(win.avgDkkPerKwh)})`,
+      '',
+      ...win.slots.map((s) => `- ${formatHourShort(s.hourDk)}: ${fmtPrice(s.dkkPerKwh)}`),
+    ].join('\n');
+    const localized =
+      lang === 'da'
+        ? [
+            `Billigste 2-timers vindue i DK2 (ren spotpris ekskl. tariffer og moms):`,
+            `${formatHourShort(win.startHourDk)} → ${formatHourShort(win.endHourDk)} (gns. ${fmtPrice(win.avgDkkPerKwh)})`,
+            '',
+            ...win.slots.map((s) => `• ${formatHourShort(s.hourDk)}: ${fmtPrice(s.dkkPerKwh)}`),
+          ].join('\n')
+        : rawEn.replace(/^- /gm, '• ');
+    const hhStart = win.startHourDk.slice(11, 16);
+    const hhEnd = win.endHourDk.slice(11, 16);
+    return {
+      rawEn,
+      localized,
+      tileVal: fmtPrice(win.avgDkkPerKwh),
+      tileSub: hhStart && hhEnd ? `${hhStart}–${hhEnd}` : 'Energinet DK2',
+      live: true,
+    };
+  }
+  if (typeof pulse?.elpriser?.dk2 === 'number') {
+    const price = `${fmtComma(pulse.elpriser.dk2, 2)} kr/kWh`;
+    return {
+      tileVal: price,
+      tileSub: typeof pulse.elpriser.co2Dk2 === 'number' ? `${pulse.elpriser.co2Dk2} g CO2/kWh` : 'Energinet DK2',
+      live: true,
+    };
+  }
+  return { tileVal: '—', tileSub: 'Energinet', live: false };
+}
+
+function formatSsrClock(now: Date, weekPrefix: string): { timeHtml: string; sub: string } {
+  const parts = new Intl.DateTimeFormat('da-DK', {
+    timeZone: 'Europe/Copenhagen',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+    .format(now)
+    .replace('.', ':')
+    .split(':');
+  const tzPart =
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Copenhagen',
+      timeZoneName: 'short',
+    })
+      .formatToParts(now)
+      .find((p) => p.type === 'timeZoneName')?.value ?? 'CET';
+  const { week } = isoWeekNumber(now);
+  return {
+    timeHtml: `${escapeHtml(parts[0] ?? '')}<span class="clk-colon">:</span>${escapeHtml(parts[1] ?? '')}`,
+    sub: `${weekPrefix} ${week} · ${tzPart}`,
+  };
+}
+
+function formatSsrUptime(sec: number, lang: UiLang): string {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const hUnit = lang === 'da' ? 't' : 'h';
+  if (d > 0) return `${d}d ${h}${hUnit}`;
+  if (h > 0) return `${h}${hUnit} ${m}m`;
+  return `${Math.max(1, m)}m`;
+}
+
+export function renderLandingHtml(opts: RenderLandingOptions): string {
   const mcpUrl = opts.mcpUrl ?? 'https://mcp.skarnlabs.dk/mcp';
   const lang: UiLang = opts.lang ?? 'en';
   const allCopy = buildCopy(mcpUrl, opts.version);
   const c = allCopy[lang];
   const cursorJson = JSON.stringify({ mcpServers: { dk: { url: mcpUrl } } }, null, 2);
+  const now = opts.now ?? new Date();
+  const pulse = opts.pulse ?? null;
+  const statsSnap = opts.stats ?? null;
+
+  const ssrPower = buildSsrPowerStage(pulse, lang);
+  const ssrWeatherVal = pulse?.weather ? `${fmtComma(pulse.weather.tempC, 1)}°C` : '—';
+  const ssrWeatherSub =
+    pulse?.weather?.windMs !== undefined ? `${fmtComma(pulse.weather.windMs, 1)} m/s · DMI` : 'DMI Harmonie';
+  const ssrWeatherLive = Boolean(pulse?.weather);
+
+  const ssrSeaVal = pulse?.seaTemp ? `${fmtComma(pulse.seaTemp.celsius, 1)}°C` : '—';
+  const ssrSeaSub =
+    pulse?.seaTemp?.waveHeightM !== undefined ? `${fmtComma(pulse.seaTemp.waveHeightM, 1)} m · Amager` : 'Amager Strand';
+  const ssrSeaLive = Boolean(pulse?.seaTemp);
+
+  const ssrClock = formatSsrClock(now, c.hzWeekPrefix);
+
+  const statLoc = lang === 'da' ? 'da-DK' : 'en-GB';
+  const ssrCallsVal = statsSnap ? statsSnap.counters.totalToolCalls.toLocaleString(statLoc) : '—';
+  const ssrCallsScope = statsSnap
+    ? statsSnap.persisted
+      ? c.statsCallsAllTime
+      : c.statsCallsSinceBoot
+    : c.statsCallsSinceBoot;
+  const ssrInstallsVal = statsSnap ? statsSnap.counters.installScriptFetches.toLocaleString(statLoc) : '—';
+  const ssrUptimeVal = statsSnap ? `${c.statsUptimeLabel}: ${formatSsrUptime(statsSnap.uptimeSeconds, lang)}` : `${c.statsUptimeLabel}: —`;
+
+  const previewBits: string[] = [];
+  if (ssrPower.live) {
+    previewBits.push(
+      lang === 'da'
+        ? `Strøm DK2: ${ssrPower.tileVal} (${ssrPower.tileSub})`
+        : `Power DK2: ${ssrPower.tileVal} (${ssrPower.tileSub})`,
+    );
+  }
+  if (ssrWeatherLive) {
+    previewBits.push(`${lang === 'da' ? 'København' : 'Copenhagen'}: ${ssrWeatherVal}`);
+  }
+  if (ssrSeaLive) {
+    previewBits.push(`Amager Strand: ${ssrSeaVal}`);
+  }
+  const metaDescription = previewBits.length ? `${previewBits.join(' · ')} — ${c.description}` : c.description;
+  const canonicalOrigin = mcpUrl.replace(/\/mcp\/?$/, '');
+
+  const initialStagePayload = ssrPower.rawEn
+    ? {
+        toolName: 'elpriser_cheapest',
+        args: { area: 'DK2', hours: 2 },
+        rawText: ssrPower.rawEn,
+      }
+    : null;
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -1146,8 +1304,15 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   ${SKARNLABS_HEAD_ASSETS}
-  <title>${c.title}</title>
-  <meta name="description" content="${c.description}" />
+  <title>${escapeHtml(c.title)}</title>
+  <meta name="description" content="${escapeHtml(metaDescription)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${escapeHtml(canonicalOrigin)}" />
+  <meta property="og:title" content="${escapeHtml(c.title)}" />
+  <meta property="og:description" content="${escapeHtml(metaDescription)}" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="${escapeHtml(c.title)}" />
+  <meta name="twitter:description" content="${escapeHtml(metaDescription)}" />
   <style>
     :root {
       --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -2219,7 +2384,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
   ${SKARNLABS_SHARDS_HTML}
   <div class="wrap">
     <header>
-      <a class="plate mark" href="https://skarnlabs.dk">
+      <a class="plate mark" href="${SKARNLABS_UTM_BASE}&amp;utm_content=header">
         ${SKARNLABS_LOGO_SVG}
         <span>SKARNLABS</span>
         <span class="mark__sep">/</span>
@@ -2245,25 +2410,25 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
       <div class="stage-wrap" id="decodeBox">
         <div class="horizon-grid" role="tablist" aria-label="Live Danish signals">
-          <button class="hz-tile on" data-tile="0" id="hzPowerTile" onclick="pickDecode(0)">
+          <button class="hz-tile on${ssrPower.live ? ' live' : ''}" data-tile="0" id="hzPowerTile" onclick="pickDecode(0)">
             <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzPowerVal">—</div>
-            <div class="hz-sub" id="hzPowerSub">Energinet</div>
+            <div class="hz-val" id="hzPowerVal">${escapeHtml(ssrPower.tileVal)}</div>
+            <div class="hz-sub" id="hzPowerSub">${escapeHtml(ssrPower.tileSub)}</div>
           </button>
-          <button class="hz-tile" data-tile="1" id="hzWeatherTile" onclick="pickDecode(1)">
+          <button class="hz-tile${ssrWeatherLive ? ' live' : ''}" data-tile="1" id="hzWeatherTile" onclick="pickDecode(1)">
             <div class="hz-label"><span data-i18n="hzWeather">${c.hzWeather}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzWeatherVal">—</div>
-            <div class="hz-sub" id="hzWeatherSub">DMI Harmonie</div>
+            <div class="hz-val" id="hzWeatherVal">${escapeHtml(ssrWeatherVal)}</div>
+            <div class="hz-sub" id="hzWeatherSub">${escapeHtml(ssrWeatherSub)}</div>
           </button>
-          <button class="hz-tile" data-tile="2" id="hzSeaTile" onclick="pickDecode(2)">
+          <button class="hz-tile${ssrSeaLive ? ' live' : ''}" data-tile="2" id="hzSeaTile" onclick="pickDecode(2)">
             <div class="hz-label"><span data-i18n="hzSea">${c.hzSea}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzSeaVal">—</div>
-            <div class="hz-sub" id="hzSeaSub">Amager Strand</div>
+            <div class="hz-val" id="hzSeaVal">${escapeHtml(ssrSeaVal)}</div>
+            <div class="hz-sub" id="hzSeaSub">${escapeHtml(ssrSeaSub)}</div>
           </button>
           <button class="hz-tile live" data-tile="3" id="hzTimeTile" onclick="pickDecode(3)">
             <div class="hz-label"><span data-i18n="hzTime">${c.hzTime}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzTimeVal">—</div>
-            <div class="hz-sub" id="hzTimeSub">—</div>
+            <div class="hz-val" id="hzTimeVal">${ssrClock.timeHtml}</div>
+            <div class="hz-sub" id="hzTimeSub">${escapeHtml(ssrClock.sub)}</div>
           </button>
         </div>
 
@@ -2273,7 +2438,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
             <div class="stage-sig" id="decodeSig">${c.decodeItems[0]!.sig}</div>
           </div>
           <div class="stage-answer">
-            <pre class="stage-out muted" id="demoOut" data-i18n="demoCalling">${c.demoCalling}…</pre>
+            ${
+              ssrPower.localized
+                ? `<pre class="stage-out" id="demoOut">${escapeHtml(ssrPower.localized)}</pre>`
+                : `<pre class="stage-out muted" id="demoOut" data-i18n="demoCalling">${c.demoCalling}…</pre>`
+            }
           </div>
         </div>
       </div>
@@ -2291,12 +2460,12 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         <div class="stats-grid">
           <div class="stats-tile">
             <div class="stats-label" data-i18n="statsCallsLabel">${c.statsCallsLabel}</div>
-            <div class="stats-val" id="statTotalCalls">—</div>
-            <div class="stats-sub" id="statCallsScope" data-i18n="statsCallsSinceBoot">${c.statsCallsSinceBoot}</div>
+            <div class="stats-val" id="statTotalCalls">${escapeHtml(ssrCallsVal)}</div>
+            <div class="stats-sub" id="statCallsScope" data-i18n="${statsSnap?.persisted ? 'statsCallsAllTime' : 'statsCallsSinceBoot'}">${escapeHtml(ssrCallsScope)}</div>
           </div>
           <div class="stats-tile">
             <div class="stats-label" data-i18n="statsInstallsLabel">${c.statsInstallsLabel}</div>
-            <div class="stats-val" id="statInstalls">—</div>
+            <div class="stats-val" id="statInstalls">${escapeHtml(ssrInstallsVal)}</div>
             <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
           </div>
           <div class="stats-tile">
@@ -2313,7 +2482,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
             </div>
           </div>
           <div class="stats-meta">
-            <span id="statUptime">${c.statsUptimeLabel}: —</span>
+            <span id="statUptime">${escapeHtml(ssrUptimeVal)}</span>
             <a href="/stats" target="_blank" rel="noopener" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
           </div>
         </div>
@@ -2529,7 +2698,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         <p data-i18n="studioBody">${c.studioBody}</p>
       </div>
       <div class="studio-actions">
-        <a class="studio-btn plate-sm" href="https://skarnlabs.dk" data-i18n="studioVisit">${c.studioVisit}</a>
+        <a class="studio-btn plate-sm" href="${SKARNLABS_UTM_BASE}&amp;utm_content=studio_cta" data-i18n="studioVisit">${c.studioVisit}</a>
         <a class="studio-btn outline" href="https://github.com/thrugz/dk-mcp" data-i18n="studioSource">${c.studioSource}</a>
       </div>
     </div>
@@ -2567,6 +2736,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     const MCP_URL = ${JSON.stringify(mcpUrl)};
     const CURSOR_JSON = ${JSON.stringify(cursorJson)};
     const COPY = ${JSON.stringify(allCopy)};
+    const INITIAL_STAGE = ${JSON.stringify(initialStagePayload)};
     let LANG = ${JSON.stringify(lang)};
     let activeServiceKey = null;
     let activeServiceCat = 'all';
@@ -3197,7 +3367,16 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         box.addEventListener('mouseenter', () => { decodePaused = true; });
         box.addEventListener('mouseleave', () => { decodePaused = false; });
       }
-      renderDecode(false, true, true);
+      if (INITIAL_STAGE && INITIAL_STAGE.toolName && INITIAL_STAGE.rawText) {
+        const key = INITIAL_STAGE.toolName + ':' + JSON.stringify(INITIAL_STAGE.args || {});
+        toolCache.set(key, INITIAL_STAGE.rawText);
+        lastStage = { toolName: INITIAL_STAGE.toolName, rawText: INITIAL_STAGE.rawText };
+        const out = document.getElementById('demoOut');
+        if (out) out.textContent = localizeStageText(INITIAL_STAGE.toolName, INITIAL_STAGE.rawText, LANG);
+        renderDecode(false, false, true);
+      } else {
+        renderDecode(false, true, true);
+      }
       resetDecodeTimer();
     })();
     ${SKARNLABS_SHARDS_SCRIPT}

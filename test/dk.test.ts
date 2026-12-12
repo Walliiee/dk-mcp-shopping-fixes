@@ -13,11 +13,18 @@ import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
 import { maskIban, signEnableBankingJwt } from '../src/modules/bank/client.js';
 import { normalizePlate } from '../src/modules/bil/client.js';
-import { normalizeAddressTypes, slugifyDkCity } from '../src/modules/bolig/client.js';
+import {
+  BoligClient,
+  estimateMortgageMonthly,
+  normalizeAddressTypes,
+  parseRentalMarketStats,
+  slugifyDkCity,
+} from '../src/modules/bolig/client.js';
 import { renderCompany } from '../src/modules/cvr/client.js';
+import { DstClient } from '../src/modules/dst/client.js';
 import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
 import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
-import { parseParagraffer } from '../src/modules/love/client.js';
+import { buildRetsinfoQuery, LoveClient, parseParagraffer } from '../src/modules/love/client.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
 import { decodeNuxtData, parseSvoemKbhHours } from '../src/modules/svoemmehal/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
@@ -255,6 +262,9 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
     assert.match(htmlText, /Show all 19 modules/);
     assert.match(htmlText, /Boligsiden, Byggegrunde &amp; Leje|Boligsiden, Byggegrunde & Leje/);
+    assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=studio_cta/);
+    assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=header/);
+    assert.match(htmlText, /https:\/\/skarnlabs\.dk\/\?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing&amp;utm_content=footer/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
     assert.match(htmlText, /#EAFF00/);
     assert.match(htmlText, /Schibsted Grotesk/);
@@ -284,7 +294,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     const discovery = (await discoveryRes.json()) as { tools: string[]; statusEndpoint: string; statsEndpoint: string };
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 36);
+    assert.equal(discovery.tools.length, 37);
 
     const statusRes = await fetch(`${base}/status.json`);
     assert.equal(statusRes.status, 200);
@@ -308,6 +318,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     }
     assert.match(body, /bolig_rentals/);
     assert.match(body, /bolig_rental_details/);
+    assert.match(body, /bolig_mortgage_rates/);
     assert.match(body, /svoemmehal_search/);
     assert.match(body, /svoemmehal_info/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
@@ -335,7 +346,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 
 test('health probes cover all 19 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 36);
+  assert.equal(publicTools.size, 37);
   assert.equal(PUBLIC_PROBES.length, 19);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
@@ -459,4 +470,262 @@ test('compareSemver orders versions accurately', () => {
   assert.ok(compareSemver('0.2.0', '0.1.9') > 0);
   assert.ok(compareSemver('1.0.0', '0.9.9') > 0);
   assert.ok(compareSemver('0.1.0', '0.1.1') < 0);
+});
+
+test('landing page renders server-side live snapshot for crawlers and link previews in EN and DA', async () => {
+  const mockFetch = (async (url: string) => {
+    if (url.includes('DayAheadPrices') && url.includes('DK2')) {
+      return new Response(
+        JSON.stringify({
+          records: [
+            { TimeDK: '2026-12-12T10:00:00', TimeUTC: '2026-12-12T09:00:00', DayAheadPriceDKK: 900 },
+            { TimeDK: '2026-12-12T11:00:00', TimeUTC: '2026-12-12T10:00:00', DayAheadPriceDKK: 600 },
+            { TimeDK: '2026-12-12T12:00:00', TimeUTC: '2026-12-12T11:00:00', DayAheadPriceDKK: 700 },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('CO2EmisProg')) {
+      return new Response(JSON.stringify({ records: [{ CO2Emission: 72 }] }), { status: 200 });
+    }
+    if (url.includes('marine-api.open-meteo.com')) {
+      return new Response(JSON.stringify({ current: { sea_surface_temperature: 5.4, wave_height: 0.3 } }), { status: 200 });
+    }
+    if (url.includes('api.open-meteo.com/v1/forecast')) {
+      return new Response(JSON.stringify({ current: { temperature_2m: 4.2, wind_speed_10m: 5.1 } }), { status: 200 });
+    }
+    if (url.includes('date.nager.at')) {
+      return new Response(JSON.stringify([{ date: '2026-12-25', localName: 'Juledag', name: 'Christmas Day' }]), { status: 200 });
+    }
+    if (url.includes('frankfurter.dev')) {
+      return new Response(JSON.stringify({ date: '2026-12-12', rates: { DKK: 7.458 } }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const pulse = new DenmarkPulseService({ fetchImpl: mockFetch, ttlMs: 60_000 });
+  const server = createPublicHttpApp({ rateLimitPerMin: 30, statsFile: null, pulse });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = server.address() as AddressInfo;
+  try {
+    const enRes = await fetch(`http://127.0.0.1:${port}/`, { headers: { accept: 'text/html' } });
+    assert.equal(enRes.status, 200);
+    const enHtml = await enRes.text();
+    assert.match(enHtml, /id="hzPowerVal">0,65 kr\/kWh</);
+    assert.match(enHtml, /id="hzWeatherVal">4,2°C</);
+    assert.match(enHtml, /id="hzSeaVal">5,4°C</);
+    assert.match(enHtml, /Cheapest 2-hour window in DK2/);
+    assert.match(enHtml, /property="og:description" content="Power DK2: 0,65 kr\/kWh/);
+    assert.doesNotMatch(enHtml, /id="demoOut"[^>]*>Fetching…/);
+    const enScript = enHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.ok(enScript);
+    new Function(enScript);
+
+    const daRes = await fetch(`http://127.0.0.1:${port}/`, {
+      headers: { accept: 'text/html', 'accept-language': 'da-DK,da;q=0.9' },
+    });
+    const daHtml = await daRes.text();
+    assert.match(daHtml, /Billigste 2-timers vindue i DK2/);
+    assert.match(daHtml, /property="og:description" content="Strøm DK2: 0,65 kr\/kWh/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('DstClient expands Danish/English synonyms and resolves (-N) relative periods before querying StatBank', async () => {
+  let postedBody: { table?: string; variables?: { code: string; values: string[] }[] } | undefined;
+  const mockFetch = (async (url: string, init?: RequestInit) => {
+    if (url.includes('/v1/tables')) {
+      return new Response(
+        JSON.stringify([
+          { id: 'EJ5', text: 'Prisindeks for ejendomssalg', latestPeriod: '2026K2', variables: ['EJENDOMSKATE', 'TAL', 'Tid'] },
+          { id: 'PRIS111', text: 'Forbrugerprisindeks', latestPeriod: '2026M11', variables: ['VAREGR', 'ENHED', 'Tid'] },
+          { id: 'FOLK1A', text: 'Folketal den 1. i kvartalet', latestPeriod: '2026K4', variables: ['OMRÅDE', 'Tid'] },
+        ]),
+        { status: 200 },
+      );
+    }
+    if (url.includes('/v1/tableinfo/EJ5')) {
+      return new Response(
+        JSON.stringify({
+          id: 'EJ5',
+          text: 'Prisindeks for ejendomssalg',
+          variables: [
+            { id: 'EJENDOMSKATE', text: 'Ejendomskategori', values: [{ id: '0111', text: 'Enfamiliehuse' }] },
+            {
+              id: 'Tid',
+              text: 'Tid',
+              values: [
+                { id: '2025K1', text: '2025K1' },
+                { id: '2025K2', text: '2025K2' },
+                { id: '2025K3', text: '2025K3' },
+                { id: '2025K4', text: '2025K4' },
+                { id: '2026K1', text: '2026K1' },
+                { id: '2026K2', text: '2026K2' },
+              ],
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('/v1/data')) {
+      postedBody = JSON.parse(String(init?.body ?? '{}'));
+      return new Response('EJENDOMSKATE;TID;INDHOLD\nEnfamiliehuse;2026K2;142,1\n', { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const dst = new DstClient(mockFetch);
+  const boligHits = await dst.searchTables('boligpriser');
+  assert.equal(boligHits[0]?.id, 'EJ5');
+  const enHits = await dst.searchTables('house prices');
+  assert.equal(enHits[0]?.id, 'EJ5');
+  const inflHits = await dst.searchTables('inflation');
+  assert.equal(inflHits[0]?.id, 'PRIS111');
+
+  const res = await dst.queryData('EJ5', [
+    { code: 'EJENDOMSKATE', values: ['0111'] },
+    { code: 'tid', values: ['(-4)'] },
+  ]);
+  assert.equal(res.rows.length, 1);
+  assert.deepEqual(postedBody?.variables?.[1], {
+    code: 'Tid',
+    values: ['2025K3', '2025K4', '2026K1', '2026K2'],
+  });
+});
+
+test('LoveClient joins multi-word queries with AND and falls back cleanly on zero hits', async () => {
+  assert.equal(buildRetsinfoQuery('asbest bygninger'), 'asbest AND bygninger');
+  assert.equal(buildRetsinfoQuery('lejeloven'), 'lejeloven');
+  assert.equal(buildRetsinfoQuery('asbest OR bly'), 'asbest OR bly');
+
+  const seenUrls: string[] = [];
+  const mockFetch = (async (url: string) => {
+    seenUrls.push(url);
+    const t = new URL(url).searchParams.get('t');
+    if (t === 'meget AND sjældent') {
+      return new Response(JSON.stringify({ resultCount: 0, documents: [] }), { status: 200 });
+    }
+    return new Response(
+      JSON.stringify({
+        resultCount: 1,
+        documents: [{ id: 1, shortName: 'BEK nr 1', title: 'Test', retsinfoLink: '/eli/lta/2026/1', isHistoryFlag: false }],
+      }),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch;
+
+  const love = new LoveClient(mockFetch);
+  const hit = await love.search('meget sjældent', false, 5);
+  assert.equal(hit.documents.length, 1);
+  assert.equal(seenUrls.length, 2);
+  assert.equal(new URL(seenUrls[0]!).searchParams.get('t'), 'meget AND sjældent');
+  assert.equal(new URL(seenUrls[1]!).searchParams.get('t'), 'meget sjældent');
+});
+
+test('BoligClient parses postcode rental medians and fetches live mortgage rates with monthly payment estimator', async () => {
+  const rentalHtml = `<html><head>
+    <script type="application/ld+json">{"@type":"Place","name":"Østerbro","subjectOf":{"@type":"Dataset","dateModified":"2026-12-12","variableMeasured":[
+      {"name":"Available listings","value":156},
+      {"name":"Median rent, apartment","value":17950},
+      {"name":"Median size, apartment","value":85},
+      {"name":"Median monthly rent per square meter","value":219},
+      {"name":"Change in rent per square meter, past year","value":-0.5},
+      {"name":"Median days from listing to rented","value":11},
+      {"name":"Demand index, contacts per listing (country = 100)","value":307}
+    ]}}</script>
+    <script type="application/ld+json">{"@type":"CollectionPage","description":"156 ledige på Østerbro","mainEntity":{"numberOfItems":156,"itemListElement":[{"name":"3-vær. Østerbro","url":"https://www.lejebolig.dk/lejebolig/1/test"}]}}</script>
+  </head></html>`;
+
+  let mortgageCalls = 0;
+  const mockFetch = (async (url: string) => {
+    if (url.includes('lejebolig.dk/lejeboliger/2100')) {
+      return new Response(rentalHtml, { status: 200 });
+    }
+    if (url.includes('get-bond-products-and-prices') && url.includes('FIXED_RATE_COUPON_BOND')) {
+      mortgageCalls++;
+      return new Response(
+        JSON.stringify({
+          bondProductsAndPrices: [
+            {
+              isinCode: 'DK0009552994',
+              interestRateInformation: { interestRate: { percentage: 4 } },
+              characteristics: { loanTenorPeriod: 'P30Y', loanTypeDisplayName: '4% 2059 med afdrag', maturityDate: '2059-10-01' },
+              disbursementPriceInformation: {
+                offerPrice: { value: 96.48 },
+                spotPrice: { value: 96.19 },
+                yieldToMaturity: { percentage: 4.39 },
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('get-bond-products-and-prices') && url.includes('FLOATING_RATE_COUPON_BOND')) {
+      mortgageCalls++;
+      return new Response(
+        JSON.stringify({
+          bondProductsAndPrices: [
+            {
+              isinCode: 'DK0009555823',
+              interestRateInformation: { interestRate: { percentage: 2.51 } },
+              characteristics: { loanTenorPeriod: 'P30Y', loanTypeDisplayName: 'Aktuel rente 2,51%, refinansiering 01-01-2030' },
+              disbursementPriceInformation: { offerPrice: { value: 99.9 }, yieldToMaturity: { percentage: 2.63 } },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('get-loan-products-and-prices')) {
+      mortgageCalls++;
+      return new Response(
+        JSON.stringify({
+          loanProductsAndPrices: [
+            { loanTenorPeriod: 'P30Y', loanTypeDisplayName: 'F3 med afdrag', cashInterestRate: { percentage: 3.2 } },
+            { loanTenorPeriod: 'P30Y', loanTypeDisplayName: 'F5 med afdrag', cashInterestRate: { percentage: 3.32 } },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response('{}', { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const parsedStats = parseRentalMarketStats([
+    { '@type': 'Place', name: 'Østerbro', subjectOf: { variableMeasured: [{ name: 'Median monthly rent per square meter', value: 219 }] } },
+  ]);
+  assert.equal(parsedStats?.medianRentPerSqmDkk, 219);
+
+  const bolig = new BoligClient(mockFetch);
+  const rentals = await bolig.searchRentals({ zipCode: '2100', limit: 5 });
+  assert.equal(rentals.city, 'Østerbro');
+  assert.equal(rentals.zipCode, '2100');
+  assert.equal(rentals.marketStats?.medianRentApartmentDkk, 17950);
+  assert.equal(rentals.marketStats?.medianRentPerSqmDkk, 219);
+  assert.equal(rentals.marketStats?.demandIndex, 307);
+
+  const rates1 = await bolig.getMortgageRates();
+  assert.equal(rates1.fixed[0]?.couponPct, 4);
+  assert.equal(rates1.fixed[0]?.offerPrice, 96.48);
+  assert.equal(rates1.floating[0]?.couponPct, 2.51);
+  assert.equal(rates1.adjustable.length, 2);
+  const callsAfterFirst = mortgageCalls;
+  await bolig.getMortgageRates();
+  assert.equal(mortgageCalls, callsAfterFirst, 'mortgage rates should be served from 15-min cache');
+
+  const est = estimateMortgageMonthly({
+    label: 'Fast 4%',
+    loanAmountDkk: 3_200_000,
+    nominalRatePct: 4,
+    offerPrice: 96.48,
+    tenorYears: 30,
+    monthlyExpenseDkk: 3500,
+  });
+  assert.ok(est.principalDkk > 3_300_000, 'kurs < 100 increases bond principal');
+  assert.ok(est.grossMonthlyDkk > est.netMonthlyDkk, 'tax deduction reduces net monthly payment');
+  assert.equal(est.totalWithExpenseNetDkk, est.netMonthlyDkk + 3500);
 });

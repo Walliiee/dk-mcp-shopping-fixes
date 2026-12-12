@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { copenhagenYmd, formatCopenhagenDateTime } from './core/format.js';
-import { ElpriserClient } from './modules/elpriser/client.js';
+import { ElpriserClient, findCheapestWindow } from './modules/elpriser/client.js';
 import { KalenderClient, isoWeekNumber } from './modules/kalender/tools.js';
 import { ValutaClient } from './modules/valuta/tools.js';
 
@@ -37,7 +37,7 @@ export type PublicModuleId =
   | 'love'
   | 'svoemmehal';
 
-/** Explicit allowlist mapping all 36 public tools to their 19 modules. Arbitrary names are ignored. */
+/** Explicit allowlist mapping all 37 public tools to their 19 modules. Arbitrary names are ignored. */
 export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = Object.freeze({
   dba_search: 'dba',
   dba_get_listing: 'dba',
@@ -68,6 +68,7 @@ export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = O
   bolig_bbr: 'bolig',
   bolig_rentals: 'bolig',
   bolig_rental_details: 'bolig',
+  bolig_mortgage_rates: 'bolig',
   bil_lookup: 'bil',
   tilbud_search: 'tilbud',
   tilbud_catalogs: 'tilbud',
@@ -112,10 +113,22 @@ export interface DenmarkPulseSnapshot {
     dk1?: number;
     dk2?: number;
     co2Dk2?: number;
+    cheapest2h?: {
+      startHourDk: string;
+      endHourDk: string;
+      avgDkkPerKwh: number;
+      slots: { hourDk: string; dkkPerKwh: number }[];
+    };
+  };
+  weather?: {
+    city: string;
+    tempC: number;
+    windMs?: number;
   };
   seaTemp?: {
     spot: string;
     celsius: number;
+    waveHeightM?: number;
   };
   eurDkk?: number;
 }
@@ -383,13 +396,16 @@ export class DenmarkPulseService {
     const year = Number(today.slice(0, 4)) || now.getUTCFullYear();
     const { week } = isoWeekNumber(now);
 
-    const [dk2Res, co2Res, seaRes, holidayRes, eurRes] = await Promise.allSettled([
+    const [dk2Res, co2Res, seaRes, weatherRes, holidayRes, eurRes] = await Promise.allSettled([
       this.elpriser.todayAndTomorrow('DK2', now),
       this.fetchJson<{ records?: { CO2Emission?: number }[] }>(
         `https://api.energidataservice.dk/dataset/CO2EmisProg?filter=${encodeURIComponent(JSON.stringify({ PriceArea: ['DK2'] }))}&sort=Minutes5DK%20DESC&limit=1`,
       ),
-      this.fetchJson<{ current?: { sea_surface_temperature?: number | null } }>(
-        'https://marine-api.open-meteo.com/v1/marine?latitude=55.656&longitude=12.648&current=sea_surface_temperature&timezone=Europe%2FCopenhagen',
+      this.fetchJson<{ current?: { sea_surface_temperature?: number | null; wave_height?: number | null } }>(
+        'https://marine-api.open-meteo.com/v1/marine?latitude=55.656&longitude=12.648&current=sea_surface_temperature,wave_height&timezone=Europe%2FCopenhagen',
+      ),
+      this.fetchJson<{ current?: { temperature_2m?: number | null; wind_speed_10m?: number | null } }>(
+        'https://api.open-meteo.com/v1/forecast?latitude=55.6761&longitude=12.5683&models=dmi_seamless&timezone=Europe%2FCopenhagen&wind_speed_unit=ms&current=temperature_2m,wind_speed_10m',
       ),
       this.kalender.holidays(year).then(async (list) => {
         const hit = list.find((h) => h.date >= today);
@@ -409,20 +425,54 @@ export class DenmarkPulseService {
     const pickHour = (arr: { hourDk: string; dkkPerKwh: number }[]) =>
       arr.find((x) => x.hourDk === currentHour)?.dkkPerKwh ?? arr[0]?.dkkPerKwh;
 
-    const dk2 = dk2Res.status === 'fulfilled' ? pickHour(dk2Res.value) : undefined;
+    const dk2Series = dk2Res.status === 'fulfilled' ? dk2Res.value : [];
+    const dk2 = dk2Series.length ? pickHour(dk2Series) : undefined;
+    const cheapestWin = dk2Series.length
+      ? (findCheapestWindow(dk2Series, 2, currentHour) ?? findCheapestWindow(dk2Series, 2))
+      : undefined;
     const co2Raw = co2Res.status === 'fulfilled' ? co2Res.value.records?.[0]?.CO2Emission : undefined;
     const co2Dk2 = typeof co2Raw === 'number' && Number.isFinite(co2Raw) ? Math.round(co2Raw) : undefined;
-    if (dk2 !== undefined || co2Dk2 !== undefined) {
+    if (dk2 !== undefined || co2Dk2 !== undefined || cheapestWin) {
       snapshot.elpriser = {
         ...(dk2 !== undefined ? { dk2: Math.round(dk2 * 100) / 100 } : {}),
         ...(co2Dk2 !== undefined ? { co2Dk2 } : {}),
+        ...(cheapestWin
+          ? {
+              cheapest2h: {
+                startHourDk: cheapestWin.startHourDk,
+                endHourDk: cheapestWin.endHourDk,
+                avgDkkPerKwh: Math.round(cheapestWin.avgDkkPerKwh * 100) / 100,
+                slots: cheapestWin.slots.map((s) => ({
+                  hourDk: s.hourDk,
+                  dkkPerKwh: Math.round(s.dkkPerKwh * 100) / 100,
+                })),
+              },
+            }
+          : {}),
       };
+    }
+
+    if (weatherRes.status === 'fulfilled') {
+      const t = weatherRes.value.current?.temperature_2m;
+      const w = weatherRes.value.current?.wind_speed_10m;
+      if (typeof t === 'number' && Number.isFinite(t)) {
+        snapshot.weather = {
+          city: 'København',
+          tempC: Math.round(t * 10) / 10,
+          ...(typeof w === 'number' && Number.isFinite(w) ? { windMs: Math.round(w * 10) / 10 } : {}),
+        };
+      }
     }
 
     if (seaRes.status === 'fulfilled') {
       const c = seaRes.value.current?.sea_surface_temperature;
+      const wh = seaRes.value.current?.wave_height;
       if (typeof c === 'number' && Number.isFinite(c)) {
-        snapshot.seaTemp = { spot: 'Amager Strand', celsius: Math.round(c * 10) / 10 };
+        snapshot.seaTemp = {
+          spot: 'Amager Strand',
+          celsius: Math.round(c * 10) / 10,
+          ...(typeof wh === 'number' && Number.isFinite(wh) ? { waveHeightM: Math.round(wh * 10) / 10 } : {}),
+        };
       }
     }
 
