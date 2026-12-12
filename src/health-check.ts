@@ -12,11 +12,21 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createPublicServer } from './server.js';
 import { VERSION } from './version.js';
 
+export type SourceTier = 'official' | 'commercial';
+
+export interface TierSummary {
+  total: number;
+  ok: number;
+  failed: number;
+}
+
 export interface PublicProbeSpec {
   /** Module id matching landing.ts data-module attributes. */
   module: string;
   /** Human-readable Danish service name. */
   label: string;
+  /** Reliability tier: official open/public API vs commercial/third-party site. */
+  tier: SourceTier;
   /** Registered MCP tool name to invoke. */
   tool: string;
   /** Read-only, polite arguments for the smoke call. */
@@ -31,6 +41,7 @@ export interface PublicProbeSpec {
 export interface ModuleCheckResult {
   module: string;
   label: string;
+  tier: SourceTier;
   tool: string;
   ok: boolean;
   latencyMs: number;
@@ -48,6 +59,7 @@ export interface LiveCheckReport {
     ok: number;
     failed: number;
   };
+  tiers: Record<SourceTier, TierSummary>;
   modules: Record<string, ModuleCheckResult>;
 }
 
@@ -62,6 +74,7 @@ export interface StatusSnapshot {
     ok: number;
     failed: number;
   };
+  tiers: Record<SourceTier, TierSummary>;
   modules: Record<string, ModuleCheckResult>;
 }
 
@@ -69,24 +82,28 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
   {
     module: 'dba',
     label: 'DBA.dk',
+    tier: 'commercial',
     tool: 'dba_search',
     args: { query: 'cykel', limit: 2 },
   },
   {
     module: 'guloggratis',
     label: 'GulogGratis.dk',
+    tier: 'commercial',
     tool: 'gg_search',
     args: { query: 'cykel', limit: 2 },
   },
   {
     module: 'bolig',
     label: 'Boligsiden & BBR',
+    tier: 'commercial',
     tool: 'bolig_search',
     args: { zipCodes: '2100', limit: 2 },
   },
   {
     module: 'bil',
     label: 'Motorregister (DMR)',
+    tier: 'official',
     tool: 'bil_lookup',
     args: { plate: 'AB12345' },
     validate: (text, isError) => {
@@ -104,96 +121,112 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
   {
     module: 'tilbud',
     label: 'Tilbudsaviser',
+    tier: 'commercial',
     tool: 'tilbud_catalogs',
     args: { city: 'København', limit: 3 },
   },
   {
     module: 'love',
     label: 'Retsinformation',
+    tier: 'official',
     tool: 'love_search',
     args: { query: 'lejeloven', limit: 2 },
   },
   {
     module: 'elpriser',
     label: 'Elpriser & CO2',
+    tier: 'official',
     tool: 'elpriser_today',
     args: { area: 'DK2' },
   },
   {
     module: 'rema',
     label: 'REMA 1000',
+    tier: 'commercial',
     tool: 'rema_search',
     args: { query: 'mælk', limit: 2 },
   },
   {
     module: 'cvr',
     label: 'CVR-register',
+    tier: 'official',
     tool: 'cvr_lookup',
     args: { cvr: '24256790' },
   },
   {
     module: 'adresser',
     label: 'Adressevælger',
+    tier: 'official',
     tool: 'dk_address_search',
     args: { query: 'Rentemestervej 8, 2400', limit: 2 },
   },
   {
     module: 'vejr',
     label: 'DMI Vejr',
+    tier: 'official',
     tool: 'dk_weather',
     args: { place: 'København', days: 1 },
   },
   {
     module: 'hav',
     label: 'Hav & Vinterbadning',
+    tier: 'official',
     tool: 'dk_sea_temp',
     args: { spot: 'Amager Strand' },
   },
   {
     module: 'luft',
     label: 'Luft & Pollen',
+    tier: 'official',
     tool: 'dk_pollen_aqi',
     args: { place: 'København' },
   },
   {
     module: 'dr',
     label: 'DR Nyheder',
+    tier: 'official',
     tool: 'dk_news',
     args: { section: 'allenyheder', limit: 3 },
   },
   {
     module: 'folketinget',
     label: 'Folketinget',
+    tier: 'official',
     tool: 'ft_search_cases',
     args: { limit: 2 },
   },
   {
     module: 'dst',
     label: 'Danmarks Statistik',
+    tier: 'official',
     tool: 'dst_search_tables',
     args: { query: 'befolkning', limit: 2 },
   },
   {
     module: 'kalender',
     label: 'Helligdage',
+    tier: 'official',
     tool: 'dk_holidays',
     args: {},
   },
   {
     module: 'valuta',
     label: 'Valuta (ECB)',
+    tier: 'official',
     tool: 'dk_currency_convert',
     args: { amount: 100, from: 'EUR', to: 'DKK' },
   },
   {
     module: 'svoemmehal',
     label: 'Svømmehaller',
+    tier: 'commercial',
     tool: 'svoemmehal_search',
     args: { query: 'København', limit: 2 },
   },
 ];
 
 let cachedPublicTools: string[] | undefined;
+let cachedPublicPrompts: string[] | undefined;
 
 /** Dynamically query `createPublicServer()` via InMemoryTransport so discovery metadata never drifts. */
 export async function listPublicToolNames(): Promise<string[]> {
@@ -207,6 +240,24 @@ export async function listPublicToolNames(): Promise<string[]> {
     const res = await client.listTools();
     cachedPublicTools = res.tools.map((t) => t.name);
     return cachedPublicTools;
+  } finally {
+    await client.close().catch(() => undefined);
+    await server.close().catch(() => undefined);
+  }
+}
+
+/** Dynamically query `createPublicServer()` for registered MCP workflow prompts. */
+export async function listPublicPromptNames(): Promise<string[]> {
+  if (cachedPublicPrompts) return cachedPublicPrompts;
+  const server = createPublicServer();
+  const client = new Client({ name: 'dk-mcp-introspect', version: VERSION });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  try {
+    const res = await client.listPrompts();
+    cachedPublicPrompts = res.prompts.map((p) => p.name);
+    return cachedPublicPrompts;
   } finally {
     await client.close().catch(() => undefined);
     await server.close().catch(() => undefined);
@@ -287,6 +338,7 @@ export async function runLiveChecks(opts: RunLiveChecksOptions = {}): Promise<Li
         results[idx] = {
           module: probe.module,
           label: probe.label,
+          tier: probe.tier,
           tool: probe.tool,
           ok: verdict.ok,
           latencyMs: Date.now() - t0,
@@ -296,6 +348,7 @@ export async function runLiveChecks(opts: RunLiveChecksOptions = {}): Promise<Li
         results[idx] = {
           module: probe.module,
           label: probe.label,
+          tier: probe.tier,
           tool: probe.tool,
           ok: false,
           latencyMs: Date.now() - t0,
@@ -313,10 +366,21 @@ export async function runLiveChecks(opts: RunLiveChecksOptions = {}): Promise<Li
   }
 
   const modules: Record<string, ModuleCheckResult> = {};
+  const tiers: Record<SourceTier, TierSummary> = {
+    official: { total: 0, ok: 0, failed: 0 },
+    commercial: { total: 0, ok: 0, failed: 0 },
+  };
   let okCount = 0;
   for (const r of results) {
     modules[r.module] = r;
-    if (r.ok) okCount++;
+    const bucket = tiers[r.tier];
+    bucket.total++;
+    if (r.ok) {
+      okCount++;
+      bucket.ok++;
+    } else {
+      bucket.failed++;
+    }
   }
   const total = results.length;
   const failed = total - okCount;
@@ -327,6 +391,7 @@ export async function runLiveChecks(opts: RunLiveChecksOptions = {}): Promise<Li
     checkedAt: new Date().toISOString(),
     durationMs: Date.now() - startedAt,
     summary: { total, ok: okCount, failed },
+    tiers,
     modules,
   };
 }
@@ -410,6 +475,15 @@ export interface StatusMonitorOptions {
   log?: (msg: string) => void;
 }
 
+function pendingTierTotals(): Record<SourceTier, TierSummary> {
+  const tiers: Record<SourceTier, TierSummary> = {
+    official: { total: 0, ok: 0, failed: 0 },
+    commercial: { total: 0, ok: 0, failed: 0 },
+  };
+  for (const p of PUBLIC_PROBES) tiers[p.tier].total++;
+  return tiers;
+}
+
 /**
  * In-process cached background status monitor for `GET /status.json`.
  * Never blocks page loads or hammers upstream APIs on visitor traffic.
@@ -443,6 +517,7 @@ export class StatusMonitor {
         nextCheckAt: this.nextCheckAt ? new Date(this.nextCheckAt).toISOString() : null,
         intervalHours,
         summary: { total: PUBLIC_PROBES.length, ok: 0, failed: 0 },
+        tiers: pendingTierTotals(),
         modules: {},
       };
     }
@@ -453,6 +528,7 @@ export class StatusMonitor {
       nextCheckAt: this.nextCheckAt ? new Date(this.nextCheckAt).toISOString() : null,
       intervalHours,
       summary: this.latest.summary,
+      tiers: this.latest.tiers,
       modules: this.latest.modules,
     };
   }
@@ -464,7 +540,9 @@ export class StatusMonitor {
         this.latest = report;
         this.nextCheckAt = Date.now() + this.intervalMs;
         this.log(
-          `dk-mcp status probe: ${report.summary.ok}/${report.summary.total} public modules ok (${report.durationMs}ms)`,
+          `dk-mcp status probe: ${report.summary.ok}/${report.summary.total} public modules ok ` +
+            `(official ${report.tiers.official.ok}/${report.tiers.official.total}, ` +
+            `commercial ${report.tiers.commercial.ok}/${report.tiers.commercial.total}, ${report.durationMs}ms)`,
         );
         return report;
       })
@@ -502,7 +580,9 @@ export class StatusMonitor {
 
 export function formatLiveReportText(report: LiveCheckReport): string {
   const lines: string[] = [
-    `DK-MCP live check — ${report.summary.ok}/${report.summary.total} public modules OK (${report.durationMs}ms, v${report.version})`,
+    `DK-MCP live check — ${report.summary.ok}/${report.summary.total} public modules OK ` +
+      `(official ${report.tiers.official.ok}/${report.tiers.official.total}, ` +
+      `commercial ${report.tiers.commercial.ok}/${report.tiers.commercial.total}, ${report.durationMs}ms, v${report.version})`,
     `Checked at: ${report.checkedAt}`,
     '',
   ];
@@ -510,8 +590,9 @@ export function formatLiveReportText(report: LiveCheckReport): string {
     const r = report.modules[probe.module];
     if (!r) continue;
     const mark = r.ok ? 'PASS' : 'FAIL';
+    const tierTag = r.tier === 'official' ? 'OFF' : 'COM';
     const extra = r.error ? ` — ${r.error}` : r.note ? ` (${r.note})` : '';
-    lines.push(`  [${mark}] ${r.module.padEnd(12)} ${r.tool.padEnd(22)} ${String(r.latencyMs).padStart(5)}ms${extra}`);
+    lines.push(`  [${mark}] [${tierTag}] ${r.module.padEnd(12)} ${r.tool.padEnd(22)} ${String(r.latencyMs).padStart(5)}ms${extra}`);
   }
   return lines.join('\n');
 }

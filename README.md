@@ -112,12 +112,33 @@ npx @anthropic-ai/mcpb pack
 
 ---
 
-## Included Agent Skills
+## Built-in MCP Flows & Portable Agent Skills
 
-Copy any folder from [`skills/`](skills/) to `~/.claude/skills/` (Claude Code) or upload to Claude:
+`dk-mcp` ships **10 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **2 additional local cross-service prompts** when running locally, and **14 portable `SKILL.md` playbooks** under [`skills/`](skills/) (copy any folder into `~/.claude/skills/` or upload to Claude / any Agent Skills client):
 
-- [`skills/dk-ugeplan`](skills/dk-ugeplan/SKILL.md) — **Min danske uge**: Combines Aula, Holdsport, DBA messages/ads, DMI weather, and Elpriser into one calm Danish weekly briefing.
-- [`skills/dk-tjek`](skills/dk-tjek/SKILL.md) — **Tjek før du handler**: Vets a Danish company/håndværker via CVR + Adressevælger, or checks whether a DBA price is fair.
+### Hosted Public Flows (work immediately on `https://dkmcp.dk/mcp`)
+
+| MCP Prompt | Portable Skill | What it chains |
+| --- | --- | --- |
+| `home_check` | [`skills/boligtjek`](skills/boligtjek/SKILL.md) | **Boligtjek før køb**: Boligsiden listing + BBR & sale history + DST price index + postcode rent median + live Totalkredit/Nykredit mortgage payment + Retsinformation risk check |
+| `used_car_check` | [`skills/biltjek`](skills/biltjek/SKILL.md) | **Brugtbiltjek**: DBA/GulogGratis listing + DMR Motorregister (`bil_lookup`: syn, km, restgæld, trækvægt) + comparable market pricing |
+| `company_check` | [`skills/virksomhedstjek`](skills/virksomhedstjek/SKILL.md) | **Virksomheds- & håndværkertjek**: CVR status, owners & leadership + official Adressevælger check + red-flag verdict |
+| `tenant_rights_check` | [`skills/lejertjek`](skills/lejertjek/SKILL.md) | **Lejer- & depositumstjek**: Landlord CVR lookup + exact `Lejeloven` paragraphs (`love_read`) + postcode rent benchmark (`bolig_rentals`) |
+| `grocery_deal_hunt` | [`skills/indkoebstjek`](skills/indkoebstjek/SKILL.md) | **Indkøbs- & tilbudsplan**: Cross-chain weekly flyers (`tilbud_search`) + REMA 1000 everyday/organic prices (`rema_search`) + best 1–2 store split |
+| `smart_power_plan` | [`skills/elplan`](skills/elplan/SKILL.md) | **El- & ladeplan**: DK1/DK2 hourly spot prices + cheapest consecutive block + greenest CO2 window for EV, dishwasher & laundry |
+| `weekend_denmark` | [`skills/weekend-dk`](skills/weekend-dk/SKILL.md) | **Weekend i Danmark**: DMI weather + sea temperature & waves + pollen/UV/daylight + public pools (`SvømKBH`) + holidays/week number |
+| `secondhand_bargain` | [`skills/brugtfund`](skills/brugtfund/SKILL.md) | **Brugtmarked & prissammenligning**: DBA + GulogGratis side-by-side + fair-price percentiles (`dba_price_check`) + ECB currency conversion |
+| `danish_morning_brief` | [`skills/morgenbrief`](skills/morgenbrief/SKILL.md) | **Dansk morgenbrief**: ISO week & holidays + DMI weather + pollen/daylight + DK1/DK2 cheapest power window + DR Nyheder |
+| `law_and_policy_brief` | [`skills/lovtjek`](skills/lovtjek/SKILL.md) | **Lov, Folketing & statistik**: Retsinformation current law (`§`) + Folketinget active bills (`oda.ft.dk`) + Statistics Denmark live figures |
+
+### Local + Public Flows (require local `dk-mcp` install)
+
+| MCP Prompt | Portable Skill | What it chains |
+| --- | --- | --- |
+| `family_dinner_shop` | [`skills/madplan-indkoeb`](skills/madplan-indkoeb/SKILL.md) | **Familie-madplan & Nemlig-kurv**: Aula & Holdsport busy nights + Tilbudsaviser + REMA 1000 + Nemlig.com basket staging (checkout stays on nemlig.com) |
+| `budget_audit` | [`skills/oekonomitjek`](skills/oekonomitjek/SKILL.md) | **Økonomi- & abonnementsgennemgang**: Enable Banking PSD2 balances, spending & subscriptions + DST CPI inflation + live DKK mortgage benchmarks |
+| `dk_week_overview` | [`skills/dk-ugeplan`](skills/dk-ugeplan/SKILL.md) | **Min danske uge**: Aula, Holdsport, DBA messages/ads, DMI weather & Elpriser in one calm Danish weekly briefing |
+| — | [`skills/dk-tjek`](skills/dk-tjek/SKILL.md) | **Tjek før du handler**: Quick vet of a Danish company/håndværker via CVR + Adressevælger, or a DBA fair-price check |
 
 ---
 
@@ -134,10 +155,10 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 37 tools)
+- `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 37 tools, 10 cross-service workflow prompts)
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
-- `GET /` — Bilingual EN/DA Skarnlabs landing page (HTML for browsers, JSON discovery for agents)
-- `GET /status.json` — Cached automated live verification snapshot across all 19 public Danish sources
+- `GET /` — Bilingual EN/DA Skarnlabs landing page (HTML for browsers, JSON discovery including `tools` and `prompts` for agents)
+- `GET /status.json` — Cached automated live verification snapshot across all 19 public Danish sources, split by reliability tier (**13 official open APIs** + **6 commercial sites**)
 - `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
 - Built-in per-IP rate limiting (`DK_HTTP_RATE_LIMIT`, default `30` req/min)

@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
 import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
-import { listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
+import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
 import { compareSemver } from '../src/update.js';
 import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
@@ -265,6 +265,10 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /\/stats/);
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
+    assert.match(htmlText, /href="#workflows"/);
+    assert.match(htmlText, /Ready-made Danish flows/);
+    assert.match(htmlText, /Home buyer check \(Boligtjek\)/);
+    assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
     assert.match(htmlText, /data-filter="daily"/);
     assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
     assert.match(htmlText, /Show all 19 modules/);
@@ -325,6 +329,9 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.equal(daHtml.status, 200);
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
+    assert.match(daText, /Færdige danske flows/);
+    assert.match(daText, /Boligtjek før køb/);
+    assert.match(daText, /Lejer- &amp; depositumstjek|Lejer- & depositumstjek/);
     assert.match(daText, /<meta property="og:site_name" content="DK-MCP" \/>/);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
@@ -346,6 +353,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
       title: string;
       serverCardEndpoint: string;
       tools: string[];
+      prompts: string[];
       statusEndpoint: string;
       statsEndpoint: string;
     };
@@ -354,6 +362,13 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
     assert.equal(discovery.tools.length, 37);
+    assert.equal(discovery.prompts.length, 11);
+    assert.ok(discovery.prompts.includes('home_check'));
+    assert.ok(discovery.prompts.includes('used_car_check'));
+    assert.ok(discovery.prompts.includes('tenant_rights_check'));
+    assert.ok(discovery.prompts.includes('sell_item'));
+    assert.ok(!discovery.prompts.includes('family_dinner_shop'));
+    assert.ok(!discovery.prompts.includes('budget_audit'));
 
     for (const cardPath of ['/mcp/server-card', '/.well-known/mcp/server-card.json', '/.well-known/mcp.json']) {
       const cardRes = await fetch(`${base}${cardPath}`);
@@ -383,9 +398,15 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 
     const statusRes = await fetch(`${base}/status.json`);
     assert.equal(statusRes.status, 200);
-    const statusJson = (await statusRes.json()) as { status: string; summary: { total: number } };
+    const statusJson = (await statusRes.json()) as {
+      status: string;
+      summary: { total: number };
+      tiers: { official: { total: number }; commercial: { total: number } };
+    };
     assert.equal(statusJson.status, 'pending');
     assert.equal(statusJson.summary.total, 19);
+    assert.equal(statusJson.tiers.official.total, 13);
+    assert.equal(statusJson.tiers.commercial.total, 6);
 
     const installRes = await fetch(`${base}/install.sh`);
     assert.equal(installRes.status, 200);
@@ -425,6 +446,18 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(body, /svoemmehal_info/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
 
+    const promptsRes = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 11, method: 'prompts/list', params: {} }),
+    });
+    assert.equal(promptsRes.status, 200);
+    const promptsBody = await promptsRes.text();
+    for (const expected of discovery.prompts) {
+      assert.match(promptsBody, new RegExp(`"${expected}"`), `missing public prompt ${expected}`);
+    }
+    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit/);
+
     // Verify background hydration header is NOT counted, while /install.sh IS counted
     const bgRes = await fetch(`${base}/mcp`, {
       method: 'POST',
@@ -449,7 +482,11 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 test('health probes cover all 19 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
   assert.equal(publicTools.size, 37);
+  const publicPrompts = await listPublicPromptNames();
+  assert.equal(publicPrompts.length, 11);
   assert.equal(PUBLIC_PROBES.length, 19);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 13);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 6);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
   for (const p of PUBLIC_PROBES) {
@@ -469,18 +506,27 @@ test('health probes cover all 19 public modules with valid registered tools and 
         checkedAt: '2026-12-12T01:00:00.000Z',
         durationMs: 120,
         summary: { total: 19, ok: 19, failed: 0 },
+        tiers: {
+          official: { total: 13, ok: 13, failed: 0 },
+          commercial: { total: 6, ok: 6, failed: 0 },
+        },
         modules: {
-          elpriser: { module: 'elpriser', label: 'Elpriser', tool: 'elpriser_today', ok: true, latencyMs: 42 },
+          elpriser: { module: 'elpriser', label: 'Elpriser', tier: 'official', tool: 'elpriser_today', ok: true, latencyMs: 42 },
         },
       };
     },
   });
   assert.equal(monitor.getSnapshot().status, 'pending');
+  assert.equal(monitor.getSnapshot().tiers.official.total, 13);
+  assert.equal(monitor.getSnapshot().tiers.commercial.total, 6);
   await Promise.all([monitor.refreshNow(), monitor.refreshNow()]);
   assert.equal(calls, 1, 'concurrent refreshNow calls should be deduplicated');
   const snap = monitor.getSnapshot();
   assert.equal(snap.status, 'ok');
   assert.equal(snap.summary.ok, 19);
+  assert.equal(snap.tiers.official.ok, 13);
+  assert.equal(snap.tiers.commercial.ok, 6);
+  assert.equal(snap.modules.elpriser?.tier, 'official');
   assert.equal(snap.modules.elpriser?.latencyMs, 42);
 });
 
@@ -830,4 +876,30 @@ test('BoligClient parses postcode rental medians and fetches live mortgage rates
   assert.ok(est.principalDkk > 3_300_000, 'kurs < 100 increases bond principal');
   assert.ok(est.grossMonthlyDkk > est.netMonthlyDkk, 'tax deduction reduces net monthly payment');
   assert.equal(est.totalWithExpenseNetDkk, est.netMonthlyDkk + 3500);
+});
+
+test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
+  const slugs = [
+    'boligtjek',
+    'biltjek',
+    'virksomhedstjek',
+    'lejertjek',
+    'indkoebstjek',
+    'elplan',
+    'weekend-dk',
+    'brugtfund',
+    'morgenbrief',
+    'lovtjek',
+    'madplan-indkoeb',
+    'oekonomitjek',
+    'dk-ugeplan',
+    'dk-tjek',
+  ];
+  for (const slug of slugs) {
+    const skillPath = join(process.cwd(), 'skills', slug, 'SKILL.md');
+    assert.ok(existsSync(skillPath), `missing skill file ${skillPath}`);
+    const content = readFileSync(skillPath, 'utf8');
+    assert.match(content, /^---\n[\s\S]*?\bname:\s*\S+[\s\S]*?\bdescription:\s*.+[\s\S]*?\n---/, `invalid frontmatter in ${slug}`);
+    assert.doesNotMatch(content, /\brealkredit_rates\b|\brealkredit_monthly_cost\b/, `stale tool name in ${slug}`);
+  }
 });

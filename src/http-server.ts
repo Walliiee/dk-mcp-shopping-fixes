@@ -8,7 +8,7 @@
 
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { listPublicToolNames, LiveCheckReport, StatusMonitor } from './health-check.js';
+import { listPublicPromptNames, listPublicToolNames, LiveCheckReport, StatusMonitor } from './health-check.js';
 import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicServer, PUBLIC_SERVER_INFO } from './server.js';
@@ -339,7 +339,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         res.end(html);
         return;
       }
-      const tools = await listPublicToolNames();
+      const [tools, prompts] = await Promise.all([listPublicToolNames(), listPublicPromptNames()]);
       sendJson(res, 200, {
         name: PUBLIC_SERVER_INFO.name,
         title: PUBLIC_SERVER_INFO.title,
@@ -351,6 +351,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         statsEndpoint: '/stats',
         installer: '/install.sh',
         tools,
+        prompts,
         privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
         localRepo: 'https://github.com/thrugz/dk-mcp',
       });
