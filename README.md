@@ -4,7 +4,7 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://mcp.skarnlabs.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **19 public Danish modules (34 tools)** — DBA & GulogGratis search, Boligsiden & BBR, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
+- **Try instantly (Hosted Public Read-Only):** Connect `https://mcp.skarnlabs.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **19 public Danish modules (36 tools)** — DBA & GulogGratis search, Boligsiden (homes, building plots & BBR) + Lejebolig.dk rentals, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
 - **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://mcp.skarnlabs.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
 
 ---
@@ -15,7 +15,7 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 | --- | --- | :---: | :---: |
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
 | **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
-| **`bolig`** | **Boligsiden.dk & BBR**: search Danish homes for sale + look up BBR building facts, energy label, previous sold prices & municipal tax rates for any address | Full (2 tools) | Full (2 tools) |
+| **`bolig`** | **Boligsiden.dk, Byggegrunde, BBR & Lejebolig.dk**: search homes & building plots (`helårsgrund`/`fritidsgrund`, `lotAreaMin/Max`), BBR facts, past sales, municipal tax rates & Danish rentals | Full (4 tools) | Full (4 tools) |
 | **`bil`** | **Motorregister (DMR)** via license plate (`nummerplade`): vehicle specs, trailer weight, full periodic inspection (`syn`) & odometer history, insurance & debt check | Full (1 tool) | Full (1 tool) |
 | **`tilbud`** | **Tilbudsaviser (eTilbudsavis)**: live weekly supermarket & retail flyers across Netto, Føtex, Bilka, REMA 1000, Lidl, Meny, SuperBrugsen, Kvickly, jem & fix, Bauhaus… | Full (2 tools) | Full (2 tools) |
 | **`love`** | **Retsinformation.dk**: search official Danish legislation and read exact statutory paragraphs (`§`) straight from XML (`Lejeloven`, `Ferieloven`, `Funktionærloven`…) | Full (2 tools) | Full (2 tools) |

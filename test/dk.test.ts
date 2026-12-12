@@ -13,7 +13,7 @@ import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
 import { maskIban, signEnableBankingJwt } from '../src/modules/bank/client.js';
 import { normalizePlate } from '../src/modules/bil/client.js';
-import { normalizeAddressTypes } from '../src/modules/bolig/client.js';
+import { normalizeAddressTypes, slugifyDkCity } from '../src/modules/bolig/client.js';
 import { renderCompany } from '../src/modules/cvr/client.js';
 import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
 import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
@@ -43,7 +43,8 @@ test('config parses enabled services and write flags', () => {
 });
 
 test('bolig, bil, love, and svoemmehal helpers normalize inputs and parse XML/Nuxt/SvømKBH HTML', () => {
-  assert.equal(normalizeAddressTypes('ejerlejlighed, rækkehus, hus'), 'condo,terraced house,villa');
+  assert.equal(normalizeAddressTypes('ejerlejlighed, rækkehus, hus, byggegrund'), 'condo,terraced house,villa,full year plot,holiday plot');
+  assert.equal(slugifyDkCity('København'), 'koebenhavn');
   assert.equal(normalizePlate('ab 12 345'), 'AB12345');
   assert.throws(() => normalizePlate('!'), /valid Danish license plate/i);
   const paras = parseParagraffer(
@@ -250,7 +251,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /\/stats/);
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
-    assert.match(htmlText, /Boligsiden &amp; BBR|Boligsiden & BBR/);
+    assert.match(htmlText, /Boligsiden, Byggegrunde &amp; Leje|Boligsiden, Byggegrunde & Leje/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
     assert.match(htmlText, /#EAFF00/);
     assert.match(htmlText, /Schibsted Grotesk/);
@@ -277,7 +278,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     const discovery = (await discoveryRes.json()) as { tools: string[]; statusEndpoint: string; statsEndpoint: string };
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 34);
+    assert.equal(discovery.tools.length, 36);
 
     const statusRes = await fetch(`${base}/status.json`);
     assert.equal(statusRes.status, 200);
@@ -299,6 +300,8 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     for (const expected of discovery.tools) {
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }
+    assert.match(body, /bolig_rentals/);
+    assert.match(body, /bolig_rental_details/);
     assert.match(body, /svoemmehal_search/);
     assert.match(body, /svoemmehal_info/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
@@ -326,7 +329,7 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
 
 test('health probes cover all 19 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 34);
+  assert.equal(publicTools.size, 36);
   assert.equal(PUBLIC_PROBES.length, 19);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
