@@ -3,6 +3,7 @@
   "name": "dk-mcp",
   "display_name": "DK-MCP",
   "version": "0.1.0",
+  "icon": "icon.png",
   "description": "One MCP server for everyday life in Denmark: DBA.dk, Bank (Enable Banking PSD2), Aula, Holdsport, Nemlig.com, CVR, Danish Addresses, DMI Weather, and Elpriser — 100% locally on your computer.",
   "author": {
     "name": "Skarnlabs",

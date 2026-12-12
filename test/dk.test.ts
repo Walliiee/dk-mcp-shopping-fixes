@@ -295,7 +295,29 @@ test('public HTTP server exposes all 34 zero-PII Danish tools and blocks persona
     const faviconRes = await fetch(`${base}/favicon.svg`);
     assert.equal(faviconRes.status, 200);
     assert.match(faviconRes.headers.get('content-type') ?? '', /image\/svg\+xml/);
-    assert.match(await faviconRes.text(), /#EAFF00/);
+    assert.match(await faviconRes.text(), /#C8102E/);
+
+    const icoRes = await fetch(`${base}/favicon.ico`);
+    assert.equal(icoRes.status, 200);
+    assert.equal(icoRes.headers.get('content-type'), 'image/x-icon');
+    const icoBuf = Buffer.from(await icoRes.arrayBuffer());
+    assert.equal(icoBuf.readUInt16LE(0), 0);
+    assert.equal(icoBuf.readUInt16LE(2), 1);
+    assert.equal(icoBuf.readUInt16LE(4), 3);
+
+    const headIco = await fetch(`${base}/favicon.ico`, { method: 'HEAD' });
+    assert.equal(headIco.status, 200);
+    assert.equal(headIco.headers.get('content-type'), 'image/x-icon');
+
+    const pngRes = await fetch(`${base}/apple-touch-icon.png`);
+    assert.equal(pngRes.status, 200);
+    assert.equal(pngRes.headers.get('content-type'), 'image/png');
+    const pngBuf = Buffer.from(await pngRes.arrayBuffer());
+    assert.deepEqual(Array.from(pngBuf.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+
+    const iconPngRes = await fetch(`${base}/icon.png`);
+    assert.equal(iconPngRes.status, 200);
+    assert.equal(iconPngRes.headers.get('content-type'), 'image/png');
 
     const daHtml = await fetch(`${base}/`, {
       headers: { accept: 'text/html', 'accept-language': 'da,en;q=0.8' },

@@ -24,6 +24,7 @@ import {
   SKARNLABS_SHARDS_HTML,
   SKARNLABS_SHARDS_SCRIPT,
 } from './brand.js';
+import { DK_ICON_ROUTES } from './flag-icon.js';
 import { detectLang, type UiLang } from './i18n.js';
 
 interface PendingAuth {
@@ -532,6 +533,16 @@ export function createLocalSetupApp(port: number): Server {
 
   return createHttpServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+
+    const iconAsset = DK_ICON_ROUTES[url.pathname];
+    if (iconAsset && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.statusCode = 200;
+      res.setHeader('content-type', iconAsset.contentType);
+      res.setHeader('content-length', String(iconAsset.body.length));
+      res.setHeader('cache-control', 'public, max-age=86400');
+      res.end(req.method === 'HEAD' ? undefined : iconAsset.body);
+      return;
+    }
 
     if (url.pathname === '/' && req.method === 'GET') {
       const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));

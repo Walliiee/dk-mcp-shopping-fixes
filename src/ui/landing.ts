@@ -1516,6 +1516,7 @@ export function renderLandingHtml(opts: RenderLandingOptions): string {
   <meta property="og:url" content="${escapeHtml(canonicalOrigin)}" />
   <meta property="og:title" content="${escapeHtml(c.title)}" />
   <meta property="og:description" content="${escapeHtml(metaDescription)}" />
+  <meta property="og:image" content="${escapeHtml(canonicalOrigin)}/favicon-192.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="${escapeHtml(c.title)}" />
   <meta name="twitter:description" content="${escapeHtml(metaDescription)}" />

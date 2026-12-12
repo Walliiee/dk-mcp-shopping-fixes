@@ -19,7 +19,10 @@ export const SKARNLABS_FAVICON_DATA_URI = `data:image/svg+xml,${encodeURICompone
 export const SKARNLABS_HEAD_ASSETS = `
   <meta name="darkreader-lock" />
   <meta name="color-scheme" content="only light" />
-  <link rel="icon" type="image/svg+xml" href="${SKARNLABS_FAVICON_DATA_URI}" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Schibsted+Grotesk:wght@500;700;900&display=swap" rel="stylesheet" />

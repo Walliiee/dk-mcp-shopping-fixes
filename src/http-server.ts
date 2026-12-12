@@ -13,7 +13,7 @@ import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicServer, PUBLIC_SERVER_INFO } from './server.js';
 import { DenmarkPulseService, PublicStatsResponse, PublicStatsStore } from './stats.js';
-import { SKARNLABS_FAVICON_SVG } from './ui/brand.js';
+import { DK_ICON_ROUTES } from './ui/flag-icon.js';
 import { renderLandingHtml } from './ui/landing.js';
 import { detectLang } from './ui/i18n.js';
 import { VERSION } from './version.js';
@@ -179,7 +179,10 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     version: PUBLIC_SERVER_INFO.version,
     description: PUBLIC_SERVER_INFO.description,
     websiteUrl: publicOrigin,
-    icons: [{ src: `${publicOrigin}/favicon.svg`, mimeType: 'image/svg+xml' }],
+    icons: [
+      { src: `${publicOrigin}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+      { src: `${publicOrigin}/icon.png`, mimeType: 'image/png', sizes: ['128x128'] },
+    ],
     repository: {
       url: 'https://github.com/thrugz/dk-mcp',
       source: 'github',
@@ -261,11 +264,13 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
-    if ((url.pathname === '/favicon.svg' || url.pathname === '/icon.svg') && req.method === 'GET') {
+    const iconAsset = DK_ICON_ROUTES[url.pathname];
+    if (iconAsset && (req.method === 'GET' || req.method === 'HEAD')) {
       res.statusCode = 200;
-      res.setHeader('content-type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('content-type', iconAsset.contentType);
+      res.setHeader('content-length', String(iconAsset.body.length));
       res.setHeader('cache-control', 'public, max-age=86400');
-      res.end(SKARNLABS_FAVICON_SVG);
+      res.end(req.method === 'HEAD' ? undefined : iconAsset.body);
       return;
     }
 

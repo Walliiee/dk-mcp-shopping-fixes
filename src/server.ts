@@ -86,7 +86,10 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     {
       ...LOCAL_SERVER_INFO,
       websiteUrl,
-      icons: [{ src: `${websiteUrl}/favicon.svg`, mimeType: 'image/svg+xml' }],
+      icons: [
+        { src: `${websiteUrl}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+        { src: `${websiteUrl}/icon.png`, mimeType: 'image/png', sizes: ['128x128'] },
+      ],
     },
     { instructions: LOCAL_INSTRUCTIONS },
   );
@@ -177,7 +180,10 @@ export function createPublicServer(
     {
       ...PUBLIC_SERVER_INFO,
       websiteUrl,
-      icons: [{ src: `${websiteUrl}/favicon.svg`, mimeType: 'image/svg+xml' }],
+      icons: [
+        { src: `${websiteUrl}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+        { src: `${websiteUrl}/icon.png`, mimeType: 'image/png', sizes: ['128x128'] },
+      ],
     },
     { instructions: PUBLIC_INSTRUCTIONS },
   );
