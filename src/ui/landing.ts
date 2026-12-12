@@ -32,8 +32,12 @@ interface LandingCopy {
   navServices: string;
   navPrivacy: string;
   h1: string;
+  stageSub: string;
   lead: string;
-  decodeItems: { sig: string; q: string; tool: string; args: Record<string, unknown> }[];
+  decodeItems: { label: string; sig: string; q: string; tool: string; args: Record<string, unknown> }[];
+  how1: string;
+  how2: string;
+  how3: string;
   worksLine: string;
   horizonKicker: string;
   hzPower: string;
@@ -150,16 +154,20 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       navServices: 'Services',
       navPrivacy: 'Privacy',
       h1: 'Everyday Denmark, connected',
+      stageSub: 'One MCP link that gives Claude, ChatGPT, or Cursor live Danish data.',
       lead: 'Electricity prices, DBA, CVR, weather, news, and your own personal accounts — directly inside the AI you already use.',
       decodeItems: [
-        { sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
-        { sig: 'CVR · 24256790', q: 'Check this company in CVR before booking.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
-        { sig: 'REMA 1000 · TILBUD', q: 'What is on sale for dinner at REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
-        { sig: 'DBA.DK · PRISTJEK', q: 'What is a fair price for a used cargo bike?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
-        { sig: 'DMI · 55.68°N', q: 'Do the kids need rain gear tomorrow?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
-        { sig: 'HAV · AMAGER', q: 'Is the water warm enough for a dip today?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+        { label: 'Power', sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { label: 'Weather', sig: 'DMI · 55.68°N', q: 'Do the kids need rain gear tomorrow?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
+        { label: 'CVR', sig: 'CVR · 24256790', q: 'Check this company in CVR before booking.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
+        { label: 'REMA', sig: 'REMA 1000 · TILBUD', q: 'What is on sale for dinner at REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
+        { label: 'DBA', sig: 'DBA.DK · PRISTJEK', q: 'What is a fair price for a used cargo bike?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
+        { label: 'Sea', sig: 'HAV · AMAGER', q: 'Is the water warm enough for a dip today?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
       ],
-      worksLine: 'No login, no tracking. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
+      how1: '1. Copy the link',
+      how2: '2. Paste in Claude, ChatGPT, or Cursor',
+      how3: '3. Ask in plain Danish or English',
+      worksLine: 'No login, no tracking. Live in 10 seconds.',
       horizonKicker: 'Denmark, right now — live through this server',
       hzPower: 'Power · DK2',
       hzWeather: 'Copenhagen',
@@ -562,16 +570,20 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       navServices: 'Tjenester',
       navPrivacy: 'Privatliv',
       h1: 'Hverdagens Danmark, forbundet',
+      stageSub: 'Ét MCP-link der giver Claude, ChatGPT eller Cursor adgang til live danske data.',
       lead: 'Elpriser, DBA, CVR, vejr, nyheder og dine egne personlige konti — direkte i den AI, du allerede bruger.',
       decodeItems: [
-        { sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
-        { sig: 'CVR · 24256790', q: 'Tjek CVR på håndværkeren før jeg bestiller.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
-        { sig: 'REMA 1000 · TILBUD', q: 'Hvad er på tilbud til aftensmad i REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
-        { sig: 'DBA.DK · PRISTJEK', q: 'Hvad er en fair pris for en brugt ladcykel?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
-        { sig: 'DMI · 55.68°N', q: 'Skal børnene have regntøj med i morgen?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
-        { sig: 'HAV · AMAGER', q: 'Er vandet varmt nok til et dyp ved Amager?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+        { label: 'Strøm', sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { label: 'Vejr', sig: 'DMI · 55.68°N', q: 'Skal børnene have regntøj med i morgen?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
+        { label: 'CVR', sig: 'CVR · 24256790', q: 'Tjek CVR på håndværkeren før jeg bestiller.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
+        { label: 'REMA', sig: 'REMA 1000 · TILBUD', q: 'Hvad er på tilbud til aftensmad i REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
+        { label: 'DBA', sig: 'DBA.DK · PRISTJEK', q: 'Hvad er en fair pris for en brugt ladcykel?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
+        { label: 'Hav', sig: 'HAV · AMAGER', q: 'Er vandet varmt nok til et dyp ved Amager?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
       ],
-      worksLine: 'Ingen konto, ingen tracking. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
+      how1: '1. Kopiér linket',
+      how2: '2. Indsæt i Claude, ChatGPT eller Cursor',
+      how3: '3. Spørg på almindeligt dansk',
+      worksLine: 'Ingen konto, ingen tracking. Klar på 10 sekunder.',
       horizonKicker: 'Danmark lige nu — live gennem denne server',
       hzPower: 'Strøm · DK2',
       hzWeather: 'København',
@@ -1078,84 +1090,124 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .lang-btn.active { background: var(--ink); color: var(--on-dark); }
 
     /* Hero */
-    .hero { padding: 56px 0 36px; }
+    .hero { padding: 48px 0 28px; }
+    .hero-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 20px;
+      margin-bottom: 20px;
+    }
     h1 {
-      font-size: clamp(20px, 2.4vw, 25px);
-      line-height: 1.25;
-      letter-spacing: -0.02em;
-      margin: 0 0 18px;
-      font-weight: 700;
+      font-size: clamp(22px, 2.6vw, 28px);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin: 0;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .stage-sub {
+      margin: 0;
+      font-size: 14.5px;
       color: var(--muted);
     }
 
-    /* Signal -> Human Decode ("Kodespor") — Hero Centerpiece */
-    .decode {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 20px;
-      width: 100%;
-      margin: 0 0 28px;
-      padding: 24px 26px;
+    /* Unified Live Product Stage — The Product IS the Hook */
+    .stage {
+      background: var(--surface);
       border: 1px solid var(--line);
       border-left: 3px solid var(--ink);
-      border-radius: 0 12px 12px 0;
-      background: rgba(255, 255, 255, 0.82);
-      cursor: pointer;
-      transition: background .2s ease, border-color .2s ease, transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s ease;
-      animation: fadeLift .7s .12s cubic-bezier(.16,1,.3,1) both;
+      border-radius: 0 14px 14px 0;
+      overflow: hidden;
+      margin: 0 0 22px;
+      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.04);
+      animation: fadeLift .65s .08s cubic-bezier(.16,1,.3,1) both;
     }
-    .decode:hover {
-      background: var(--surface);
-      transform: translateX(3px);
-      box-shadow: 0 12px 30px rgba(20, 20, 19, 0.05);
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
     }
-    .decode-main { min-width: 0; flex: 1; }
-    .decode-sig {
-      font-family: var(--font-mono);
-      font-size: 12px;
+    .stage-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .stage-tab {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
       font-weight: 600;
-      letter-spacing: 0.11em;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .stage-tab:hover { color: var(--ink); background: var(--surface); border-color: var(--line); }
+    .stage-tab.on { background: var(--ink); color: var(--on-dark); border-color: var(--ink); }
+    .stage-sig {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 10px;
     }
-    .decode-q {
-      font-size: clamp(26px, 4.1vw, 42px);
-      font-weight: 800;
-      letter-spacing: -0.032em;
-      color: var(--ink);
-      line-height: 1.12;
-      min-height: 2.25em;
-      display: flex;
-      align-items: center;
-    }
-    .decode-right {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-shrink: 0;
-      padding-bottom: 4px;
-    }
-    .decode-dots { display: inline-flex; align-items: center; gap: 6px; }
-    .decode-dot {
+    .stage-dot {
       width: 6px;
       height: 6px;
-      border-radius: 999px;
-      background: var(--line-strong);
-      border: 0;
-      padding: 0;
-      cursor: pointer;
-      transition: width .25s cubic-bezier(.16,1,.3,1), background .2s ease;
+      border-radius: 50%;
+      background: #141413;
+      box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.78);
     }
-    .decode-dot.on { width: 20px; background: var(--ink); }
-    .decode-arr {
+    .stage-prompt {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .decode-q {
+      font-size: clamp(23px, 3.6vw, 35px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.15;
+      min-height: 1.3em;
+    }
+    .stage-answer {
+      padding: 16px 24px 20px;
+      background: #fcfcfa;
+    }
+    .stage-out {
+      margin: 0;
       font-family: var(--font-mono);
-      font-size: 16px;
-      color: var(--muted);
-      transition: transform .2s cubic-bezier(.16,1,.3,1), color .2s ease;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-wrap;
+      min-height: 82px;
+      max-height: 220px;
+      overflow-y: auto;
     }
-    .decode:hover .decode-arr { transform: translateX(4px); color: var(--ink); }
+    .stage-out.muted { color: var(--muted); }
+    .stage-out.fresh { animation: outReveal .28s cubic-bezier(.16,1,.3,1) both; }
+
+    /* Compact 3-Step How It Works */
+    .how-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .how-row span { color: var(--ink); font-weight: 600; }
 
     /* Quiet Connect Bar */
     .connect {
@@ -1629,20 +1681,30 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       </nav>
     </header>
 
-    <div class="hero" id="try">
-      <h1 data-i18n="h1">${c.h1}</h1>
+    <div class="hero" id="live">
+      <div class="hero-head">
+        <h1 data-i18n="h1">${c.h1}</h1>
+        <p class="stage-sub" data-i18n="stageSub">${c.stageSub}</p>
+      </div>
 
-      <div class="decode" id="decodeBox" role="button" tabindex="0" onclick="runCurrentDecode()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();runCurrentDecode();}">
-        <div class="decode-main">
-          <div class="decode-sig" id="decodeSig">${c.decodeItems[0]!.sig}</div>
+      <div class="stage" id="decodeBox">
+        <div class="stage-bar">
+          <div class="stage-tabs" id="stageTabs"></div>
+          <div class="stage-sig"><span class="stage-dot"></span><span id="decodeSig">${c.decodeItems[0]!.sig}</span></div>
+        </div>
+        <div class="stage-prompt">
           <div class="decode-q" id="decodeQ">${c.decodeItems[0]!.q}</div>
         </div>
-        <div class="decode-right">
-          <div class="decode-dots" id="decodeDots" onclick="event.stopPropagation()"></div>
-          <span class="decode-arr" aria-hidden="true">→</span>
+        <div class="stage-answer">
+          <pre class="stage-out muted" id="demoOut" data-i18n="demoCalling">${c.demoCalling}…</pre>
         </div>
       </div>
 
+      <div class="how-row">
+        <span data-i18n="how1">${c.how1}</span>
+        <span data-i18n="how2">${c.how2}</span>
+        <span data-i18n="how3">${c.how3}</span>
+      </div>
       <div class="connect">
         <div class="url-box" id="mcpUrl">${mcpUrl}</div>
         <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
@@ -1654,41 +1716,27 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           <div class="section-kicker" style="margin:0" data-i18n="horizonKicker">${c.horizonKicker}</div>
         </div>
         <div class="horizon-grid">
-          <button class="hz-tile" id="hzPowerTile" onclick="triggerFromHorizon('elpriser_cheapest', {area:'DK2',hours:2})">
+          <button class="hz-tile" id="hzPowerTile" onclick="pickDecode(0)">
             <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzPowerVal">—</div>
             <div class="hz-sub" id="hzPowerSub">Energinet</div>
           </button>
-          <button class="hz-tile" id="hzWeatherTile" onclick="triggerFromHorizon('dk_weather', {place:'København',days:1})">
+          <button class="hz-tile" id="hzWeatherTile" onclick="pickDecode(1)">
             <div class="hz-label"><span data-i18n="hzWeather">${c.hzWeather}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzWeatherVal">—</div>
             <div class="hz-sub" id="hzWeatherSub">DMI Harmonie</div>
           </button>
-          <button class="hz-tile" id="hzSeaTile" onclick="triggerFromHorizon('dk_sea_temp', {spot:'amager strand'})">
+          <button class="hz-tile" id="hzSeaTile" onclick="pickDecode(5)">
             <div class="hz-label"><span data-i18n="hzSea">${c.hzSea}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzSeaVal">—</div>
             <div class="hz-sub" id="hzSeaSub">Amager Strand</div>
           </button>
-          <button class="hz-tile live" id="hzTimeTile" onclick="triggerFromHorizon('dk_holidays', {})">
+          <button class="hz-tile live" id="hzTimeTile" onclick="triggerCustomStage('DK · KALENDER', LANG === 'da' ? 'Hvilken uge er det, og hvornår er næste helligdag?' : 'What week is it, and when is the next holiday?', 'dk_holidays', {})">
             <div class="hz-label"><span data-i18n="hzTime">${c.hzTime}</span><span class="hz-sig"></span></div>
             <div class="hz-val" id="hzTimeVal">—</div>
             <div class="hz-sub" id="hzTimeSub">—</div>
           </button>
         </div>
-      </div>
-
-      <div class="try-box" id="live">
-        <div class="rule-draw" style="margin-bottom:32px"></div>
-        <div class="section-kicker" data-i18n="demoTitle">${c.demoTitle}</div>
-        <div class="demo-tabs">
-          <button class="demo-tab" onclick="runDemo('elpriser_cheapest', {area:'DK2',hours:2}, this)" data-i18n="demoBtnEl">${c.demoBtnEl}</button>
-          <button class="demo-tab" onclick="runDemo('elpriser_greenest', {area:'DK2'}, this)" data-i18n="demoBtnGreen">${c.demoBtnGreen}</button>
-          <button class="demo-tab" onclick="runDemo('cvr_lookup', {cvr:'24256790'}, this)" data-i18n="demoBtnCvr">${c.demoBtnCvr}</button>
-          <button class="demo-tab" onclick="runDemo('dk_news', {section:'allenyheder',limit:4}, this)" data-i18n="demoBtnDr">${c.demoBtnDr}</button>
-          <button class="demo-tab" onclick="runDemo('rema_search', {dealsOnly:true,limit:5}, this)" data-i18n="demoBtnRema">${c.demoBtnRema}</button>
-          <button class="demo-tab" onclick="runDemo('dba_search', {query:'ladcykel',limit:3}, this)" data-i18n="demoBtnDba">${c.demoBtnDba}</button>
-        </div>
-        <pre class="demo-out muted" id="demoOut" data-i18n="demoIdle">${c.demoIdle}</pre>
       </div>
     </div>
 
@@ -1920,7 +1968,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
-      if (typeof renderDecode === 'function') renderDecode(false);
+      if (typeof renderDecode === 'function') renderDecode(false, false);
       if (activeServiceKey && document.getElementById('modalBackdrop').classList.contains('open')) {
         openService(activeServiceKey);
       }
@@ -2101,63 +2149,102 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
       targets.forEach((el) => io.observe(el));
     })();
-    /* Signal -> Human Decode ("Kodespor") */
+    /* Unified Live Stage + Signal Decode ("Kodespor") */
+    const toolCache = new Map();
     let decodeIdx = 0;
     let decodeTimer = null;
     let decodeIv = null;
     let decodePaused = false;
     const decodeReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function renderDecode(animate) {
-      const items = COPY[LANG].decodeItems || [];
-      if (!items.length) return;
-      if (decodeIdx >= items.length) decodeIdx = 0;
-      const item = items[decodeIdx];
-      const sigEl = document.getElementById('decodeSig');
-      const qEl = document.getElementById('decodeQ');
-      const dotsEl = document.getElementById('decodeDots');
-      if (!sigEl || !qEl) return;
-
-      sigEl.textContent = item.sig;
-      if (dotsEl) {
-        dotsEl.innerHTML = items.map((_, i) =>
-          '<button type="button" class="decode-dot ' + (i === decodeIdx ? 'on' : '') + '" aria-label="Example ' + (i + 1) + '" onclick="pickDecode(' + i + ')"></button>'
-        ).join('');
-      }
-
+    function animateDecodeText(el, target, animate) {
       clearInterval(decodeIv);
       if (!animate || decodeReduced) {
-        qEl.textContent = item.q;
+        el.textContent = target;
         return;
       }
-      const target = item.q;
       const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·/';
       let step = 0;
       const total = 10;
       decodeIv = setInterval(() => {
         step++;
         const reveal = Math.floor((step / total) * target.length);
-        qEl.textContent = target.split('').map((ch, ci) => {
+        el.textContent = target.split('').map((ch, ci) => {
           if (ch === ' ' || ci < reveal) return ch;
           return glyphs[(ci * 7 + step * 3) % glyphs.length];
         }).join('');
         if (step >= total) {
           clearInterval(decodeIv);
-          qEl.textContent = target;
+          el.textContent = target;
         }
-      }, 26);
+      }, 24);
+    }
+
+    async function loadStageAnswer(toolName, args) {
+      const out = document.getElementById('demoOut');
+      if (!out) return;
+      const key = toolName + ':' + JSON.stringify(args);
+      if (toolCache.has(key)) {
+        out.classList.remove('muted', 'fresh');
+        out.textContent = toolCache.get(key);
+        void out.offsetWidth;
+        out.classList.add('fresh');
+        return;
+      }
+      out.classList.remove('fresh');
+      out.classList.add('muted');
+      out.textContent = COPY[LANG].demoCalling + '…';
+      try {
+        const text = await callMcpTool(toolName, args);
+        toolCache.set(key, text);
+        out.classList.remove('muted');
+        out.textContent = text;
+        void out.offsetWidth;
+        out.classList.add('fresh');
+      } catch (e) {
+        out.classList.remove('muted');
+        out.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    function renderDecode(animate, fetchLive) {
+      const items = COPY[LANG].decodeItems || [];
+      if (!items.length) return;
+      if (decodeIdx >= items.length) decodeIdx = 0;
+      const item = items[decodeIdx];
+      const sigEl = document.getElementById('decodeSig');
+      const qEl = document.getElementById('decodeQ');
+      const tabsEl = document.getElementById('stageTabs');
+      if (!sigEl || !qEl) return;
+
+      sigEl.textContent = item.sig;
+      if (tabsEl) {
+        tabsEl.innerHTML = items.map((it, i) =>
+          '<button type="button" class="stage-tab ' + (i === decodeIdx ? 'on' : '') + '" onclick="pickDecode(' + i + ')">' + it.label + '</button>'
+        ).join('');
+      }
+      animateDecodeText(qEl, item.q, animate);
+      if (fetchLive !== false) loadStageAnswer(item.tool, item.args);
     }
 
     function pickDecode(i) {
       decodeIdx = i;
-      renderDecode(true);
-      resetDecodeTimer();
+      clearInterval(decodeTimer);
+      renderDecode(true, true);
+      const liveEl = document.getElementById('live');
+      if (liveEl && window.scrollY > 140) liveEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function runCurrentDecode() {
-      const items = COPY[LANG].decodeItems || [];
-      const item = items[decodeIdx];
-      if (item) triggerFromHorizon(item.tool, item.args);
+    function triggerCustomStage(sig, q, tool, args) {
+      clearInterval(decodeTimer);
+      const sigEl = document.getElementById('decodeSig');
+      const qEl = document.getElementById('decodeQ');
+      document.querySelectorAll('.stage-tab').forEach(b => b.classList.remove('on'));
+      if (sigEl) sigEl.textContent = sig;
+      if (qEl) animateDecodeText(qEl, q, true);
+      loadStageAnswer(tool, args);
+      const liveEl = document.getElementById('live');
+      if (liveEl && window.scrollY > 140) liveEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function resetDecodeTimer() {
@@ -2168,8 +2255,8 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         const items = COPY[LANG].decodeItems || [];
         if (!items.length) return;
         decodeIdx = (decodeIdx + 1) % items.length;
-        renderDecode(true);
-      }, 3600);
+        renderDecode(true, true);
+      }, 6500);
     }
 
     (function initDecode() {
@@ -2178,7 +2265,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         box.addEventListener('mouseenter', () => { decodePaused = true; });
         box.addEventListener('mouseleave', () => { decodePaused = false; });
       }
-      renderDecode(false);
+      renderDecode(false, true);
       resetDecodeTimer();
     })();
     ${SKARNLABS_SHARDS_SCRIPT}
