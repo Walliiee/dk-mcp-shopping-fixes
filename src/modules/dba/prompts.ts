@@ -16,7 +16,7 @@ export function sellPromptText(item: string, photos?: string, writeEnabled = tru
     writeEnabled
       ? '5. dba_draft_ad with the photos. Set the category fields it lists (condition etc.). Fix anything DBA\'s check reports.\n' +
         '6. Show me the whole draft, and publish with dba_publish_ad only after I say yes. Ask me if I want pick-up only or DBA shipping (and which package size). Always the free package.'
-      : '5. Writing is off (DBA_ENABLE_WRITE is not set), so give me the text to paste into dba.dk myself.',
+      : '5. Writing is off on this read-only connection, so give me the final Danish title, price, category, and description ready to paste into dba.dk (to create private drafts with photos directly, install DK-MCP locally).',
     'Use Danish on DBA, and talk to me in the language I write in.',
   ].join('\n');
 }
@@ -46,7 +46,9 @@ export function registerPrompts(server: McpServer, writeEnabled: boolean, accoun
     'sell_item',
     {
       title: 'Sell something on DBA',
-      description: 'Price check, category, ad text, private draft with photos, then publish after your yes.',
+      description: writeEnabled
+        ? 'Price check, category, ad text, private draft with photos, then publish after your yes.'
+        : 'Price check, category, and honest Danish ad text ready to paste on DBA.',
       argsSchema: {
         item: z.string().describe('What you are selling, e.g. "Apple Watch Series 5 44 mm with extra strap"'),
         photos: z.string().optional().describe('Folder or files with the photos'),

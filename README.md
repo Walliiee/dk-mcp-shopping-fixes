@@ -202,4 +202,4 @@ All 19 public sources are also verified automatically every week via GitHub Acti
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliated with DBA, Vend, Aula, KOMBIT, Holdsport, Nemlig, Energinet, DMI, or Erhvervsstyrelsen. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, or any other listed public or commercial Danish service. Weather, marine, and air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.

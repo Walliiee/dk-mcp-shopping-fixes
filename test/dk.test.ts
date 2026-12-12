@@ -462,9 +462,29 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.equal(statusJson.tiers.official.total, 13);
     assert.equal(statusJson.tiers.commercial.total, 6);
 
+    assert.match(htmlText, /Open-Meteo\.com \(CC BY 4\.0\)/);
+    assert.match(daText, /Open-Meteo\.com \(CC BY 4\.0\)/);
+    assert.doesNotMatch(htmlText, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+
+    for (const fontPath of [
+      '/fonts/schibsted-grotesk-latin.woff2',
+      '/fonts/schibsted-grotesk-latin-ext.woff2',
+      '/fonts/jetbrains-mono-latin.woff2',
+      '/fonts/jetbrains-mono-latin-ext.woff2',
+    ]) {
+      const fRes = await fetch(`${base}${fontPath}`);
+      assert.equal(fRes.status, 200, fontPath);
+      assert.equal(fRes.headers.get('content-type'), 'font/woff2');
+      assert.match(fRes.headers.get('cache-control') ?? '', /immutable/);
+      const fBuf = Buffer.from(await fRes.arrayBuffer());
+      assert.equal(fBuf.subarray(0, 4).toString('ascii'), 'wOF2', `invalid WOFF2 header for ${fontPath}`);
+    }
+
     const installRes = await fetch(`${base}/install.sh`);
     assert.equal(installRes.status, 200);
-    assert.match(await installRes.text(), /thrugz\/dk-mcp\.git/);
+    const installScript = await installRes.text();
+    assert.match(installScript, /thrugz\/dk-mcp\.git/);
+    assert.match(installScript, /ln -sf "\$BIN_TARGET"/);
 
     const initRes = await fetch(`${base}/mcp`, {
       method: 'POST',
@@ -954,7 +974,7 @@ test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
     assert.ok(existsSync(skillPath), `missing skill file ${skillPath}`);
     const content = readFileSync(skillPath, 'utf8');
     assert.match(content, /^---\n[\s\S]*?\bname:\s*\S+[\s\S]*?\bdescription:\s*.+[\s\S]*?\n---/, `invalid frontmatter in ${slug}`);
-    assert.doesNotMatch(content, /\brealkredit_rates\b|\brealkredit_monthly_cost\b/, `stale tool name in ${slug}`);
+    assert.doesNotMatch(content, /\brealkredit_rates\b|\brealkredit_monthly_cost\b|\bnemlig_add_to_basket\b/, `stale tool name in ${slug}`);
   }
 });
 
@@ -1154,6 +1174,7 @@ test('public HTTP server enforces security headers, SHA-256 CSP, HEAD, proxy-saf
     const csp = htmlRes.headers.get('content-security-policy') ?? '';
     assert.ok(csp.includes(`script-src ${expectedHash}`), `CSP script-src hash mismatch: ${csp}`);
     assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
+    assert.doesNotMatch(csp, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
 
     // HEAD requests work for monitoring & link checkers without incrementing install fetches
     const headHealth = await fetch(`${base}/health`, { method: 'HEAD' });

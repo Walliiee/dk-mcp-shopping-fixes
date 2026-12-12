@@ -1,4 +1,20 @@
-DK-MCP — Third-Party Notices
+DK-MCP — Third-Party Notices & Data Attributions
 
-The Aula MitID/UniLogin authentication module (`src/modules/aula/auth/`) is ported from
-Casperjuel/aula-mcp (MIT License, Copyright (c) Casper Juel).
+Third-Party Code
+- The Aula MitID/UniLogin authentication module (`src/modules/aula/auth/`) is ported from
+  Casperjuel/aula-mcp (MIT License, Copyright (c) Casper Juel).
+- The Nemlig.com login/search flow was originally inspired by eisbaw/nemlig_cli (MIT License).
+
+Self-Hosted Fonts (Zero External Requests)
+- Schibsted Grotesk — SIL Open Font License 1.1 (https://github.com/schibsted/Schibsted-Grotesk)
+- JetBrains Mono — SIL Open Font License 1.1 (https://github.com/JetBrains/JetBrainsMono)
+
+Open Data Attributions
+- Weather, marine, pollen & air quality data via Open-Meteo.com (CC BY 4.0, https://open-meteo.com/en/licence),
+  incorporating DMI Harmonie weather model data.
+- Danish electricity prices & CO2 prognosis via Energinet Energi Data Service (api.energidataservice.dk).
+- Danish addresses via Klimadatastyrelsen Adressevælger (adressevaelger.dk).
+- Danish legislation via Retsinformation.dk (Civilstyrelsen).
+- Danish parliamentary data via Folketinget Open Data (oda.ft.dk).
+- Official statistics via Danmarks Statistik StatBank (api.statbank.dk).
+- Public holidays via Nager.Date (date.nager.at, MIT) and ECB reference exchange rates via Frankfurter (frankfurter.dev, MIT).

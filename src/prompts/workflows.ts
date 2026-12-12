@@ -211,7 +211,7 @@ export function familyDinnerShopPromptText(days = 4, preferences = 'family-frien
     '1. **Check busy evenings**: Call `dk_status` first. If Aula is logged in, call `aula_today` / `aula_calendar`; if Holdsport is configured, call `holdsport_overview`. Flag evenings with late sports training or school events so those get 20-minute meals.',
     '2. **Check weekly offers**: Call `tilbud_search` and `rema_search` for seasonal staples, proteins, and vegetables on offer this week.',
     '3. **Nemlig.com lookup (if configured)**: If Nemlig is configured, call `nemlig_search` (respecting organic preference if asked) to price the shopping list and identify exact product IDs.',
-    '4. **Present the plan first**: Show the day-by-day dinner plan, consolidated grocery list, best local offers vs. Nemlig total, and **ask for explicit approval** before adding anything to the Nemlig basket (`nemlig_add_to_basket`).',
+    '4. **Present the plan first**: Show the day-by-day dinner plan, consolidated grocery list, best local offers vs. Nemlig total, and **ask for explicit approval** before adding anything to the Nemlig basket (`nemlig_add`).',
     'Respond in the language the user writes in.',
   ].join('\n');
 }
@@ -412,7 +412,7 @@ export function registerLocalWorkflowPrompts(server: McpServer): void {
     {
       title: 'Private Danish spending & rate audit (Økonomitjek)',
       description:
-        'Combine local read-only PSD2 bank spending & recurring subscriptions with live Nationalbanken mortgage rates, DST inflation, and power timing.',
+        'Combine local read-only PSD2 bank spending & recurring subscriptions with live Danish mortgage rates, DST inflation, and power timing.',
       argsSchema: {
         days: z.number().int().min(7).max(365).optional().describe('Lookback window in days (default 90)'),
       },

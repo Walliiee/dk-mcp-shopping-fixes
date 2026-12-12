@@ -23,6 +23,7 @@ import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '.
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
 import { VERSION } from '../version.js';
 import {
+  DK_FONT_ROUTES,
   SKARNLABS_HEAD_ASSETS,
   SKARNLABS_LOGO_SVG,
   SKARNLABS_SHARDS_CSS,
@@ -131,7 +132,7 @@ const LOCAL_COPY: Record<
     loading: 'Indlæser…',
     ready: 'Klar',
     setup: 'Opsætning',
-    sec2H2: '02 / Forbind din bank (Enable Banking PSD2 · Read-only)',
+    sec2H2: '02 / Forbind din bank (Enable Banking PSD2 · Læseadgang)',
     sec2SubHtml:
       'Ingen betalingsværktøjer. Ingen gemte transaktioner. Opret en gratis personlig app på <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noopener noreferrer">enablebanking.com/cp/applications</a> med denne redirect-URL:',
     copyRedirect: 'Kopiér redirect-URL',
@@ -213,8 +214,8 @@ function setLocalSecurityHeaders(res: ServerResponse, kind: 'html' | 'api', scri
     const csp = [
       "default-src 'none'",
       scriptHash ? `script-src ${scriptHash}` : "script-src 'none'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      'font-src https://fonts.gstatic.com',
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self'",
       "img-src 'self' data:",
       "connect-src 'self'",
       "base-uri 'none'",
@@ -759,6 +760,17 @@ export function createLocalSetupApp(port: number): Server {
       res.setHeader('content-length', String(iconAsset.body.length));
       res.setHeader('cache-control', 'public, max-age=86400');
       res.end(req.method === 'HEAD' ? undefined : iconAsset.body);
+      return;
+    }
+
+    const fontAsset = DK_FONT_ROUTES[url.pathname];
+    if (fontAsset && (req.method === 'GET' || req.method === 'HEAD')) {
+      setLocalSecurityHeaders(res, 'api');
+      res.statusCode = 200;
+      res.setHeader('content-type', fontAsset.contentType);
+      res.setHeader('content-length', String(fontAsset.body.length));
+      res.setHeader('cache-control', 'public, max-age=31536000, immutable');
+      res.end(req.method === 'HEAD' ? undefined : fontAsset.body);
       return;
     }
 

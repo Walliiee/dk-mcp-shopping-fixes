@@ -32,6 +32,7 @@ import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicClients, createPublicServer, PUBLIC_SERVER_INFO, PublicClients } from './server.js';
 import { DenmarkPulseService, PublicStatsResponse, PublicStatsStore } from './stats.js';
+import { DK_FONT_ROUTES } from './ui/brand.js';
 import { DK_ICON_ROUTES } from './ui/flag-icon.js';
 import { renderLandingPage } from './ui/landing.js';
 import { detectLang } from './ui/i18n.js';
@@ -237,8 +238,8 @@ function setBaseSecurityHeaders(res: ServerResponse, req: IncomingMessage, kind:
     const cspParts = [
       "default-src 'none'",
       scriptHash ? `script-src ${scriptHash}` : "script-src 'none'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      'font-src https://fonts.gstatic.com',
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self'",
       "img-src 'self' data:",
       "connect-src 'self'",
       "base-uri 'none'",
@@ -410,6 +411,20 @@ else
 fi
 npm run build
 node dist/index.js setup --write
+
+BIN_TARGET="$DIR/dist/index.js"
+if [ -d "/opt/homebrew/bin" ] && [ -w "/opt/homebrew/bin" ]; then
+  ln -sf "$BIN_TARGET" /opt/homebrew/bin/dk-mcp
+elif [ -d "/usr/local/bin" ] && [ -w "/usr/local/bin" ]; then
+  ln -sf "$BIN_TARGET" /usr/local/bin/dk-mcp
+else
+  mkdir -p "$HOME/.local/bin"
+  ln -sf "$BIN_TARGET" "$HOME/.local/bin/dk-mcp"
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) echo "Note: add \$HOME/.local/bin to your PATH to run 'dk-mcp' from anywhere (or run: node $BIN_TARGET <cmd>)." ;;
+  esac
+fi
 
 echo ""
 echo "Opening Skarnlabs local setup UI at http://127.0.0.1:4317 ..."
@@ -650,6 +665,15 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       setBaseSecurityHeaders(res, req, 'api');
       sendBody(req, res, 200, iconAsset.contentType, iconAsset.body, {
         'cache-control': 'public, max-age=86400',
+      });
+      return;
+    }
+
+    const fontAsset = DK_FONT_ROUTES[url.pathname];
+    if (fontAsset && isRead) {
+      setBaseSecurityHeaders(res, req, 'api');
+      sendBody(req, res, 200, fontAsset.contentType, fontAsset.body, {
+        'cache-control': 'public, max-age=31536000, immutable',
       });
       return;
     }

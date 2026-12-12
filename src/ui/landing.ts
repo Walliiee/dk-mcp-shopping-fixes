@@ -3,7 +3,7 @@
  *   - Calm editorial light canvas (#f8f8f5) with anchored, gently morphing grey shards
  *   - Restrained Skarnlabs craft: official shattered SL mark, chamfered plate accents, Schibsted Grotesk + JetBrains Mono
  *   - Bilingual EN + DA following browser language with instant DA / EN switcher
- *   - All 15 Danish modules (11 public / 20 tools + 4 personal local), 1-line /install.sh installer,
+ *   - All 23 Danish modules (19 public / 37 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
  *     quiet prompt-first live test, and interactive module guides
  */
 
@@ -479,7 +479,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSuggestDesc: 'Suggest a module or open a PR on GitHub (MIT)',
       svcPrivacyTileName: 'Keychain & privacy',
       svcPrivacyTileDesc: 'AES-256-GCM locally — never touches our server',
-      privTag: 'Local only · +4 modules',
+      privTag: 'Local only · 4 private + DBA Seller',
       privH3: 'Personal accounts',
       privSub: 'Encrypted locally. You approve every write.',
       installNoteHtml: 'Installs into <code>~/.dk-mcp</code> and opens the local setup dashboard. Keep it current anytime with <code>dk-mcp update</code>.',
@@ -571,7 +571,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       euMadeTitle: 'Proudly European',
       euMadeBody: 'Built in Copenhagen. Hosted in Europe. Open-source (MIT).',
       footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
-      footerRight: 'Not affiliated with DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet, or DMI.',
+      footerRight:
+        'Independent open-source project. Not affiliated with or endorsed by DBA, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, or any listed public or commercial Danish service. Weather, marine & air data via Open-Meteo.com (CC BY 4.0) & DMI.',
       modalCopy: 'Copy',
       modalDone: 'Close',
       modalToolsLabel: 'Tools',
@@ -1176,7 +1177,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
       pubTag: 'Hostet · 19 moduler · 37 værktøjer · 10 flows',
       pubH3: 'Offentlige danske data',
-      pubSub: 'Read-only, uden konto og uden cookies.',
+      pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
       catDaily: 'Hverdag & vejr',
       catShop: 'Indkøb & priser',
@@ -1188,7 +1189,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSuggestDesc: 'Foreslå et modul eller åbn en PR på GitHub (MIT)',
       svcPrivacyTileName: 'Nøglering & privatliv',
       svcPrivacyTileDesc: 'AES-256-GCM lokalt — rammer aldrig vores server',
-      privTag: 'Kun lokalt · +4 moduler',
+      privTag: 'Kun lokalt · 4 private + DBA-salg',
       privH3: 'Personlige konti',
       privSub: 'Krypteret lokalt. Du godkender hver ændring.',
       installNoteHtml: 'Installerer i <code>~/.dk-mcp</code> og åbner det lokale opsætningspanel. Opdatér når som helst med <code>dk-mcp update</code>.',
@@ -1258,7 +1259,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSvoemName: 'Svømmehaller',
       svcSvoemDesc: '104+ danske svømmehaller, bassiner, priser & live SvømKBH-tider',
       svcBankName: 'Bank (PSD2)',
-      svcBankDesc: 'Read-only saldi, forbrug og abonnementer',
+      svcBankDesc: 'Læseadgang til saldi, forbrug og abonnementer',
       svcDbaLocName: 'DBA.dk Sælger',
       svcDbaLocDesc: 'Opret kladder med fotos og håndtér beskeder',
       svcAulaName: 'Aula (MitID)',
@@ -1280,7 +1281,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       euMadeTitle: 'Europæisk fra bunden',
       euMadeBody: 'Bygget i København. Hostet i Europa. Open-source (MIT).',
       footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
-      footerRight: 'Ikke tilknyttet DBA, GulogGratis, Boligsiden, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, DR, Energinet eller DMI.',
+      footerRight:
+        'Uafhængigt open-source-projekt. Ikke tilknyttet eller godkendt af DBA, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000 eller andre listede offentlige eller kommercielle danske tjenester. Vejr-, hav- og luftdata via Open-Meteo.com (CC BY 4.0) & DMI.',
       modalCopy: 'Kopiér',
       modalDone: 'Luk',
       modalToolsLabel: 'Værktøjer',
@@ -1292,7 +1294,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           steps: [
             ['Kopiér den hostede URL', `Tilføj ${mcpUrl} i ChatGPT, Claude, Gemini, Codex, Cursor, VS Code eller en anden MCP-klient.`],
             ['Bed om et pristjek', 'Prøv: "Hvad er en fair pris for en brugt Bugaboo Fox 3 på DBA?"'],
-            ['Ingen persondata', 'Read-only offentlig søgning med skånsom caching. Ingen DBA-konto krævet.'],
+            ['Ingen persondata', 'Skrivebeskyttet offentlig søgning med skånsom caching. Ingen DBA-konto krævet.'],
           ],
           code: mcpUrl,
           tools: ['dba_search', 'dba_get_listing', 'dba_filters', 'dba_price_check'],
@@ -2620,6 +2622,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-width: 0;
+      max-width: 100%;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -2641,16 +2645,25 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      min-width: 0;
       font-family: var(--font-mono);
       font-size: 10.5px;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--muted);
     }
+    .flow-meta > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .flow-scope {
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .flow-scope::before {
       content: "";
@@ -2658,6 +2671,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       height: 6px;
       border-radius: 50%;
       background: #16a34a;
+      flex-shrink: 0;
     }
     .flow-card.local .flow-scope::before { background: var(--muted); }
     .flow-title { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; line-height: 1.25; }
@@ -2669,6 +2683,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       opacity: 0.72;
       padding-top: 8px;
       border-top: 1px solid var(--line);
+      min-width: 0;
+      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2682,7 +2698,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .flows-foot a { color: var(--ink); font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
     .flows-foot a:hover { border-bottom-color: var(--ink); }
     @media (max-width: 960px) { .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 640px) { .flow-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .flow-grid { grid-template-columns: minmax(0, 1fr); } }
 
     /* Services Directory */
     section { margin-top: 72px; }
@@ -3011,7 +3027,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .tech-details[open] summary::after { transform: rotate(45deg); color: var(--ink); }
     .tech-details[open] summary { color: var(--ink); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
     .tech-details[open] .tech-grid { animation: fadeLift .32s cubic-bezier(.16,1,.3,1) both; }
-    .tech-grid { display: grid; gap: 12px; }
+    .tech-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
     .client-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -3037,10 +3053,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       color: var(--on-dark);
       border-color: var(--ink);
     }
-    .client-panel { display: grid; gap: 12px; }
+    .client-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
     .client-guide-note { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
     .tech-row-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
-    .tech-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+    .tech-note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
 
     /* Grounded Skarnlabs Studio Band */
     .studio {
@@ -3317,10 +3333,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .svc-btn.svc-span-2 { grid-column: span 1; }
     }
     @media (max-width: 760px) {
-      .privacy-grid, .stats-grid { grid-template-columns: 1fr; }
+      .privacy-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
       .local-install { max-width: none; flex-basis: 100%; }
       .verify-bar { white-space: normal; }
-      .horizon-grid { grid-template-columns: repeat(2, 1fr); }
+      .horizon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
       .hero { padding: 40px 0 28px; }
@@ -3329,7 +3345,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     @media (max-width: 600px) {
       .card { padding: 20px; }
       .svc-grid-wrap { margin: 0 -20px -20px; }
-      .svc-grid { grid-template-columns: 1fr; }
+      .svc-grid { grid-template-columns: minmax(0, 1fr); }
       .svc-filters {
         flex-wrap: nowrap;
         overflow-x: auto;
