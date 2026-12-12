@@ -33,6 +33,7 @@ interface LandingCopy {
   navPrivacy: string;
   h1: string;
   lead: string;
+  decodeItems: { sig: string; q: string; tool: string; args: Record<string, unknown> }[];
   worksLine: string;
   horizonKicker: string;
   hzPower: string;
@@ -148,6 +149,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       navPrivacy: 'Privacy',
       h1: 'Everyday Denmark, quietly connected.',
       lead: 'Electricity prices, DBA, CVR, weather, news, and your own personal accounts — directly inside the AI you already use.',
+      decodeItems: [
+        { sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { sig: 'CVR · 24256790', q: 'Check this company in CVR before booking.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
+        { sig: 'REMA 1000 · TILBUD', q: 'What is on sale for dinner at REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
+        { sig: 'DBA.DK · PRISTJEK', q: 'What is a fair price for a used cargo bike?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
+        { sig: 'DMI · 55.68°N', q: 'Do the kids need rain gear tomorrow?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
+        { sig: 'HAV · AMAGER', q: 'Is the water warm enough for a dip today?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+      ],
       worksLine: 'No login, no tracking. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
       horizonKicker: 'Denmark, right now — live through this server',
       hzPower: 'Power · DK2',
@@ -538,6 +547,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       navPrivacy: 'Privatliv',
       h1: 'Hverdagens Danmark, stille forbundet.',
       lead: 'Elpriser, DBA, CVR, vejr, nyheder og dine egne personlige konti — direkte i den AI, du allerede bruger.',
+      decodeItems: [
+        { sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { sig: 'CVR · 24256790', q: 'Tjek CVR på håndværkeren før jeg bestiller.', tool: 'cvr_lookup', args: { cvr: '24256790' } },
+        { sig: 'REMA 1000 · TILBUD', q: 'Hvad er på tilbud til aftensmad i REMA?', tool: 'rema_search', args: { dealsOnly: true, limit: 5 } },
+        { sig: 'DBA.DK · PRISTJEK', q: 'Hvad er en fair pris for en brugt ladcykel?', tool: 'dba_search', args: { query: 'ladcykel', limit: 3 } },
+        { sig: 'DMI · 55.68°N', q: 'Skal børnene have regntøj med i morgen?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
+        { sig: 'HAV · AMAGER', q: 'Er vandet varmt nok til et dyp ved Amager?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
+      ],
       worksLine: 'Ingen konto, ingen tracking. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
       horizonKicker: 'Danmark lige nu — live gennem denne server',
       hzPower: 'Strøm · DK2',
@@ -1041,13 +1058,73 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       max-width: 17ch;
     }
     .lead {
-      font-size: clamp(16.5px, 2vw, 18.5px);
+      font-size: clamp(16px, 1.9vw, 18px);
       color: var(--muted);
       max-width: 54ch;
-      margin: 0 0 32px;
-      line-height: 1.6;
+      margin: 0 0 22px;
+      line-height: 1.55;
       font-weight: 450;
     }
+
+    /* Signal -> Human Decode ("Kodespor") */
+    .decode {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 680px;
+      margin: 0 0 24px;
+      padding: 12px 16px;
+      border-left: 2px solid var(--ink);
+      background: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      transition: background .2s ease, border-color .2s ease, transform .2s cubic-bezier(.16,1,.3,1);
+      animation: fadeLift .7s .14s cubic-bezier(.16,1,.3,1) both;
+    }
+    .decode:hover { background: var(--surface); transform: translateX(2px); }
+    .decode-main { min-width: 0; }
+    .decode-sig {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .decode-q {
+      font-size: clamp(16px, 2vw, 18.5px);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      line-height: 1.3;
+      min-height: 1.3em;
+    }
+    .decode-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .decode-dots { display: inline-flex; align-items: center; gap: 5px; }
+    .decode-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line-strong);
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transition: width .25s cubic-bezier(.16,1,.3,1), background .2s ease;
+    }
+    .decode-dot.on { width: 16px; background: var(--ink); }
+    .decode-arr {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--muted);
+      transition: transform .2s cubic-bezier(.16,1,.3,1), color .2s ease;
+    }
+    .decode:hover .decode-arr { transform: translateX(3px); color: var(--ink); }
 
     /* Quiet Connect Bar */
     .connect {
@@ -1524,6 +1601,17 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       <h1 data-i18n="h1">${c.h1}</h1>
       <p class="lead" data-i18n="lead">${c.lead}</p>
 
+      <div class="decode" id="decodeBox" role="button" tabindex="0" onclick="runCurrentDecode()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();runCurrentDecode();}">
+        <div class="decode-main">
+          <div class="decode-sig" id="decodeSig">${c.decodeItems[0]!.sig}</div>
+          <div class="decode-q" id="decodeQ">${c.decodeItems[0]!.q}</div>
+        </div>
+        <div class="decode-right">
+          <div class="decode-dots" id="decodeDots" onclick="event.stopPropagation()"></div>
+          <span class="decode-arr" aria-hidden="true">→</span>
+        </div>
+      </div>
+
       <div class="connect">
         <div class="url-box" id="mcpUrl">${mcpUrl}</div>
         <button class="btn" id="heroCopyBtn" onclick="copyHeroUrl()" data-i18n="copyUrl">${c.copyUrl}</button>
@@ -1797,6 +1885,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
+      if (typeof renderDecode === 'function') renderDecode(false);
       if (activeServiceKey && document.getElementById('modalBackdrop').classList.contains('open')) {
         openService(activeServiceKey);
       }
@@ -1976,6 +2065,86 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         });
       }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
       targets.forEach((el) => io.observe(el));
+    })();
+    /* Signal -> Human Decode ("Kodespor") */
+    let decodeIdx = 0;
+    let decodeTimer = null;
+    let decodeIv = null;
+    let decodePaused = false;
+    const decodeReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function renderDecode(animate) {
+      const items = COPY[LANG].decodeItems || [];
+      if (!items.length) return;
+      if (decodeIdx >= items.length) decodeIdx = 0;
+      const item = items[decodeIdx];
+      const sigEl = document.getElementById('decodeSig');
+      const qEl = document.getElementById('decodeQ');
+      const dotsEl = document.getElementById('decodeDots');
+      if (!sigEl || !qEl) return;
+
+      sigEl.textContent = item.sig;
+      if (dotsEl) {
+        dotsEl.innerHTML = items.map((_, i) =>
+          '<button type="button" class="decode-dot ' + (i === decodeIdx ? 'on' : '') + '" aria-label="Example ' + (i + 1) + '" onclick="pickDecode(' + i + ')"></button>'
+        ).join('');
+      }
+
+      clearInterval(decodeIv);
+      if (!animate || decodeReduced) {
+        qEl.textContent = item.q;
+        return;
+      }
+      const target = item.q;
+      const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·/';
+      let step = 0;
+      const total = 10;
+      decodeIv = setInterval(() => {
+        step++;
+        const reveal = Math.floor((step / total) * target.length);
+        qEl.textContent = target.split('').map((ch, ci) => {
+          if (ch === ' ' || ci < reveal) return ch;
+          return glyphs[(ci * 7 + step * 3) % glyphs.length];
+        }).join('');
+        if (step >= total) {
+          clearInterval(decodeIv);
+          qEl.textContent = target;
+        }
+      }, 26);
+    }
+
+    function pickDecode(i) {
+      decodeIdx = i;
+      renderDecode(true);
+      resetDecodeTimer();
+    }
+
+    function runCurrentDecode() {
+      const items = COPY[LANG].decodeItems || [];
+      const item = items[decodeIdx];
+      if (item) triggerFromHorizon(item.tool, item.args);
+    }
+
+    function resetDecodeTimer() {
+      clearInterval(decodeTimer);
+      if (decodeReduced) return;
+      decodeTimer = setInterval(() => {
+        if (decodePaused || document.hidden) return;
+        const items = COPY[LANG].decodeItems || [];
+        if (!items.length) return;
+        decodeIdx = (decodeIdx + 1) % items.length;
+        renderDecode(true);
+      }, 3600);
+    }
+
+    (function initDecode() {
+      const box = document.getElementById('decodeBox');
+      if (box) {
+        box.addEventListener('mouseenter', () => { decodePaused = true; });
+        box.addEventListener('mouseleave', () => { decodePaused = false; });
+      }
+      renderDecode(false);
+      resetDecodeTimer();
     })();
     ${SKARNLABS_SHARDS_SCRIPT}
   </script>
