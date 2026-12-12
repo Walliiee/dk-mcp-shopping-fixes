@@ -14,14 +14,15 @@ import { aggregateHourly, findCheapestWindow } from '../src/modules/elpriser/cli
 import { matchByNameOrId, normalizeText } from '../src/modules/holdsport/client.js';
 import { parseParagraffer } from '../src/modules/love/client.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
+import { decodeNuxtData, parseSvoemKbhHours } from '../src/modules/svoemmehal/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
 import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 22);
-  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love');
-  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema', 'bolig', 'bil', 'tilbud', 'love']);
+  assert.equal(all.size, 23);
+  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal');
+  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema', 'bolig', 'bil', 'tilbud', 'love', 'svoemmehal']);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
   assert.equal(isWriteEnabled('elpriser', { DK_ENABLE_WRITE: '1' }), false);
@@ -29,12 +30,13 @@ test('config parses enabled services and write flags', () => {
   assert.equal(isWriteEnabled('bil', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('tilbud', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('love', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('svoemmehal', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('dr', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('dba', {}), false);
 });
 
-test('bolig, bil, and love helpers normalize inputs and parse Retsinformation XML paragraphs', () => {
+test('bolig, bil, love, and svoemmehal helpers normalize inputs and parse XML/Nuxt/SvømKBH HTML', () => {
   assert.equal(normalizeAddressTypes('ejerlejlighed, rækkehus, hus'), 'condo,terraced house,villa');
   assert.equal(normalizePlate('ab 12 345'), 'AB12345');
   assert.throws(() => normalizePlate('!'), /valid Danish license plate/i);
@@ -44,6 +46,13 @@ test('bolig, bil, and love helpers normalize inputs and parse Retsinformation XM
   assert.equal(paras.length, 1);
   assert.equal(paras[0]!.number, '1');
   assert.match(paras[0]!.text, /Loven gælder for leje\./);
+
+  const decoded = decodeNuxtData([['ShallowReactive', 1], { name: 2 }, 'Valby Vandkulturhus']) as { name: string };
+  assert.equal(decoded.name, 'Valby Vandkulturhus');
+  const kbh = parseSvoemKbhHours(
+    '<details><summary>Valby Vandkulturhus</summary><div class="kk-contact-opening-hours__label">Mandag</div><div class="kk-contact-opening-hours__value"><p>14:00 - 20:30</p></div></details>',
+  );
+  assert.deepEqual(kbh.get('valby vandkulturhus'), [{ day: 'Mandag', hours: '14:00 - 20:30' }]);
 });
 
 test('Enable Banking RS256 JWT signs and verifies with RSA keypair and masks IBAN', () => {
@@ -245,6 +254,7 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
     assert.match(daText, /Hverdagens Danmark, stille forbundet\./);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
+    assert.match(daText, /Svømmehaller/);
 
     const installRes = await fetch(`${base}/install.sh`);
     assert.equal(installRes.status, 200);
@@ -290,6 +300,8 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
       'tilbud_catalogs',
       'love_search',
       'love_read',
+      'svoemmehal_search',
+      'svoemmehal_info',
     ]) {
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }

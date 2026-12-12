@@ -115,6 +115,8 @@ interface LandingCopy {
   svcTilbudDesc: string;
   svcLoveName: string;
   svcLoveDesc: string;
+  svcSvoemName: string;
+  svcSvoemDesc: string;
   svcBankName: string;
   svcBankDesc: string;
   svcDbaLocName: string;
@@ -182,7 +184,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 18 modules · 32 tools',
+      pubTag: 'Hosted · 19 modules · 34 tools',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       privTag: 'Local only · +4 modules',
@@ -238,6 +240,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcTilbudDesc: 'Weekly flyers across Netto, Føtex, Bilka, Lidl, REMA & more',
       svcLoveName: 'Danske Love (Retsinformation)',
       svcLoveDesc: 'Search & read official Danish law paragraphs (§)',
+      svcSvoemName: 'Svømmehaller',
+      svcSvoemDesc: '104+ Danish pools, facilities, prices & live SvømKBH hours',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only balances, spending & subscriptions',
       svcDbaLocName: 'DBA.dk Seller',
@@ -440,6 +444,18 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           code: mcpUrl,
           tools: ['love_search', 'love_read'],
         },
+        svoemmehal: {
+          badge: 'Hosted · 104+ Pools & Live SvømKBH',
+          title: 'Danish Swimming Pools (Svømmehaller)',
+          sub: 'Find 104+ public pools across Denmark by city, region, or facility (50m, varmtvandsbassin, familie, sauna, udspring) with live Copenhagen municipal opening hours.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Filter by facility', 'Ask: "Find en svømmehal med varmtvandsbassin og sauna i København eller Aarhus."'],
+            ['Check live hours & prices', 'Ask: "Hvornår har Valby Vandkulturhus og Øbro-Hallen åbent i dag?"'],
+          ],
+          code: mcpUrl,
+          tools: ['svoemmehal_search', 'svoemmehal_info'],
+        },
         cvr: {
           badge: 'Hosted · Erhvervsstyrelsen',
           title: 'Danish CVR Register',
@@ -580,7 +596,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 18 moduler · 32 værktøjer',
+      pubTag: 'Hostet · 19 moduler · 34 værktøjer',
       pubH3: 'Offentlige danske data',
       pubSub: 'Read-only, uden konto og uden cookies.',
       privTag: 'Kun lokalt · +4 moduler',
@@ -636,6 +652,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcTilbudDesc: 'Ugens tilbud i Netto, Føtex, Bilka, Lidl, REMA m.fl.',
       svcLoveName: 'Danske Love (Retsinformation)',
       svcLoveDesc: 'Søg og læs officielle danske lovparagraffer (§)',
+      svcSvoemName: 'Svømmehaller',
+      svcSvoemDesc: '104+ danske svømmehaller, bassiner, priser & live SvømKBH-tider',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only saldi, forbrug og abonnementer',
       svcDbaLocName: 'DBA.dk Sælger',
@@ -837,6 +855,18 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: mcpUrl,
           tools: ['love_search', 'love_read'],
+        },
+        svoemmehal: {
+          badge: 'Hostet · 104+ haller & live SvømKBH',
+          title: 'Danske svømmehaller',
+          sub: 'Find 104+ offentlige svømmehaller i hele Danmark efter by, region eller facilitet (50m, varmtvandsbassin, familie, sauna, udspring) med live SvømKBH-åbningstider.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Filtrér på faciliteter', 'Spørg: "Find en svømmehal med varmtvandsbassin og sauna i København eller Aarhus."'],
+            ['Tjek åbningstider og priser', 'Spørg: "Hvornår har Valby Vandkulturhus og Øbro-Hallen åbent i dag?"'],
+          ],
+          code: mcpUrl,
+          tools: ['svoemmehal_search', 'svoemmehal_info'],
         },
         cvr: {
           badge: 'Hostet · Erhvervsstyrelsen',
@@ -1740,6 +1770,10 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
             </button>
             <button class="svc-btn" onclick="openService('love')">
               <span><span class="svc-name" data-i18n="svcLoveName">${c.svcLoveName}</span><span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span></span>
+              <span class="svc-arrow">→</span>
+            </button>
+            <button class="svc-btn" onclick="openService('svoemmehal')">
+              <span><span class="svc-name" data-i18n="svcSvoemName">${c.svcSvoemName}</span><span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
           </div>
