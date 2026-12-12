@@ -236,7 +236,7 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
     assert.equal(html.status, 200);
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const htmlText = await html.text();
-    assert.match(htmlText, /Everyday Denmark, quietly connected\./);
+    assert.match(htmlText, /Everyday Denmark, connected/);
     assert.match(htmlText, /Boligsiden &amp; BBR|Boligsiden & BBR/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
     assert.match(htmlText, /#EAFF00/);
@@ -251,7 +251,7 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
     });
     assert.equal(daHtml.status, 200);
     const daText = await daHtml.text();
-    assert.match(daText, /Hverdagens Danmark, stille forbundet\./);
+    assert.match(daText, /Hverdagens Danmark, forbundet/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
     assert.match(daText, /Svømmehaller/);

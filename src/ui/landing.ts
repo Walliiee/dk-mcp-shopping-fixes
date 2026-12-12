@@ -143,13 +143,13 @@ interface LandingCopy {
 export function buildCopy(mcpUrl: string, version: string): Record<UiLang, LandingCopy> {
   return {
     en: {
-      title: 'DK-MCP — Everyday Denmark, quietly connected · Skarnlabs',
+      title: 'DK-MCP — Everyday Denmark, connected · Skarnlabs',
       description:
         'One open-source MCP server for everyday life in Denmark, built by Skarnlabs. Works with Claude, ChatGPT, Cursor, VS Code, and any MCP client.',
       navLive: 'Try',
       navServices: 'Services',
       navPrivacy: 'Privacy',
-      h1: 'Everyday Denmark, quietly connected.',
+      h1: 'Everyday Denmark, connected',
       lead: 'Electricity prices, DBA, CVR, weather, news, and your own personal accounts — directly inside the AI you already use.',
       decodeItems: [
         { sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
@@ -555,13 +555,13 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       },
     },
     da: {
-      title: 'DK-MCP — Hverdagens Danmark, stille forbundet · Skarnlabs',
+      title: 'DK-MCP — Hverdagens Danmark, forbundet · Skarnlabs',
       description:
         'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med Claude, ChatGPT, Cursor, VS Code og enhver MCP-klient.',
       navLive: 'Prøv',
       navServices: 'Tjenester',
       navPrivacy: 'Privatliv',
-      h1: 'Hverdagens Danmark, stille forbundet.',
+      h1: 'Hverdagens Danmark, forbundet',
       lead: 'Elpriser, DBA, CVR, vejr, nyheder og dine egne personlige konti — direkte i den AI, du allerede bruger.',
       decodeItems: [
         { sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
@@ -1078,68 +1078,69 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .lang-btn.active { background: var(--ink); color: var(--on-dark); }
 
     /* Hero */
-    .hero { padding: 72px 0 40px; }
+    .hero { padding: 56px 0 36px; }
     h1 {
-      font-size: clamp(36px, 5.4vw, 54px);
-      line-height: 1.05;
-      letter-spacing: -0.035em;
+      font-size: clamp(20px, 2.4vw, 25px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
       margin: 0 0 18px;
-      font-weight: 800;
-      max-width: 17ch;
-    }
-    .lead {
-      font-size: clamp(16px, 1.9vw, 18px);
+      font-weight: 700;
       color: var(--muted);
-      max-width: 54ch;
-      margin: 0 0 22px;
-      line-height: 1.55;
-      font-weight: 450;
     }
 
-    /* Signal -> Human Decode ("Kodespor") */
+    /* Signal -> Human Decode ("Kodespor") — Hero Centerpiece */
     .decode {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 16px;
-      max-width: 680px;
-      margin: 0 0 24px;
-      padding: 12px 16px;
-      border-left: 2px solid var(--ink);
-      background: rgba(255, 255, 255, 0.72);
+      gap: 20px;
+      width: 100%;
+      margin: 0 0 28px;
+      padding: 24px 26px;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--ink);
+      border-radius: 0 12px 12px 0;
+      background: rgba(255, 255, 255, 0.82);
       cursor: pointer;
-      transition: background .2s ease, border-color .2s ease, transform .2s cubic-bezier(.16,1,.3,1);
-      animation: fadeLift .7s .14s cubic-bezier(.16,1,.3,1) both;
+      transition: background .2s ease, border-color .2s ease, transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s ease;
+      animation: fadeLift .7s .12s cubic-bezier(.16,1,.3,1) both;
     }
-    .decode:hover { background: var(--surface); transform: translateX(2px); }
-    .decode-main { min-width: 0; }
+    .decode:hover {
+      background: var(--surface);
+      transform: translateX(3px);
+      box-shadow: 0 12px 30px rgba(20, 20, 19, 0.05);
+    }
+    .decode-main { min-width: 0; flex: 1; }
     .decode-sig {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 3px;
+      margin-bottom: 10px;
     }
     .decode-q {
-      font-size: clamp(16px, 2vw, 18.5px);
-      font-weight: 700;
-      letter-spacing: -0.015em;
+      font-size: clamp(26px, 4.1vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.032em;
       color: var(--ink);
-      line-height: 1.3;
-      min-height: 1.3em;
+      line-height: 1.12;
+      min-height: 2.25em;
+      display: flex;
+      align-items: center;
     }
     .decode-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-shrink: 0;
+      padding-bottom: 4px;
     }
-    .decode-dots { display: inline-flex; align-items: center; gap: 5px; }
+    .decode-dots { display: inline-flex; align-items: center; gap: 6px; }
     .decode-dot {
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
       border-radius: 999px;
       background: var(--line-strong);
       border: 0;
@@ -1147,14 +1148,14 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       cursor: pointer;
       transition: width .25s cubic-bezier(.16,1,.3,1), background .2s ease;
     }
-    .decode-dot.on { width: 16px; background: var(--ink); }
+    .decode-dot.on { width: 20px; background: var(--ink); }
     .decode-arr {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 16px;
       color: var(--muted);
       transition: transform .2s cubic-bezier(.16,1,.3,1), color .2s ease;
     }
-    .decode:hover .decode-arr { transform: translateX(3px); color: var(--ink); }
+    .decode:hover .decode-arr { transform: translateX(4px); color: var(--ink); }
 
     /* Quiet Connect Bar */
     .connect {
@@ -1596,10 +1597,11 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       .horizon-grid { grid-template-columns: repeat(2, 1fr); }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
-      .hero { padding: 48px 0 28px; }
+      .hero { padding: 40px 0 28px; }
+      .decode { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .lead, .hero .connect, .hero .works-line, .horizon, .backdrop.open .modal, .demo-out.fresh { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .backdrop.open .modal, .demo-out.fresh { animation: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
     }
@@ -1629,7 +1631,6 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
 
     <div class="hero" id="try">
       <h1 data-i18n="h1">${c.h1}</h1>
-      <p class="lead" data-i18n="lead">${c.lead}</p>
 
       <div class="decode" id="decodeBox" role="button" tabindex="0" onclick="runCurrentDecode()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();runCurrentDecode();}">
         <div class="decode-main">
