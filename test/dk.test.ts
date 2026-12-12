@@ -4,6 +4,8 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
 import { createPublicHttpApp, RateLimiter } from '../src/http-server.js';
+import { listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
+import { compareSemver } from '../src/update.js';
 import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
 import { maskIban, signEnableBankingJwt } from '../src/modules/bank/client.js';
@@ -219,7 +221,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
   }
 });
 
-test('public HTTP server exposes all 32 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 34 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -237,6 +239,10 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const htmlText = await html.text();
     assert.match(htmlText, /Everyday Denmark, connected/);
+    assert.match(htmlText, /Continuously verified/);
+    assert.match(htmlText, /\/status\.json/);
+    assert.match(htmlText, /data-mod-dot="bolig"/);
+    assert.match(htmlText, /data-mod-dot="svoemmehal"/);
     assert.match(htmlText, /Boligsiden &amp; BBR|Boligsiden & BBR/);
     assert.match(htmlText, /mcp\.skarnlabs\.dk\/mcp/);
     assert.match(htmlText, /#EAFF00/);
@@ -252,9 +258,23 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
     assert.equal(daHtml.status, 200);
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
+    assert.match(daText, /Løbende verificeret/);
+    assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
     assert.match(daText, /Svømmehaller/);
+
+    const discoveryRes = await fetch(`${base}/`, { headers: { accept: 'application/json' } });
+    assert.equal(discoveryRes.status, 200);
+    const discovery = (await discoveryRes.json()) as { tools: string[]; statusEndpoint: string };
+    assert.equal(discovery.statusEndpoint, '/status.json');
+    assert.equal(discovery.tools.length, 34);
+
+    const statusRes = await fetch(`${base}/status.json`);
+    assert.equal(statusRes.status, 200);
+    const statusJson = (await statusRes.json()) as { status: string; summary: { total: number } };
+    assert.equal(statusJson.status, 'pending');
+    assert.equal(statusJson.summary.total, 19);
 
     const installRes = await fetch(`${base}/install.sh`);
     assert.equal(installRes.status, 200);
@@ -267,46 +287,57 @@ test('public HTTP server exposes all 32 zero-PII Danish tools and blocks persona
     });
     assert.equal(listRes.status, 200);
     const body = await listRes.text();
-    for (const expected of [
-      'dba_search',
-      'dba_get_listing',
-      'dba_filters',
-      'dba_price_check',
-      'elpriser_today',
-      'elpriser_cheapest',
-      'elpriser_greenest',
-      'cvr_lookup',
-      'cvr_search',
-      'dk_address_search',
-      'dk_address_details',
-      'dk_weather',
-      'dk_news',
-      'ft_search_cases',
-      'ft_search_politicians',
-      'dst_search_tables',
-      'dst_table_info',
-      'dst_query_data',
-      'dk_currency_convert',
-      'dk_holidays',
-      'rema_search',
-      'gg_search',
-      'gg_get_listing',
-      'dk_sea_temp',
-      'dk_pollen_aqi',
-      'bolig_search',
-      'bolig_bbr',
-      'bil_lookup',
-      'tilbud_search',
-      'tilbud_catalogs',
-      'love_search',
-      'love_read',
-      'svoemmehal_search',
-      'svoemmehal_info',
-    ]) {
+    for (const expected of discovery.tools) {
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }
+    assert.match(body, /svoemmehal_search/);
+    assert.match(body, /svoemmehal_info/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test('health probes cover all 19 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
+  const publicTools = new Set(await listPublicToolNames());
+  assert.equal(publicTools.size, 34);
+  assert.equal(PUBLIC_PROBES.length, 19);
+  const seenModules = new Set<string>();
+  for (const p of PUBLIC_PROBES) {
+    assert.ok(!seenModules.has(p.module), `duplicate probe module ${p.module}`);
+    seenModules.add(p.module);
+    assert.ok(publicTools.has(p.tool), `probe tool ${p.tool} is not registered on createPublicServer()`);
+  }
+
+  let calls = 0;
+  const monitor = new StatusMonitor({
+    intervalMs: 60_000,
+    runProbe: async () => {
+      calls++;
+      return {
+        status: 'ok',
+        version: '0.1.0',
+        checkedAt: '2026-12-12T01:00:00.000Z',
+        durationMs: 120,
+        summary: { total: 19, ok: 19, failed: 0 },
+        modules: {
+          elpriser: { module: 'elpriser', label: 'Elpriser', tool: 'elpriser_today', ok: true, latencyMs: 42 },
+        },
+      };
+    },
+  });
+  assert.equal(monitor.getSnapshot().status, 'pending');
+  await Promise.all([monitor.refreshNow(), monitor.refreshNow()]);
+  assert.equal(calls, 1, 'concurrent refreshNow calls should be deduplicated');
+  const snap = monitor.getSnapshot();
+  assert.equal(snap.status, 'ok');
+  assert.equal(snap.summary.ok, 19);
+  assert.equal(snap.modules.elpriser?.latencyMs, 42);
+});
+
+test('compareSemver orders versions accurately', () => {
+  assert.equal(compareSemver('0.1.0', '0.1.0'), 0);
+  assert.ok(compareSemver('0.2.0', '0.1.9') > 0);
+  assert.ok(compareSemver('1.0.0', '0.9.9') > 0);
+  assert.ok(compareSemver('0.1.0', '0.1.1') < 0);
 });

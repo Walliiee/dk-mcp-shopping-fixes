@@ -8,6 +8,7 @@
 
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { listPublicToolNames, LiveCheckReport, StatusMonitor } from './health-check.js';
 import { Http as DbaHttp } from './modules/dba/http.js';
 import { ElpriserClient } from './modules/elpriser/client.js';
 import { createPublicServer } from './server.js';
@@ -22,6 +23,10 @@ export interface HttpServerOptions {
   rateLimitPerMin?: number;
   dbaHttp?: DbaHttp;
   elpriser?: ElpriserClient;
+  statusMonitor?: StatusMonitor;
+  initialStatusReport?: LiveCheckReport;
+  enableStatusProbe?: boolean;
+  statusIntervalHours?: number;
   log?: (s: string) => void;
 }
 
@@ -115,12 +120,24 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const dbaHttp = opts.dbaHttp ?? new DbaHttp();
   const elpriser = opts.elpriser ?? new ElpriserClient();
   const mcpUrl = process.env.DK_PUBLIC_MCP_URL || 'https://mcp.skarnlabs.dk/mcp';
+  const intervalHours = opts.statusIntervalHours ?? (Number(process.env.DK_STATUS_INTERVAL_HOURS) || 12);
+  const statusMonitor =
+    opts.statusMonitor ??
+    new StatusMonitor({
+      intervalMs: Math.max(1, intervalHours) * 60 * 60 * 1000,
+      initialReport: opts.initialStatusReport,
+      log: opts.log,
+    });
+  if (opts.enableStatusProbe) {
+    statusMonitor.start();
+  }
+
   const landingHtmlByLang = {
     en: renderLandingHtml({ mcpUrl, version: VERSION, lang: 'en' }),
     da: renderLandingHtml({ mcpUrl, version: VERSION, lang: 'da' }),
   };
 
-  return createHttpServer(async (req, res) => {
+  const server = createHttpServer(async (req, res) => {
     setCors(res, corsOrigin);
     const url = new URL(req.url ?? '/', 'http://localhost');
 
@@ -132,6 +149,12 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
 
     if (url.pathname === '/health' && req.method === 'GET') {
       sendJson(res, 200, { status: 'ok', name: 'dk-mcp', mode: 'public-read-only', version: VERSION });
+      return;
+    }
+
+    if (url.pathname === '/status.json' && req.method === 'GET') {
+      res.setHeader('cache-control', 'public, max-age=60');
+      sendJson(res, 200, statusMonitor.getSnapshot());
       return;
     }
 
@@ -151,38 +174,15 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         res.end(landingHtmlByLang[lang]);
         return;
       }
+      const tools = await listPublicToolNames();
       sendJson(res, 200, {
         name: 'dk-mcp',
         version: VERSION,
         mode: 'public-read-only',
         mcpEndpoint: '/mcp',
+        statusEndpoint: '/status.json',
         installer: '/install.sh',
-        tools: [
-          'dba_search',
-          'dba_get_listing',
-          'dba_filters',
-          'dba_price_check',
-          'elpriser_today',
-          'elpriser_cheapest',
-          'elpriser_greenest',
-          'cvr_lookup',
-          'cvr_search',
-          'dk_address_search',
-          'dk_address_details',
-          'dk_weather',
-          'dk_news',
-          'ft_search_cases',
-          'ft_search_politicians',
-          'dst_search_tables',
-          'dst_table_info',
-          'dk_currency_convert',
-          'dk_holidays',
-          'rema_search',
-          'gg_search',
-          'gg_get_listing',
-          'dk_sea_temp',
-          'dk_pollen_aqi',
-        ],
+        tools,
         privacy: 'Public Danish tools only. Zero login, zero cookies, zero user data stored.',
         localRepo: 'https://github.com/thrugz/dk-mcp',
       });
@@ -231,20 +231,24 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
-    sendJson(res, 404, { error: 'Not found. MCP endpoint is POST /mcp; health check is GET /health.' });
+    sendJson(res, 404, { error: 'Not found. MCP endpoint is POST /mcp; health check is GET /health; live status is GET /status.json.' });
   });
+
+  server.on('close', () => statusMonitor.stop());
+  return server;
 }
 
 export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Server> {
   const port = opts.port ?? (Number(process.env.PORT || process.env.DK_HTTP_PORT) || 3000);
   const host = opts.host ?? process.env.HOST ?? process.env.DK_HTTP_HOST ?? '0.0.0.0';
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
-  const server = createPublicHttpApp(opts);
+  const enableStatusProbe = opts.enableStatusProbe ?? process.env.DK_STATUS_PROBE !== '0';
+  const server = createPublicHttpApp({ ...opts, log, enableStatusProbe });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve());
   });
   log(`dk-mcp (public read-only Streamable HTTP) listening on http://${host}:${port}/mcp`);
-  log('Privacy mode: DBA public search/pricing + Elpriser only (zero login, zero cookies, zero user data).');
+  log('Privacy mode: 19 public Danish modules (zero login, zero cookies, zero user data).');
   return server;
 }

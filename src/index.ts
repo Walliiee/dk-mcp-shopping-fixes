@@ -4,8 +4,7 @@
 import { ALL_SERVICES, parseEnabledServices } from './core/config.js';
 import { runStdio } from './server.js';
 
-const HELP = `dk-mcp: One MCP server for everyday life in Denmark
-  (DBA, Bank PSD2, Aula, Holdsport, Nemlig, Elpriser, CVR, Adresser, DMI Weather)
+const HELP = `dk-mcp: One MCP server for everyday life in Denmark (23 Danish modules)
 
   dk-mcp                            run the local MCP server on stdio
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
@@ -14,6 +13,9 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark
   dk-mcp login <dba|aula>           log in to DBA (browser) or Aula (MitID) locally
   dk-mcp logout <dba|aula|bank>     delete saved encrypted session/tokens
   dk-mcp status                     show local login & configuration status for all services
+  dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
+  dk-mcp check-live [--modules a,b] run live smoke checks across all 19 public Danish modules
+                    [--url URL] [--json] [--timeout MS]
   dk-mcp serve-http [--port N]      run the public read-only Streamable HTTP server (zero PII)
 `;
 
@@ -59,6 +61,38 @@ async function main(args: string[]): Promise<number> {
         useNpx: rest.includes('--npx'),
       });
       return 0;
+    }
+
+    case 'update': {
+      const { runUpdate } = await import('./update.js');
+      const res = await runUpdate({ checkOnly: rest.includes('--check') });
+      return rest.includes('--check') && res.updateAvailable ? 1 : 0;
+    }
+
+    case 'check-live': {
+      const { checkRemoteMcpEndpoint, formatLiveReportText, runLiveChecks } = await import('./health-check.js');
+      const modulesArg = flagValue(rest, '--modules');
+      const remoteUrl = flagValue(rest, '--url');
+      const timeoutArg = flagValue(rest, '--timeout');
+      const asJson = rest.includes('--json');
+      const report = await runLiveChecks({
+        onlyModules: modulesArg ? modulesArg.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
+        timeoutMs: timeoutArg ? Number(timeoutArg) : undefined,
+      });
+      const remote = remoteUrl ? await checkRemoteMcpEndpoint(remoteUrl, fetch, timeoutArg ? Number(timeoutArg) : undefined) : undefined;
+      if (asJson) {
+        process.stdout.write(`${JSON.stringify(remote ? { ...report, remote } : report, null, 2)}\n`);
+      } else {
+        process.stdout.write(`${formatLiveReportText(report)}\n`);
+        if (remote) {
+          const mark = remote.ok ? 'PASS' : 'FAIL';
+          process.stdout.write(
+            `\nRemote endpoint [${mark}] ${remote.url} — ${remote.toolCount} tools (${remote.latencyMs}ms)${remote.error ? ` — ${remote.error}` : ''}\n`,
+          );
+        }
+      }
+      const ok = report.summary.failed === 0 && (!remote || remote.ok);
+      return ok ? 0 : 1;
     }
 
     case 'login': {
@@ -119,10 +153,7 @@ async function main(args: string[]): Promise<number> {
         `  aula:      ${aula ? 'MitID tokens saved (encrypted)' : 'not logged in (`dk-mcp login aula`)'}`,
         `  holdsport: ${hs ? 'env configured' : 'not configured (HOLDSPORT_USER / HOLDSPORT_PASSWORD)'}`,
         `  nemlig:    ${nem ? 'env configured' : 'not configured (NEMLIG_USERNAME / NEMLIG_PASSWORD)'}`,
-        `  elpriser:  public (ready, no login needed)`,
-        `  cvr:       public (ready, no login needed)`,
-        `  adresser:  public (ready, no login needed)`,
-        `  vejr:      public (ready, no login needed)`,
+        `  public:    19 Danish public modules ready (run \`dk-mcp check-live\` to verify live upstream sources)`,
       ];
       process.stderr.write(`${lines.join('\n')}\n`);
       return 0;

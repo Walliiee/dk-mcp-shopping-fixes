@@ -134,11 +134,26 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (18 public zero-PII modules, 32 tools)
+- `POST /mcp` — Stateless Streamable HTTP MCP (19 public zero-PII modules, 34 tools)
 - `GET /` — Bilingual EN/DA Skarnlabs landing page (HTML for browsers, JSON discovery for agents)
+- `GET /status.json` — Cached automated live verification snapshot across all 19 public Danish sources
 - `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
 - Built-in per-IP rate limiting (`DK_HTTP_RATE_LIMIT`, default `30` req/min)
+
+### Keeping up to date & live verification
+
+```sh
+# Update a local installation (~/.dk-mcp)
+node dist/index.js update
+
+# Run live read-only smoke checks across all 19 public Danish sources
+npm run test:live
+# Or also verify the deployed public endpoint:
+node dist/index.js check-live --url https://mcp.skarnlabs.dk/mcp
+```
+
+All 19 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
 
 ---
 
@@ -154,6 +169,8 @@ node dist/index.js serve-http --port 3000
 | `DK_ADRESSEVAELGER_TOKEN` | `adressevaelger123` | Klimadatastyrelsen Adressevælger token |
 | `PORT` / `DK_HTTP_PORT` | `3000` | Port for `serve-http` |
 | `DK_HTTP_RATE_LIMIT` | `30` | Max requests/min per IP in `serve-http` |
+| `DK_STATUS_INTERVAL_HOURS` | `12` | Background live-verification cadence for `GET /status.json` (`DK_STATUS_PROBE=0` disables) |
+| `DK_NO_UPDATE_CHECK` | off | `1` disables the anonymous version check in `dk_status` |
 
 ---
 

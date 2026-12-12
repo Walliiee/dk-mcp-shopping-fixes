@@ -1,0 +1,124 @@
+name: Weekly Live Smoke Check
+
+on:
+  schedule:
+    # Mondays 06:00 UTC (07:00 CET / 08:00 CEST)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: 'Optional comma-separated module filter (leave blank for all 19)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Run live smoke checks (19 public modules + mcp.skarnlabs.dk)
+        id: smoke
+        continue-on-error: true
+        env:
+          MODULES_FILTER: ${{ inputs.modules }}
+        run: |
+          ARGS="--url https://mcp.skarnlabs.dk/mcp --json"
+          if [ -n "$MODULES_FILTER" ]; then
+            ARGS="$ARGS --modules $MODULES_FILTER"
+          fi
+          set +e
+          node dist/index.js check-live $ARGS > live-report.json
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+
+          node -e '
+            const fs = require("node:fs");
+            const r = JSON.parse(fs.readFileSync("live-report.json", "utf8"));
+            const rows = Object.values(r.modules).map((m) =>
+              `| \`${m.module}\` | \`${m.tool}\` | ${m.ok ? "PASS" : "**FAIL**"} | ${m.latencyMs}ms | ${(m.error || m.note || "").replace(/\|/g, "\\|")} |`
+            );
+            const lines = [
+              `## DK-MCP Live Smoke Report (${r.summary.ok}/${r.summary.total} OK)`,
+              `Checked at: \`${r.checkedAt}\` · Duration: ${r.durationMs}ms`,
+              "",
+              "| Module | Tool | Status | Latency | Detail |",
+              "| --- | --- | :---: | ---: | --- |",
+              ...rows,
+            ];
+            if (r.remote) {
+              lines.push("", `**Remote endpoint** (\`${r.remote.url}\`): ${r.remote.ok ? "PASS" : "**FAIL**"} (${r.remote.toolCount} tools, ${r.remote.latencyMs}ms) ${r.remote.error || ""}`);
+            }
+            const md = lines.join("\n") + "\n";
+            fs.writeFileSync("live-summary.md", md);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+          '
+          cat live-summary.md
+          exit "$EXIT_CODE"
+
+      - name: Upload smoke report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-smoke-report
+          path: |
+            live-report.json
+            live-summary.md
+          retention-days: 30
+
+      - name: Open or update automated issue on failure (or close when healthy)
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          SMOKE_EXIT: ${{ steps.smoke.outputs.exit_code }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const summary = fs.existsSync('live-summary.md')
+              ? fs.readFileSync('live-summary.md', 'utf8')
+              : 'Live smoke report could not be generated.';
+            const failed = process.env.SMOKE_EXIT !== '0';
+            const { owner, repo } = context.repo;
+            const title = 'Automated live smoke check: upstream Danish source failure';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              creator: 'github-actions[bot]',
+              per_page: 20,
+            });
+            const existing = issues.find((i) => i.title === title);
+
+            if (failed) {
+              const body = `${summary}\nWorkflow run: ${runUrl}\n`;
+              if (existing) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+              } else {
+                await github.rest.issues.create({ owner, repo, title, body });
+              }
+            } else if (existing) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body: `All live smoke checks are passing again.\n\n${summary}\nWorkflow run: ${runUrl}\n`,
+              });
+              await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
+            }
+
+      - name: Fail job if smoke check failed
+        if: steps.smoke.outputs.exit_code != '0'
+        run: exit 1

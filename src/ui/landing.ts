@@ -78,6 +78,17 @@ interface LandingCopy {
   p2Body: string;
   p3Title: string;
   p3Body: string;
+  p4Title: string;
+  p4Body: string;
+  verifyChecking: string;
+  verifyAllOk: string;
+  verifyPartial: string;
+  verifyCheckedPrefix: string;
+  verifyJustNow: string;
+  verifyMinAgo: string;
+  verifyHourAgo: string;
+  verifyModOk: string;
+  verifyModFail: string;
   techSummary: string;
   techEndpointLabel: string;
   techCliLabel: string;
@@ -198,15 +209,26 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       privTag: 'Local only · +4 modules',
       privH3: 'Personal accounts',
       privSub: 'Encrypted locally. You approve every write.',
-      installNoteHtml: 'Installs into <code>~/.dk-mcp</code> and opens the local setup dashboard.',
-      privacyH2: 'Privacy, GDPR & hosting',
-      privacySub: 'Built in Copenhagen on European infrastructure — separated cleanly between public data and your private life.',
+      installNoteHtml: 'Installs into <code>~/.dk-mcp</code> and opens the local setup dashboard. Keep it current anytime with <code>dk-mcp update</code>.',
+      privacyH2: 'Privacy, GDPR & reliability',
+      privacySub: 'Built in Copenhagen on European infrastructure — separated cleanly between public data and your private life, and continuously verified automatically.',
       p1Title: 'GDPR by design',
       p1Body: 'The hosted service is stateless and read-only. No accounts, no cookies, no analytics profiles, and no personal data stored.',
       p2Title: 'European infrastructure',
       p2Body: 'Hosted in Europe at mcp.skarnlabs.dk and open-source (MIT) so anyone can inspect the code or self-host.',
       p3Title: 'Private stays on your machine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
+      p4Title: 'Continuously verified',
+      p4Body: 'All 19 public Danish sources are smoke-tested automatically on a schedule and monitored via /status.json — catching upstream API changes proactively with zero user tracking.',
+      verifyChecking: 'Automated source verification active · /status.json',
+      verifyAllOk: 'public sources verified',
+      verifyPartial: 'public sources live',
+      verifyCheckedPrefix: 'checked',
+      verifyJustNow: 'just now',
+      verifyMinAgo: 'm ago',
+      verifyHourAgo: 'h ago',
+      verifyModOk: 'Verified automatically',
+      verifyModFail: 'Upstream check degraded',
       techSummary: 'Technical details & manual client setup',
       techEndpointLabel: 'Streamable HTTP endpoint',
       techCliLabel: 'Claude Code CLI',
@@ -614,15 +636,26 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       privTag: 'Kun lokalt · +4 moduler',
       privH3: 'Personlige konti',
       privSub: 'Krypteret lokalt. Du godkender hver ændring.',
-      installNoteHtml: 'Installerer i <code>~/.dk-mcp</code> og åbner det lokale opsætningspanel.',
-      privacyH2: 'Privatliv, GDPR & hosting',
-      privacySub: 'Bygget i København på europæisk infrastruktur — med klar adskillelse mellem offentlige data og dit privatliv.',
+      installNoteHtml: 'Installerer i <code>~/.dk-mcp</code> og åbner det lokale opsætningspanel. Opdatér når som helst med <code>dk-mcp update</code>.',
+      privacyH2: 'Privatliv, GDPR & driftssikkerhed',
+      privacySub: 'Bygget i København på europæisk infrastruktur — med klar adskillelse mellem offentlige data og dit privatliv, og løbende automatisk verificeret.',
       p1Title: 'GDPR fra start',
       p1Body: 'Den hostede tjeneste er stateless og read-only. Ingen konti, ingen cookies, ingen sporing og ingen gemte persondata.',
       p2Title: 'Europæisk infrastruktur',
       p2Body: 'Hostet i Europa på mcp.skarnlabs.dk og udgivet som open-source (MIT), så alle kan gennemgå koden eller selv hoste den.',
       p3Title: 'Privat bliver på din maskine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
+      p4Title: 'Løbende verificeret',
+      p4Body: 'Alle 19 offentlige danske datakilder smoke-testes automatisk efter en fast plan og overvåges via /status.json — så API-ændringer opdages og rettes proaktivt uden brugerdata.',
+      verifyChecking: 'Automatisk kildeverificering aktiv · /status.json',
+      verifyAllOk: 'offentlige kilder verificeret',
+      verifyPartial: 'offentlige kilder live',
+      verifyCheckedPrefix: 'tjekket',
+      verifyJustNow: 'lige nu',
+      verifyMinAgo: 'm siden',
+      verifyHourAgo: 't siden',
+      verifyModOk: 'Verificeret automatisk',
+      verifyModFail: 'Kildetjek afviger midlertidigt',
       techSummary: 'Tekniske detaljer & manuel klientopsætning',
       techEndpointLabel: 'Streamable HTTP-endpoint',
       techCliLabel: 'Claude Code CLI',
@@ -1508,12 +1541,48 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     .svc-btn:hover { padding-left: 10px; }
     .svc-btn:hover::after { transform: scaleX(1); }
     .svc-btn:hover .svc-arrow { transform: translateX(4px); color: var(--ink); }
-    .svc-name { font-weight: 600; font-size: 14px; display: block; }
+    .svc-name { font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 7px; }
     .svc-desc { font-size: 12.5px; color: var(--muted); display: block; }
     .svc-arrow { font-size: 13px; color: var(--muted); flex-shrink: 0; transition: transform .22s cubic-bezier(.16,1,.3,1), color .2s ease; }
+    .svc-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      flex-shrink: 0;
+      transition: background .25s ease;
+    }
+    .svc-dot.ok { background: #1e9e56; }
+    .svc-dot.degraded { background: #d97706; }
 
-    /* Privacy, GDPR & EU Hosting */
-    .privacy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .verify-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: border-color .15s ease, color .15s ease;
+    }
+    .verify-bar:hover { border-color: var(--line-strong); color: var(--ink); text-decoration: none; }
+    .verify-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      flex-shrink: 0;
+    }
+    .verify-dot.ok { background: #1e9e56; }
+    .verify-dot.degraded { background: #d97706; }
+
+    /* Privacy, GDPR & Reliability */
+    .privacy-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
     .privacy-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
     .privacy-card h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
     .privacy-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
@@ -1748,81 +1817,85 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
           <div class="card-tag" data-i18n="pubTag">${c.pubTag}</div>
           <h3 data-i18n="pubH3">${c.pubH3}</h3>
           <p class="card-sub" data-i18n="pubSub">${c.pubSub}</p>
+          <a class="verify-bar" id="verifyBar" href="/status.json">
+            <span class="verify-dot" id="verifyDot"></span>
+            <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
+          </a>
           <div class="svc-list">
             <button class="svc-btn" onclick="openService('dba_public')">
-              <span><span class="svc-name" data-i18n="svcDbaPubName">${c.svcDbaPubName}</span><span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="dba"></span><span data-i18n="svcDbaPubName">${c.svcDbaPubName}</span></span><span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('elpriser')">
-              <span><span class="svc-name" data-i18n="svcElName">${c.svcElName}</span><span class="svc-desc" data-i18n="svcElDesc">${c.svcElDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="elpriser"></span><span data-i18n="svcElName">${c.svcElName}</span></span><span class="svc-desc" data-i18n="svcElDesc">${c.svcElDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('rema')">
-              <span><span class="svc-name" data-i18n="svcRemaName">${c.svcRemaName}</span><span class="svc-desc" data-i18n="svcRemaDesc">${c.svcRemaDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="rema"></span><span data-i18n="svcRemaName">${c.svcRemaName}</span></span><span class="svc-desc" data-i18n="svcRemaDesc">${c.svcRemaDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('cvr')">
-              <span><span class="svc-name" data-i18n="svcCvrName">${c.svcCvrName}</span><span class="svc-desc" data-i18n="svcCvrDesc">${c.svcCvrDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="cvr"></span><span data-i18n="svcCvrName">${c.svcCvrName}</span></span><span class="svc-desc" data-i18n="svcCvrDesc">${c.svcCvrDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('adresser')">
-              <span><span class="svc-name" data-i18n="svcAddrName">${c.svcAddrName}</span><span class="svc-desc" data-i18n="svcAddrDesc">${c.svcAddrDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="adresser"></span><span data-i18n="svcAddrName">${c.svcAddrName}</span></span><span class="svc-desc" data-i18n="svcAddrDesc">${c.svcAddrDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('vejr')">
-              <span><span class="svc-name" data-i18n="svcVejrName">${c.svcVejrName}</span><span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="vejr"></span><span data-i18n="svcVejrName">${c.svcVejrName}</span></span><span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('dr')">
-              <span><span class="svc-name" data-i18n="svcDrName">${c.svcDrName}</span><span class="svc-desc" data-i18n="svcDrDesc">${c.svcDrDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="dr"></span><span data-i18n="svcDrName">${c.svcDrName}</span></span><span class="svc-desc" data-i18n="svcDrDesc">${c.svcDrDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('folketinget')">
-              <span><span class="svc-name" data-i18n="svcFtName">${c.svcFtName}</span><span class="svc-desc" data-i18n="svcFtDesc">${c.svcFtDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="folketinget"></span><span data-i18n="svcFtName">${c.svcFtName}</span></span><span class="svc-desc" data-i18n="svcFtDesc">${c.svcFtDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('dst')">
-              <span><span class="svc-name" data-i18n="svcDstName">${c.svcDstName}</span><span class="svc-desc" data-i18n="svcDstDesc">${c.svcDstDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="dst"></span><span data-i18n="svcDstName">${c.svcDstName}</span></span><span class="svc-desc" data-i18n="svcDstDesc">${c.svcDstDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('kalender')">
-              <span><span class="svc-name" data-i18n="svcKalName">${c.svcKalName}</span><span class="svc-desc" data-i18n="svcKalDesc">${c.svcKalDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="kalender"></span><span data-i18n="svcKalName">${c.svcKalName}</span></span><span class="svc-desc" data-i18n="svcKalDesc">${c.svcKalDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('valuta')">
-              <span><span class="svc-name" data-i18n="svcValName">${c.svcValName}</span><span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="valuta"></span><span data-i18n="svcValName">${c.svcValName}</span></span><span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('guloggratis')">
-              <span><span class="svc-name" data-i18n="svcGgName">${c.svcGgName}</span><span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="guloggratis"></span><span data-i18n="svcGgName">${c.svcGgName}</span></span><span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('hav')">
-              <span><span class="svc-name" data-i18n="svcHavName">${c.svcHavName}</span><span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="hav"></span><span data-i18n="svcHavName">${c.svcHavName}</span></span><span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('luft')">
-              <span><span class="svc-name" data-i18n="svcLuftName">${c.svcLuftName}</span><span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="luft"></span><span data-i18n="svcLuftName">${c.svcLuftName}</span></span><span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('bolig')">
-              <span><span class="svc-name" data-i18n="svcBoligName">${c.svcBoligName}</span><span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="bolig"></span><span data-i18n="svcBoligName">${c.svcBoligName}</span></span><span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('bil')">
-              <span><span class="svc-name" data-i18n="svcBilName">${c.svcBilName}</span><span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="bil"></span><span data-i18n="svcBilName">${c.svcBilName}</span></span><span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('tilbud')">
-              <span><span class="svc-name" data-i18n="svcTilbudName">${c.svcTilbudName}</span><span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="tilbud"></span><span data-i18n="svcTilbudName">${c.svcTilbudName}</span></span><span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('love')">
-              <span><span class="svc-name" data-i18n="svcLoveName">${c.svcLoveName}</span><span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="love"></span><span data-i18n="svcLoveName">${c.svcLoveName}</span></span><span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
             <button class="svc-btn" onclick="openService('svoemmehal')">
-              <span><span class="svc-name" data-i18n="svcSvoemName">${c.svcSvoemName}</span><span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span></span>
+              <span><span class="svc-name"><span class="svc-dot" data-mod-dot="svoemmehal"></span><span data-i18n="svcSvoemName">${c.svcSvoemName}</span></span><span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span></span>
               <span class="svc-arrow">→</span>
             </button>
           </div>
@@ -1878,6 +1951,10 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         <div class="privacy-card">
           <h3 data-i18n="p3Title">${c.p3Title}</h3>
           <p data-i18n="p3Body">${c.p3Body}</p>
+        </div>
+        <div class="privacy-card">
+          <h3 data-i18n="p4Title">${c.p4Title}</h3>
+          <p data-i18n="p4Body">${c.p4Body}</p>
         </div>
       </div>
 
@@ -1950,6 +2027,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
     const COPY = ${JSON.stringify(allCopy)};
     let LANG = ${JSON.stringify(lang)};
     let activeServiceKey = null;
+    let statusSnapshot = null;
 
     function applyLang(next) {
       if (!COPY[next]) return;
@@ -1969,6 +2047,7 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
       if (typeof renderDecode === 'function') renderDecode(false, false);
+      if (typeof renderVerificationStatus === 'function' && statusSnapshot) renderVerificationStatus(statusSnapshot);
       if (activeServiceKey && document.getElementById('modalBackdrop').classList.contains('open')) {
         openService(activeServiceKey);
       }
@@ -2129,6 +2208,53 @@ export function renderLandingHtml(opts: { mcpUrl?: string; version: string; lang
         const wave = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m\\b/);
         if (temp) setTile('hzSeaTile', 'hzSeaVal', 'hzSeaSub', temp[1].replace('.', ',') + '°C', wave ? wave[1].replace('.', ',') + ' m · Amager' : 'Amager Strand');
       }).catch(() => {});
+    })();
+
+    function formatRelativeChecked(iso) {
+      const d = COPY[LANG];
+      const ms = Date.now() - Date.parse(iso);
+      if (!isFinite(ms) || ms < 90000) return d.verifyJustNow;
+      const mins = Math.round(ms / 60000);
+      if (mins < 60) return LANG === 'da' ? ('for ' + mins + d.verifyMinAgo) : (mins + d.verifyMinAgo);
+      const hrs = Math.round(mins / 60);
+      return LANG === 'da' ? ('for ' + hrs + d.verifyHourAgo) : (hrs + d.verifyHourAgo);
+    }
+
+    function renderVerificationStatus(snap) {
+      if (!snap || snap.status === 'pending' || !snap.summary || !snap.summary.total) return;
+      const d = COPY[LANG];
+      const dot = document.getElementById('verifyDot');
+      const txt = document.getElementById('verifyText');
+      if (dot) {
+        dot.classList.toggle('ok', snap.status === 'ok');
+        dot.classList.toggle('degraded', snap.status !== 'ok');
+      }
+      if (txt) {
+        const label = snap.status === 'ok' ? d.verifyAllOk : d.verifyPartial;
+        const when = snap.checkedAt ? (' · ' + d.verifyCheckedPrefix + ' ' + formatRelativeChecked(snap.checkedAt)) : '';
+        txt.textContent = snap.summary.ok + '/' + snap.summary.total + ' ' + label + when;
+      }
+      if (snap.modules) {
+        document.querySelectorAll('[data-mod-dot]').forEach((el) => {
+          const mod = el.getAttribute('data-mod-dot');
+          const m = mod ? snap.modules[mod] : null;
+          if (!m) return;
+          el.classList.toggle('ok', Boolean(m.ok));
+          el.classList.toggle('degraded', !m.ok);
+          el.setAttribute('title', (m.ok ? d.verifyModOk : d.verifyModFail) + ' (' + m.latencyMs + 'ms)');
+        });
+      }
+    }
+
+    (function hydrateVerificationStatus() {
+      fetch('/status.json', { headers: { accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((snap) => {
+          if (!snap) return;
+          statusSnapshot = snap;
+          renderVerificationStatus(snap);
+        })
+        .catch(() => {});
     })();
 
     /* Choreographed scroll reveals */

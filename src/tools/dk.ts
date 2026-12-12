@@ -6,6 +6,8 @@ import { fail, ok } from '../core/result.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { loadRecord as loadAulaTokens } from '../modules/aula/store/tokens.js';
 import { loadBankVault } from '../modules/bank/store.js';
+import { checkLatestPublicVersion, compareSemver } from '../update.js';
+import { VERSION } from '../version.js';
 
 export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, env: NodeJS.ProcessEnv = process.env): void {
   server.registerTool(
@@ -13,13 +15,17 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
     {
       title: 'DK-MCP status across all Danish services',
       description:
-        'Overview of which Danish services are enabled in DK-MCP (DBA, Bank, Aula, Holdsport, Nemlig, Elpriser, CVR, Adresser, Vejr), which ones have credentials/sessions configured locally, and which have write tools enabled.',
+        'Overview of which Danish services are enabled in DK-MCP (all 23 Danish modules), which ones have credentials/sessions configured locally, and which have write tools enabled.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
       try {
-        const lines: string[] = ['DK-MCP status (100% local personal credentials):', ''];
+        const lines: string[] = [`DK-MCP v${VERSION} status (100% local personal credentials):`, ''];
+        const latest = await checkLatestPublicVersion(env).catch(() => undefined);
+        if (latest && compareSemver(latest, VERSION) > 0) {
+          lines.push(`Update available: v${latest} (run \`dk-mcp update\` in your terminal to update).`, '');
+        }
         for (const svc of ALL_SERVICES) {
           const on = enabled.has(svc);
           const write = on && isWriteEnabled(svc, env);
