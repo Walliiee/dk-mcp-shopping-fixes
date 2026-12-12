@@ -2029,10 +2029,14 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   <meta property="og:url" content="${escapeHtml(canonicalOrigin)}/" />
   <meta property="og:title" content="${escapeHtml(c.title)}" />
   <meta property="og:description" content="${escapeHtml(metaDescription)}" />
-  <meta property="og:image" content="${escapeHtml(canonicalOrigin)}/favicon-192.png" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="${escapeHtml(canonicalOrigin)}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="DK-MCP — Everyday Denmark, connected (${escapeHtml(canonicalOrigin.replace(/^https?:\/\//, ''))})" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeHtml(c.title)}" />
   <meta name="twitter:description" content="${escapeHtml(metaDescription)}" />
+  <meta name="twitter:image" content="${escapeHtml(canonicalOrigin)}/og-image.png" />
   <script type="application/ld+json">${jsonLd}</script>
   <style>
     :root {

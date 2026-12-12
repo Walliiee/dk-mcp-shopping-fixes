@@ -365,6 +365,19 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.equal(iconPngRes.status, 200);
     assert.equal(iconPngRes.headers.get('content-type'), 'image/png');
 
+    assert.match(htmlText, /property="og:image" content="https:\/\/dkmcp\.dk\/og-image\.png"/);
+    assert.match(htmlText, /name="twitter:card" content="summary_large_image"/);
+    const ogRes = await fetch(`${base}/og-image.png`);
+    assert.equal(ogRes.status, 200);
+    assert.equal(ogRes.headers.get('content-type'), 'image/png');
+    const ogBuf = Buffer.from(await ogRes.arrayBuffer());
+    assert.deepEqual(Array.from(ogBuf.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+    assert.equal(ogBuf.readUInt32BE(16), 1200);
+    assert.equal(ogBuf.readUInt32BE(20), 630);
+    const headOg = await fetch(`${base}/og-image.png`, { method: 'HEAD' });
+    assert.equal(headOg.status, 200);
+    assert.equal(headOg.headers.get('content-type'), 'image/png');
+
     const daHtml = await fetch(`${base}/`, {
       headers: { accept: 'text/html', 'accept-language': 'da,en;q=0.8' },
     });

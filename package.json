@@ -10,10 +10,12 @@
   "files": [
     "dist",
     "skills",
+    "assets",
     "icon.png",
     "server.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "type": "module",
   "engines": {

@@ -202,4 +202,4 @@ All 19 public sources are also verified automatically every week via GitHub Acti
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Not affiliated with DBA, Vend, Aula, KOMBIT, Holdsport, Nemlig, Energinet, DMI, or Erhvervsstyrelsen. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Not affiliated with DBA, Vend, Aula, KOMBIT, Holdsport, Nemlig, Energinet, DMI, or Erhvervsstyrelsen. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.

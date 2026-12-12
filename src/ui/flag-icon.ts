@@ -4,6 +4,9 @@
  * buffers cached in memory for HTTP favicon endpoints, MCP server cards, and serverInfo.icons.
  */
 
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 
 const DANNEBROG_RED = [200, 16, 46] as const; // #C8102E (Pantone 186 C)
@@ -128,6 +131,21 @@ export interface StaticIconAsset {
 
 const FLAG_SVG_BUFFER = Buffer.from(DK_FLAG_SVG, 'utf8');
 
+function loadOgImageBuffer(): Buffer {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    resolve(here, '..', '..', 'assets', 'og-image.png'),
+    resolve(here, '..', '..', '..', 'assets', 'og-image.png'),
+    resolve(process.cwd(), 'assets', 'og-image.png'),
+  ];
+  for (const p of candidates) {
+    if (existsSync(p)) return readFileSync(p);
+  }
+  return DK_FLAG_PNG_192;
+}
+
+export const DK_OG_IMAGE_PNG = loadOgImageBuffer();
+
 export const DK_ICON_ROUTES: Record<string, StaticIconAsset> = {
   '/favicon.ico': { contentType: 'image/x-icon', body: DK_FLAG_ICO },
   '/favicon.svg': { contentType: 'image/svg+xml; charset=utf-8', body: FLAG_SVG_BUFFER },
@@ -136,4 +154,5 @@ export const DK_ICON_ROUTES: Record<string, StaticIconAsset> = {
   '/favicon-192.png': { contentType: 'image/png', body: DK_FLAG_PNG_192 },
   '/apple-touch-icon.png': { contentType: 'image/png', body: DK_FLAG_PNG_180 },
   '/icon.png': { contentType: 'image/png', body: DK_FLAG_PNG_128 },
+  '/og-image.png': { contentType: 'image/png', body: DK_OG_IMAGE_PNG },
 };
