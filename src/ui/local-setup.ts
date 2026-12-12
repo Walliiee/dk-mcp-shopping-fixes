@@ -164,26 +164,30 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
     :root {
       --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --bg: #f6f6f2;
+      --surface: #ffffff;
+      --line: #dfdfd8;
+      --muted: #5a5a56;
       --sig: #EAFF00;
-      --lens: #FF7A00;
       --ink: #0a0a0a;
+      --ink-card: #111112;
       --on-dark: #f4f4ee;
-      --ch: 12px;
-      --ch-sm: 8px;
+      --ch: 11px;
+      --ch-sm: 7px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--sig);
+      background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
-      line-height: 1.5;
+      line-height: 1.55;
     }
-    a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 26px max(18px, 4vw) 80px; }
+    a { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 26px max(18px, 4vw) 80px; }
     .plate {
-      background: var(--ink);
+      background: var(--ink-card);
       color: var(--sig);
       clip-path: polygon(0 0, calc(100% - var(--ch)) 0, 100% var(--ch), 100% 100%, var(--ch) 100%, 0 calc(100% - var(--ch)));
     }
@@ -197,88 +201,88 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       flex-wrap: wrap;
       gap: 12px;
       padding-bottom: 20px;
-      border-bottom: 2px solid var(--ink);
+      border-bottom: 1px solid var(--line);
       margin-bottom: 30px;
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 11px;
-      padding: 10px 16px;
+      padding: 9px 16px;
       font-weight: 900;
       letter-spacing: 0.1em;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
     }
-    .mark__logo { height: 1.5em; width: auto; flex: none; display: block; }
+    .mark__logo { height: 1.45em; width: auto; flex: none; display: block; }
     .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge {
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--sig);
-      background: var(--ink);
+      background: var(--ink-card);
       padding: 6px 12px;
     }
-    .lang-switch { display: inline-flex; border: 2px solid var(--ink); }
+    .lang-switch { display: inline-flex; border: 1px solid var(--line); background: var(--surface); }
     .lang-btn {
       background: transparent;
-      color: var(--ink);
+      color: var(--muted);
       border: 0;
       padding: 5px 9px;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.09em;
       cursor: pointer;
     }
-    .lang-btn.active { background: var(--ink); color: var(--sig); }
-    h1 { font-size: clamp(32px, 5vw, 44px); font-weight: 900; letter-spacing: -0.035em; line-height: 1.02; margin: 0 0 10px; }
-    .lead { margin: 0 0 28px; font-size: 16px; font-weight: 500; max-width: 64ch; }
-    .card { border: 2px solid var(--ink); background: var(--sig); padding: 24px; margin-bottom: 20px; }
-    .card h2 { margin: 0 0 6px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; }
-    .sub { font-size: 14px; font-weight: 500; margin: 0 0 18px; }
-    .sub code { font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; background: rgba(10,10,10,0.1); padding: 1px 5px; }
+    .lang-btn.active { background: var(--ink-card); color: var(--sig); }
+    h1 { font-size: clamp(30px, 4.8vw, 40px); font-weight: 900; letter-spacing: -0.032em; line-height: 1.05; margin: 0 0 10px; }
+    .lead { color: var(--muted); margin: 0 0 28px; font-size: 15.5px; font-weight: 500; max-width: 64ch; }
+    .card { border: 1px solid var(--line); background: var(--surface); padding: 24px; margin-bottom: 18px; }
+    .card h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 14px; font-weight: 500; margin: 0 0 18px; }
+    .sub code { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; background: var(--bg); color: var(--ink); padding: 1px 5px; }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .svc { border: 2px solid var(--ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--ink); color: var(--on-dark); }
-    .svc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; text-transform: uppercase; font-family: var(--font-mono); }
-    .status-pill { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; }
-    .status-pill.ok { background: var(--sig); color: var(--ink); }
-    .status-pill.idle { border: 1px solid rgba(234, 255, 0, 0.45); color: var(--sig); }
-    .svc-meta { font-size: 12px; color: rgba(244, 244, 238, 0.74); }
-    label { display: block; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 14px 0 6px; }
+    .svc { border: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); color: var(--ink); }
+    .svc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13.5px; text-transform: uppercase; font-family: var(--font-mono); }
+    .status-pill { font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; padding: 2px 8px; }
+    .status-pill.ok { background: var(--ink-card); color: var(--sig); }
+    .status-pill.idle { border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
+    .svc-meta { font-size: 12px; color: var(--muted); }
+    label { display: block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 6px; }
     input[type=text], textarea, select {
       width: 100%;
       font-family: var(--font-sans);
       font-size: 14px;
       padding: 10px 12px;
-      border: 2px solid var(--ink);
-      background: #fff;
+      border: 1px solid var(--line);
+      background: var(--bg);
       color: var(--ink);
     }
     textarea { font-family: var(--font-mono); font-size: 12px; min-height: 110px; resize: vertical; }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
     button {
-      background: var(--ink);
+      background: var(--ink-card);
       color: var(--sig);
-      border: 2px solid var(--ink);
+      border: 1px solid var(--ink-card);
       padding: 10px 16px;
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       cursor: pointer;
     }
     button:hover { opacity: 0.88; }
-    button.secondary { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
-    button.secondary:hover { background: var(--ink); color: var(--sig); }
-    button.accent { background: var(--ink); color: var(--sig); }
-    .mono { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; background: var(--ink); color: var(--sig); padding: 9px 12px; word-break: break-all; }
-    .msg { margin-top: 12px; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; padding: 10px 14px; display: none; }
-    .msg.ok { display: block; background: var(--ink); color: var(--sig); }
+    button.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+    button.secondary:hover { border-color: var(--ink); }
+    button.accent { background: var(--ink-card); color: var(--sig); }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; background: var(--ink-card); color: var(--sig); padding: 9px 12px; word-break: break-all; }
+    .msg { margin-top: 12px; font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; padding: 10px 14px; display: none; }
+    .msg.ok { display: block; background: var(--ink-card); color: var(--sig); }
     .msg.err { display: block; background: #9b1c1c; color: #fff; }
     .checks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .check {
@@ -286,11 +290,13 @@ function renderLocalUiHtml(port: number, lang: UiLang = 'en'): string {
       align-items: center;
       gap: 7px;
       font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 700;
+      font-size: 0.72rem;
+      font-weight: 600;
       text-transform: none;
       letter-spacing: 0.02em;
-      border: 2px solid var(--ink);
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line);
       padding: 7px 11px;
       cursor: pointer;
       margin: 0;
