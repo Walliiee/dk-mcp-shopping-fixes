@@ -208,6 +208,8 @@ interface LandingCopy {
   builderModsWord: string;
   builderToolsWord: string;
   builderRouterToolsWord: string;
+  builderSelectedWord: string;
+  builderMoreAria: string;
   builderInfoAria: string;
   clients: ClientGuide[];
   svcDbaPubName: string;
@@ -614,25 +616,25 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techBudgetNote:
         'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). Pick only what you use above for a tailored ?services=… URL, choose a lean bundle (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), or use the 2-tool compact router (/mcp/compact, ~430 tokens). Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
-      heroCompactHint: 'Compact 2-tool mode · all 33 modules (~430 tok)',
+      heroCompactHint: 'All 33 modules · Lean (~430 tok)',
       heroCustomizeCta: 'Pick your modules ↓',
       builderStep1: 'Pick what you use',
       builderStep2: 'Copy URL & paste into your AI',
-      builderQuickLabel: 'Starter packs',
-      builderPackAllCompact: 'All 33 (Compact · 2t)',
+      builderQuickLabel: 'Packs',
+      builderPackAllCompact: 'All',
       builderPackEveryday: 'Everyday',
       builderPackShopping: 'Shopping',
-      builderPackHome: 'Home & Energy',
-      builderPackNature: 'Nature & Sea',
-      builderPackLegal: 'Legal & Business',
-      builderPackCivic: 'Civic & Stats',
+      builderPackHome: 'Home',
+      builderPackNature: 'Nature',
+      builderPackLegal: 'Legal',
+      builderPackCivic: 'Civic',
       builderClear: 'Clear',
-      builderSelectAll: 'All 33',
-      builderAsideKicker: '02 · Your MCP URL',
+      builderSelectAll: 'All',
+      builderAsideKicker: 'Your MCP URL',
       builderAsideSub: 'Click any module to toggle — your link updates live.',
       builderModeCompact: 'Compact (2t)',
       builderModeDirect: 'Direct',
-      builderCompactTip: '2 smart router tools reach every selected module (~430 tokens — polite on any AI).',
+      builderCompactTip: '2 router tools reach every selected module (~430 tokens).',
       builderDirectTip: 'Direct single-hop tools — fast and zero router overhead.',
       builderHeavyTip: 'Over 40 direct tools can crowd ChatGPT or Claude Desktop.',
       builderSwitchCompact: 'Switch to Compact (2t) →',
@@ -640,13 +642,15 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderStatusGood: 'Good',
       builderStatusHeavy: 'Heavy',
       builderEmptyTitle: 'Pick at least one module',
-      builderEmptySub: 'Click module cards or pick a starter pack above.',
+      builderEmptySub: 'Click module cards or pick a pack above.',
       builderAllSelected: 'All 33 public Danish modules',
       builderPasteIn: 'Paste into',
       builderCopiedCustom: 'Copied tailored MCP URL — paste it into your AI client',
       builderModsWord: 'modules',
       builderToolsWord: 'tools',
       builderRouterToolsWord: 'router tools',
+      builderSelectedWord: 'selected',
+      builderMoreAria: 'More URL options',
       builderInfoAria: 'Module details',
       clients: buildClientGuides(mcpUrl, 'en'),
       svcDbaPubName: 'DBA.dk',
@@ -1684,25 +1688,25 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techBudgetNote:
         'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). Vælg kun det du bruger ovenfor for en skræddersyet ?services=…-URL, vælg en temapakke (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), eller brug 2-værktøjs kompakt-routeren (/mcp/compact, ~430 tokens). Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
-      heroCompactHint: 'Kompakt 2-værktøjs tilstand · alle 33 moduler (~430 tok)',
+      heroCompactHint: 'Alle 33 moduler · Let (~430 tok)',
       heroCustomizeCta: 'Vælg dine moduler ↓',
       builderStep1: 'Vælg hvad du bruger',
       builderStep2: 'Kopiér URL & indsæt i din AI',
-      builderQuickLabel: 'Startpakker',
-      builderPackAllCompact: 'Alle 33 (Kompakt · 2v)',
+      builderQuickLabel: 'Pakker',
+      builderPackAllCompact: 'Alle',
       builderPackEveryday: 'Hverdag',
       builderPackShopping: 'Indkøb',
-      builderPackHome: 'Bolig & Energi',
-      builderPackNature: 'Natur & Vand',
-      builderPackLegal: 'Jura & Erhverv',
-      builderPackCivic: 'Samfund & Data',
+      builderPackHome: 'Bolig',
+      builderPackNature: 'Natur',
+      builderPackLegal: 'Jura',
+      builderPackCivic: 'Samfund',
       builderClear: 'Ryd',
-      builderSelectAll: 'Alle 33',
-      builderAsideKicker: '02 · Din MCP-URL',
+      builderSelectAll: 'Alle',
+      builderAsideKicker: 'Din MCP-URL',
       builderAsideSub: 'Klik på moduler for at vælge — dit link opdateres live.',
       builderModeCompact: 'Kompakt (2v)',
       builderModeDirect: 'Direkte',
-      builderCompactTip: '2 smarte router-værktøjer når alle valgte moduler (~430 tokens — skånsom for enhver AI).',
+      builderCompactTip: '2 router-værktøjer når alle valgte moduler (~430 tokens).',
       builderDirectTip: 'Direkte 1-trins værktøjer — hurtigt og uden ekstra opslag.',
       builderHeavyTip: 'Over 40 direkte værktøjer kan fylde meget i ChatGPT eller Claude Desktop.',
       builderSwitchCompact: 'Skift til Kompakt (2v) →',
@@ -1710,13 +1714,15 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderStatusGood: 'Fin',
       builderStatusHeavy: 'Tung',
       builderEmptyTitle: 'Vælg mindst ét modul',
-      builderEmptySub: 'Klik på modulkort eller vælg en startpakke ovenfor.',
+      builderEmptySub: 'Klik på modulkort eller vælg en pakke ovenfor.',
       builderAllSelected: 'Alle 33 offentlige danske moduler',
       builderPasteIn: 'Indsæt i',
       builderCopiedCustom: 'Skræddersyet MCP-URL kopieret — indsæt den i din AI-klient',
       builderModsWord: 'moduler',
       builderToolsWord: 'værktøjer',
       builderRouterToolsWord: 'router-værktøjer',
+      builderSelectedWord: 'valgt',
+      builderMoreAria: 'Flere URL-indstillinger',
       builderInfoAria: 'Moduldetaljer',
       clients: buildClientGuides(mcpUrl, 'da'),
       svcDbaPubName: 'DBA.dk',
@@ -2984,11 +2990,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     { mod: 'affald', serviceKey: 'affald', cat: 'daily', nameKey: 'svcAffaldName', descKey: 'svcAffaldDesc' },
   ];
   const pubTilesHtml = PUBLIC_TILE_SPECS.map((t) => {
-    const tc = pubToolCounts[t.mod] ?? 1;
     const nameText = String(c[t.nameKey]);
     const descText = String(c[t.descKey]);
     return `              <div class="svc-btn svc-pick selected" role="checkbox" aria-checked="true" tabindex="0" data-cat="${t.cat}" data-pub-mod="${t.mod}" data-service="${t.serviceKey}">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="${t.mod}"></span><span data-i18n="${t.nameKey}">${nameText}</span></span><span class="svc-actions"><span class="svc-tcount" data-tcount="${tc}">${tc}${lang === 'da' ? 'v' : 't'}</span><button class="svc-info-btn" type="button" data-service-info="${t.serviceKey}" aria-label="${escapeHtml(c.builderInfoAria)}" title="${escapeHtml(c.builderInfoAria)}">ⓘ</button><span class="svc-check" aria-hidden="true">✓</span></span></span>
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="${t.mod}"></span><span data-i18n="${t.nameKey}">${nameText}</span></span><span class="svc-actions"><button class="svc-info-btn" type="button" data-service-info="${t.serviceKey}" aria-label="${escapeHtml(c.builderInfoAria)}" title="${escapeHtml(c.builderInfoAria)}">ⓘ</button><span class="svc-check" aria-hidden="true">✓</span></span></span>
                 <span class="svc-desc" data-i18n="${t.descKey}">${descText}</span>
               </div>`;
   }).join('\n');
@@ -3942,132 +3947,65 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .hero-customize-link:hover { border-bottom-color: var(--ink); text-decoration: none; }
 
-    /* 2-step crystal-clear pick & copy header */
-    .builder-steps {
+    /* Single-line pack strip directly above the 3-column grid */
+    .pack-strip {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
-      padding: 10px 14px;
-      margin: 0 0 14px;
-      border-radius: 9px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      font-size: 13px;
-      color: var(--ink);
-    }
-    .builder-step {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-weight: 600;
-    }
-    .builder-step-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--ink);
-      color: var(--on-dark);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .builder-step-sep {
-      color: var(--muted);
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-
-    /* Quick starter packs row */
-    .bundle-strip {
-      display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       gap: 6px;
-      margin: 0 0 12px;
+      margin: 0 0 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    .bundle-label {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-right: 4px;
-    }
+    .pack-strip::-webkit-scrollbar { display: none; }
     .bundle-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: background .16s ease, color .16s ease, border-color .16s ease, transform .14s cubic-bezier(.34,1.56,.64,1);
+      flex-shrink: 0;
+      transition: background .14s ease, color .14s ease, border-color .14s ease, transform .14s cubic-bezier(.34,1.56,.64,1);
     }
-    .bundle-pill:hover { border-color: var(--ink); background: var(--bg); transform: translateY(-1px); }
-    .bundle-pill:active { transform: scale(0.95); }
+    .bundle-pill:hover { border-color: var(--ink); background: var(--bg); }
+    .bundle-pill:active { transform: scale(0.96); }
     .bundle-pill.active {
       background: var(--ink);
       color: var(--on-dark);
       border-color: var(--ink);
     }
-    .bundle-pill-meta {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      opacity: 0.72;
-    }
     .bundle-util {
       margin-left: auto;
+      flex-shrink: 0;
       background: transparent;
       border: 0;
       color: var(--muted);
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 6px 8px;
       text-decoration: underline;
       text-underline-offset: 2px;
+      white-space: nowrap;
     }
     .bundle-util:hover { color: var(--ink); }
 
-    /* Side-by-side builder layout: left selectable grid + right sticky copy card */
-    .builder-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 292px;
-      gap: 18px;
-      align-items: start;
-      margin-top: 4px;
-    }
-    .builder-main {
-      min-width: 0;
-    }
-    .builder-main .svc-grid-wrap {
-      margin: 0;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-    }
-    .builder-main .svc-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     /* Tactile selectable tile + flash animations */
     @keyframes tileFlashOn {
-      0% { background: rgba(22, 163, 74, 0.24); box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.65); }
+      0% { background: rgba(234, 255, 0, 0.42); box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.72); }
       100% { background: rgba(22, 163, 74, 0.055); box-shadow: inset 0 0 0 0 transparent; }
     }
     @keyframes tileFlashOff {
-      0% { background: rgba(20, 20, 19, 0.09); }
+      0% { background: rgba(20, 20, 19, 0.08); }
       100% { background: transparent; }
     }
     @keyframes checkPop {
@@ -4079,9 +4017,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       0% { background: rgba(22, 163, 74, 0.22); border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
       100% { background: var(--bg); border-color: var(--line); box-shadow: 0 0 0 0 transparent; }
     }
+    @keyframes dockFlash {
+      0% { color: #EAFF00; }
+      100% { color: rgba(255, 255, 255, 0.86); }
+    }
     .svc-pick {
       user-select: none;
-      transition: background .18s ease, opacity .18s ease;
+      transition: background .16s ease, opacity .16s ease;
     }
     .svc-pick.selected {
       background: rgba(22, 163, 74, 0.055);
@@ -4099,7 +4041,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       animation: tileFlashOn .42s cubic-bezier(.16,1,.3,1);
     }
     .svc-pick.flash-off {
-      animation: tileFlashOff .32s ease-out;
+      animation: tileFlashOff .28s ease-out;
     }
     .svc-actions {
       display: inline-flex;
@@ -4107,20 +4049,12 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       gap: 6px;
       flex-shrink: 0;
     }
-    .svc-tcount {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--muted);
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(20, 20, 19, 0.05);
-    }
     .svc-info-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: 1px solid transparent;
       background: transparent;
@@ -4129,7 +4063,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1;
       cursor: pointer;
       padding: 0;
-      transition: color .15s ease, border-color .15s ease, background .15s ease;
+      transition: color .14s ease, border-color .14s ease, background .14s ease;
     }
     .svc-info-btn:hover {
       color: var(--ink);
@@ -4149,7 +4083,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       font-size: 11px;
       font-weight: 800;
       line-height: 1;
-      transition: background .16s ease, border-color .16s ease, color .16s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
+      transition: background .14s ease, border-color .14s ease, color .14s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
     }
     .svc-pick.selected .svc-check {
       background: #16a34a;
@@ -4157,40 +4091,143 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       color: #ffffff;
     }
     .svc-pick.flash-on .svc-check {
-      animation: checkPop .32s cubic-bezier(.34,1.56,.64,1);
+      animation: checkPop .28s cubic-bezier(.34,1.56,.64,1);
     }
 
-    /* Sticky right-hand Copy & Paste side panel */
-    .builder-aside {
-      position: sticky;
-      top: 18px;
+    /* Floating bottom URL dock + calm upward popover */
+    .url-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(18px);
+      width: min(740px, calc(100vw - 24px));
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .26s cubic-bezier(.16,1,.3,1);
+    }
+    .url-dock.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .url-dock-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 8px 8px 14px;
+      border-radius: 14px;
+      background: #111110;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 18px 42px rgba(20, 20, 19, 0.28), 0 2px 8px rgba(20, 20, 19, 0.14);
+    }
+    .dock-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dock-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+    }
+    .dock-status.good { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.86); }
+    .dock-status.heavy { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+    .dock-url {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.86);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      border: 0;
+      text-align: left;
+    }
+    .dock-url:hover { background: rgba(255, 255, 255, 0.11); color: #ffffff; }
+    .dock-url.flash { animation: dockFlash .46s cubic-bezier(.16,1,.3,1); }
+    .dock-copy-btn {
+      flex-shrink: 0;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 16px;
+      background: #EAFF00;
+      color: #111110;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform .14s ease, filter .14s ease, opacity .14s ease;
+    }
+    .dock-copy-btn:hover { filter: brightness(0.95); }
+    .dock-copy-btn:active { transform: scale(0.97); }
+    .dock-copy-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+    .dock-copy-btn:focus-visible, .dock-more-btn:focus-visible, .dock-url:focus-visible {
+      outline: 2px solid #EAFF00;
+      outline-offset: 2px;
+    }
+    .dock-more-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background .14s ease, transform .18s ease, border-color .14s ease;
+    }
+    .dock-more-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); }
+    .dock-more-btn[aria-expanded="true"] {
+      background: rgba(255, 255, 255, 0.18);
+      transform: rotate(180deg);
+    }
+    .dock-popover {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 10px);
       background: var(--surface);
+      color: var(--ink);
       border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 16px;
+      border-radius: 13px;
+      padding: 15px 16px;
+      box-shadow: 0 20px 50px rgba(20, 20, 19, 0.2);
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-      box-shadow: 0 10px 28px rgba(20, 20, 19, 0.05);
+      gap: 11px;
     }
-    .builder-aside-head {
+    .dock-popover[hidden] { display: none; }
+    .dock-pop-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
-    .builder-aside-kicker {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink);
-    }
     .budget-badge {
       font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
@@ -4200,25 +4237,14 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .budget-badge.good { background: rgba(20, 20, 19, 0.07); color: var(--ink); }
     .budget-badge.heavy { background: rgba(217, 119, 6, 0.14); color: #b45309; }
-    .builder-aside-sub {
-      margin: -4px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-    .budget-metrics {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
     .budget-stats {
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--ink);
     }
     .budget-track {
-      height: 5px;
+      height: 4px;
       border-radius: 999px;
       background: var(--line);
       overflow: hidden;
@@ -4228,11 +4254,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       border-radius: 999px;
       background: #16a34a;
       width: 6%;
-      transition: width .28s cubic-bezier(.16,1,.3,1), background .2s ease;
+      transition: width .24s cubic-bezier(.16,1,.3,1), background .2s ease;
     }
     .budget-fill.good { background: var(--ink); }
     .budget-fill.heavy { background: #d97706; }
-
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -4249,10 +4274,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       background: transparent;
       color: var(--muted);
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: background .15s ease, color .15s ease;
+      transition: background .14s ease, color .14s ease;
       white-space: nowrap;
     }
     .mode-opt:hover { color: var(--ink); }
@@ -4261,20 +4286,20 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       color: var(--on-dark);
     }
     .mode-tip {
-      margin: -4px 0 0;
-      font-size: 11.5px;
+      margin: -3px 0 0;
+      font-size: 12px;
       color: var(--muted);
       line-height: 1.45;
     }
     .mode-nudge-btn {
       display: inline-block;
-      margin-top: 4px;
+      margin-left: 4px;
       padding: 0;
       border: 0;
       background: transparent;
       color: #b45309;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: underline;
@@ -4284,71 +4309,28 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       background: var(--bg);
       border: 1px solid var(--line);
       border-radius: 8px;
-      padding: 10px 11px;
+      padding: 9px 11px;
       font-family: var(--font-mono);
       font-size: 11.5px;
       line-height: 1.45;
       color: var(--ink);
       overflow-wrap: anywhere;
       word-break: break-word;
-      max-height: 92px;
+      max-height: 82px;
       overflow-y: auto;
     }
-    .builder-url.flash {
-      animation: urlFlash .52s cubic-bezier(.16,1,.3,1);
+    .builder-url.flash, .url-box.flash {
+      animation: urlFlash .46s cubic-bezier(.16,1,.3,1);
     }
-    .url-box.flash {
-      animation: urlFlash .52s cubic-bezier(.16,1,.3,1);
-    }
-    .builder-copy-btn {
-      width: 100%;
-      justify-content: center;
-      padding: 11px 14px;
-      font-size: 13.5px;
-    }
-    .builder-copy-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
-    .builder-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      max-height: 86px;
-      overflow-y: auto;
-    }
-    .builder-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--ink);
-    }
-    .builder-chip-x {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 0 1px;
-      font-size: 12px;
-      line-height: 1;
-    }
-    .builder-chip-x:hover { color: var(--ink); }
     .builder-clients {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 5px;
-      padding-top: 10px;
+      gap: 6px;
+      padding-top: 9px;
       border-top: 1px solid var(--line);
       font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-size: 11px;
       color: var(--muted);
     }
     .builder-client-btn {
@@ -4356,12 +4338,12 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       background: var(--bg);
       color: var(--ink);
       border-radius: 6px;
-      padding: 3px 7px;
+      padding: 4px 9px;
       font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      transition: border-color .15s ease, background .15s ease;
+      transition: border-color .14s ease, background .14s ease;
     }
     .builder-client-btn:hover { border-color: var(--ink); background: var(--surface); }
 
@@ -4965,16 +4947,17 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1.5;
     }
 
-    @media (max-width: 860px) {
-      .builder-layout { grid-template-columns: minmax(0, 1fr); }
-      .builder-aside { position: static; order: -1; }
-    }
-    @media (max-width: 560px) {
-      .builder-step-sep { display: none; }
-    }
     @media (max-width: 820px) {
       .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .svc-btn.svc-span-2, .svc-btn.svc-span-full { grid-column: span 1; }
+    }
+    @media (max-width: 600px) {
+      .url-dock { bottom: 12px; width: calc(100vw - 20px); }
+      .url-dock-bar { padding: 7px 7px 7px 12px; gap: 8px; }
+      .dock-url { display: none; }
+      .dock-count { margin-right: auto; }
+      .dock-copy-btn { padding: 10px 15px; }
+      .dock-more-btn { width: 40px; height: 40px; }
     }
     @media (max-width: 760px) {
       .privacy-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
@@ -5016,7 +4999,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .builder-url.flash, .url-box.flash { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .builder-url.flash, .url-box.flash, .dock-url.flash { animation: none !important; }
+      .url-dock, .url-dock.visible { transition: none !important; }
       .horizon-grid { scroll-behavior: auto; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -5202,82 +5186,36 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
       <p class="section-sub" data-i18n="servicesSub">${c.servicesSub}</p>
       <div class="services-stack">
-        <div class="card">
+        <div class="card" id="pubCard">
           <div class="card-head">
             <div class="card-head-copy">
               <div class="card-tag" data-i18n="pubTag">${c.pubTag}</div>
               <h3 data-i18n="pubH3">${c.pubH3}</h3>
-              <p class="card-sub" data-i18n="pubSub">${c.pubSub}</p>
             </div>
             <a class="verify-bar" id="verifyBar" href="/status.json">
               <span class="verify-dot" id="verifyDot"></span>
               <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
             </a>
           </div>
-          <div class="builder-steps" aria-label="How to connect">
-            <span class="builder-step"><span class="builder-step-num">1</span><span data-i18n="builderStep1">${c.builderStep1}</span></span>
-            <span class="builder-step-sep" aria-hidden="true">→</span>
-            <span class="builder-step"><span class="builder-step-num">2</span><span data-i18n="builderStep2">${c.builderStep2}</span></span>
-          </div>
-          <div class="bundle-strip" role="group" aria-label="Starter packs">
-            <span class="bundle-label" data-i18n="builderQuickLabel">${c.builderQuickLabel}</span>
-            <button class="bundle-pill active" type="button" data-bundle-preset="all-compact"><span data-i18n="builderPackAllCompact">${c.builderPackAllCompact}</span></button>
-            <button class="bundle-pill" type="button" data-bundle-preset="everyday"><span data-i18n="builderPackEveryday">${c.builderPackEveryday}</span><span class="bundle-pill-meta" data-tcount="14">14${lang === 'da' ? 'v' : 't'}</span></button>
-            <button class="bundle-pill" type="button" data-bundle-preset="shopping"><span data-i18n="builderPackShopping">${c.builderPackShopping}</span><span class="bundle-pill-meta" data-tcount="15">15${lang === 'da' ? 'v' : 't'}</span></button>
-            <button class="bundle-pill" type="button" data-bundle-preset="home"><span data-i18n="builderPackHome">${c.builderPackHome}</span><span class="bundle-pill-meta" data-tcount="15">15${lang === 'da' ? 'v' : 't'}</span></button>
-            <button class="bundle-pill" type="button" data-bundle-preset="nature"><span data-i18n="builderPackNature">${c.builderPackNature}</span><span class="bundle-pill-meta" data-tcount="12">12${lang === 'da' ? 'v' : 't'}</span></button>
-            <button class="bundle-pill" type="button" data-bundle-preset="legal"><span data-i18n="builderPackLegal">${c.builderPackLegal}</span><span class="bundle-pill-meta" data-tcount="11">11${lang === 'da' ? 'v' : 't'}</span></button>
-            <button class="bundle-pill" type="button" data-bundle-preset="civic"><span data-i18n="builderPackCivic">${c.builderPackCivic}</span><span class="bundle-pill-meta" data-tcount="18">18${lang === 'da' ? 'v' : 't'}</span></button>
+          <div class="pack-strip" role="group" aria-label="Module packs">
+            <button class="bundle-pill active" type="button" data-bundle-preset="all-compact" data-i18n="builderPackAllCompact">${c.builderPackAllCompact}</button>
+            <button class="bundle-pill" type="button" data-bundle-preset="everyday" data-i18n="builderPackEveryday">${c.builderPackEveryday}</button>
+            <button class="bundle-pill" type="button" data-bundle-preset="shopping" data-i18n="builderPackShopping">${c.builderPackShopping}</button>
+            <button class="bundle-pill" type="button" data-bundle-preset="home" data-i18n="builderPackHome">${c.builderPackHome}</button>
+            <button class="bundle-pill" type="button" data-bundle-preset="nature" data-i18n="builderPackNature">${c.builderPackNature}</button>
+            <button class="bundle-pill" type="button" data-bundle-preset="legal" data-i18n="builderPackLegal">${c.builderPackLegal}</button>
+            <button class="bundle-pill" type="button" data-bundle-preset="civic" data-i18n="builderPackCivic">${c.builderPackCivic}</button>
             <button class="bundle-util" type="button" id="builderClearBtn" data-i18n="builderClear">${c.builderClear}</button>
           </div>
-          <div class="builder-layout">
-            <div class="builder-main">
-              <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
-                <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">33</span></button>
-                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">12</span></button>
-                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">8</span></button>
-                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">7</span></button>
-                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">6</span></button>
-              </div>
-              <div class="svc-grid-wrap">
-                <div class="svc-grid mobile-collapsed" id="pubGrid">
+          <div class="svc-grid-wrap">
+            <div class="svc-grid mobile-collapsed" id="pubGrid">
 ${pubTilesHtml}
-                  <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
-                    <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
-                    <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
-                  </a>
-                </div>
-                <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false">${c.svcShowAll}</button>
-              </div>
+              <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
+                <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
+              </a>
             </div>
-            <aside class="builder-aside" id="builderAside" aria-label="Your tailored MCP URL">
-              <div class="builder-aside-head">
-                <span class="builder-aside-kicker" data-i18n="builderAsideKicker">${c.builderAsideKicker}</span>
-                <span class="budget-badge" id="builderBadge" data-i18n="builderStatusLean">${c.builderStatusLean}</span>
-              </div>
-              <p class="builder-aside-sub" data-i18n="builderAsideSub">${c.builderAsideSub}</p>
-              <div class="budget-metrics">
-                <div class="budget-stats" id="builderStats">33 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</div>
-                <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="builderBarFill"></div></div>
-              </div>
-              <div class="mode-switch" role="group" aria-label="MCP mode">
-                <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
-                <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct">${c.builderModeDirect} (61t)</button>
-              </div>
-              <p class="mode-tip" id="builderModeTip">${c.builderCompactTip}</p>
-              <div class="builder-url" id="builderUrl">${escapeHtml(defaultCompactUrl)}</div>
-              <button class="btn builder-copy-btn" type="button" id="builderCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
-              <div class="builder-chips" id="builderChips">
-                <span class="builder-chip">${c.builderAllSelected}</span>
-              </div>
-              <div class="builder-clients">
-                <span data-i18n="builderPasteIn">${c.builderPasteIn}</span>
-                <button class="builder-client-btn" type="button" data-client-pill="chatgpt">ChatGPT</button>
-                <button class="builder-client-btn" type="button" data-client-pill="claude">Claude</button>
-                <button class="builder-client-btn" type="button" data-client-pill="cursor">Cursor</button>
-                <button class="builder-client-btn" type="button" data-client-pill="vscode">VS Code</button>
-              </div>
-            </aside>
+            <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false">${c.svcShowAll}</button>
           </div>
         </div>
 
@@ -5445,6 +5383,39 @@ ${pubTilesHtml}
     </footer>
   </div>
 
+  <!-- Floating Bottom URL Dock (revealed while browsing public modules) -->
+  <div class="url-dock" id="urlDock" role="region" aria-label="Your MCP URL">
+    <div class="dock-popover" id="dockPopover" hidden>
+      <div class="dock-pop-top">
+        <div class="budget-stats" id="builderStats">33 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</div>
+        <span class="budget-badge" id="builderBadge" data-i18n="builderStatusLean">${c.builderStatusLean}</span>
+      </div>
+      <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="builderBarFill"></div></div>
+      <div class="mode-switch" role="group" aria-label="MCP mode">
+        <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
+        <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct">${c.builderModeDirect} (61${lang === 'da' ? 'v' : 't'})</button>
+      </div>
+      <p class="mode-tip" id="builderModeTip">${c.builderCompactTip}</p>
+      <div class="builder-url" id="builderUrl">${escapeHtml(defaultCompactUrl)}</div>
+      <div class="builder-clients">
+        <span data-i18n="builderPasteIn">${c.builderPasteIn}</span>
+        <button class="builder-client-btn" type="button" data-client-pill="chatgpt">ChatGPT</button>
+        <button class="builder-client-btn" type="button" data-client-pill="claude">Claude</button>
+        <button class="builder-client-btn" type="button" data-client-pill="cursor">Cursor</button>
+        <button class="builder-client-btn" type="button" data-client-pill="vscode">VS Code</button>
+      </div>
+    </div>
+    <div class="url-dock-bar">
+      <div class="dock-count">
+        <span id="dockCountText">33 ${c.builderSelectedWord}</span>
+        <span class="dock-status" id="dockStatus">${c.builderStatusLean}</span>
+      </div>
+      <button class="dock-url" type="button" id="dockUrlBtn" title="${escapeHtml(defaultCompactUrl)}">${escapeHtml(defaultCompactUrl)}</button>
+      <button class="dock-copy-btn" type="button" id="builderCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
+      <button class="dock-more-btn" type="button" id="dockMoreBtn" aria-expanded="false" aria-controls="dockPopover" aria-label="${escapeHtml(c.builderMoreAria)}">▾</button>
+    </div>
+  </div>
+
   <!-- Quiet Service Modal -->
   <div class="backdrop" id="modalBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true">
@@ -5556,19 +5527,15 @@ ${pubTilesHtml}
     function renderBuilder(shouldFlashUrl) {
       const dict = COPY[LANG];
       if (!dict) return;
-      const tUnit = LANG === 'da' ? 'v' : 't';
-      document.querySelectorAll('[data-tcount]').forEach((el) => {
-        el.textContent = el.getAttribute('data-tcount') + tUnit;
-      });
       const st = computeBuilderState();
       const prevUrl = activeMcpUrl;
       if (st.url) activeMcpUrl = st.url;
 
-      // Update preset pills
+      // Update pack pills
       document.querySelectorAll('[data-bundle-preset]').forEach((btn) => {
         const key = btn.getAttribute('data-bundle-preset');
         const active =
-          (key === 'all-compact' && st.isAll && st.effectiveMode === 'compact') ||
+          (key === 'all-compact' && st.isAll) ||
           (st.matchedBundle && key === st.matchedBundle);
         btn.classList.toggle('active', Boolean(active));
       });
@@ -5587,7 +5554,6 @@ ${pubTilesHtml}
         tile.setAttribute('aria-checked', on ? 'true' : 'false');
       });
 
-      // Update side panel metrics & status badge
       const badge = document.getElementById('builderBadge');
       const statsEl = document.getElementById('builderStats');
       const fill = document.getElementById('builderBarFill');
@@ -5596,7 +5562,10 @@ ${pubTilesHtml}
       const tipEl = document.getElementById('builderModeTip');
       const urlEl = document.getElementById('builderUrl');
       const copyBtn = document.getElementById('builderCopyBtn');
-      const chipsEl = document.getElementById('builderChips');
+      const dockCountText = document.getElementById('dockCountText');
+      const dockStatus = document.getElementById('dockStatus');
+      const dockUrlBtn = document.getElementById('dockUrlBtn');
+      const dockMoreBtn = document.getElementById('dockMoreBtn');
 
       const unit = LANG === 'da' ? 'v' : 't';
       if (compactBtn) {
@@ -5607,17 +5576,37 @@ ${pubTilesHtml}
         directBtn.classList.toggle('on', st.effectiveMode === 'direct');
         directBtn.textContent = dict.builderModeDirect + ' (' + st.directTools + unit + ')';
       }
+      if (dockMoreBtn) {
+        dockMoreBtn.setAttribute('aria-label', dict.builderMoreAria);
+      }
 
       let tier = 'lean';
       if (st.modCount === 0) tier = 'good';
       else if (st.effectiveMode === 'compact' || st.effectiveTools <= 25) tier = 'lean';
       else if (st.effectiveTools <= 40) tier = 'good';
       else tier = 'heavy';
+      const statusText =
+        tier === 'lean' ? dict.builderStatusLean : tier === 'good' ? dict.builderStatusGood : dict.builderStatusHeavy;
+
+      if (dockCountText) {
+        dockCountText.textContent = st.modCount + ' ' + dict.builderSelectedWord;
+      }
+      if (dockStatus) {
+        dockStatus.className = 'dock-status' + (tier === 'lean' ? '' : ' ' + tier);
+        dockStatus.textContent = st.modCount === 0 ? '—' : statusText;
+      }
+      if (dockUrlBtn) {
+        const shortUrl = st.url ? st.url.replace(/^https?:\\/\\//, '') : dict.builderEmptyTitle;
+        dockUrlBtn.textContent = shortUrl;
+        dockUrlBtn.title = st.url || dict.builderEmptyTitle;
+        if (shouldFlashUrl && st.url && (st.url !== prevUrl || shouldFlashUrl === 'force')) {
+          flashEl(dockUrlBtn, 'flash');
+        }
+      }
 
       if (badge) {
         badge.className = 'budget-badge' + (tier === 'lean' ? '' : ' ' + tier);
-        badge.textContent =
-          tier === 'lean' ? dict.builderStatusLean : tier === 'good' ? dict.builderStatusGood : dict.builderStatusHeavy;
+        badge.textContent = statusText;
       }
       if (statsEl) {
         if (st.modCount === 0) {
@@ -5660,31 +5649,6 @@ ${pubTilesHtml}
       if (copyBtn) {
         copyBtn.disabled = st.modCount === 0;
       }
-      if (chipsEl) {
-        chipsEl.textContent = '';
-        if (st.modCount === 0) {
-          // empty
-        } else if (st.isAll) {
-          const span = document.createElement('span');
-          span.className = 'builder-chip';
-          span.textContent = dict.builderAllSelected;
-          chipsEl.appendChild(span);
-        } else {
-          st.ordered.forEach((mod) => {
-            const chip = document.createElement('span');
-            chip.className = 'builder-chip';
-            chip.appendChild(document.createTextNode(mod));
-            const x = document.createElement('button');
-            x.type = 'button';
-            x.className = 'builder-chip-x';
-            x.setAttribute('data-remove-mod', mod);
-            x.setAttribute('aria-label', 'Remove ' + mod);
-            x.textContent = '×';
-            chip.appendChild(x);
-            chipsEl.appendChild(chip);
-          });
-        }
-      }
 
       // Sync hero connect URL + hero mode pill
       const heroUrlEl = document.getElementById('mcpUrl');
@@ -5708,6 +5672,25 @@ ${pubTilesHtml}
       renderClientSetup();
     }
 
+    let dockInServices = false;
+    function syncDockVisibility() {
+      const dock = document.getElementById('urlDock');
+      const pop = document.getElementById('dockPopover');
+      if (!dock) return;
+      const popOpen = Boolean(pop && !pop.hidden);
+      dock.classList.toggle('visible', dockInServices || popOpen);
+    }
+
+    function setDockPopoverOpen(open, restoreFocus) {
+      const pop = document.getElementById('dockPopover');
+      const moreBtn = document.getElementById('dockMoreBtn');
+      if (!pop || !moreBtn) return;
+      pop.hidden = !open;
+      moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      syncDockVisibility();
+      if (!open && restoreFocus) moreBtn.focus();
+    }
+
     function togglePubMod(mod, skipTileFlash) {
       if (!mod || PUB_SERVICES.indexOf(mod) === -1) return;
       const turningOn = !selectedPubMods.has(mod);
@@ -5724,6 +5707,8 @@ ${pubTilesHtml}
           tile.classList.add(turningOn ? 'flash-on' : 'flash-off');
         }
       }
+      dockInServices = true;
+      syncDockVisibility();
       renderBuilder('force');
     }
 
@@ -5738,6 +5723,8 @@ ${pubTilesHtml}
       } else {
         return;
       }
+      dockInServices = true;
+      syncDockVisibility();
       renderBuilder('force');
       // Satisfying staggered flash wave across selected cards
       let idx = 0;
@@ -5758,6 +5745,8 @@ ${pubTilesHtml}
       }
       selectedPubMods.clear();
       builderModePref = 'auto';
+      dockInServices = true;
+      syncDockVisibility();
       renderBuilder(false);
     }
 
@@ -5774,13 +5763,9 @@ ${pubTilesHtml}
       copyText(st.url, COPY[LANG].builderCopiedCustom || COPY[LANG].copiedUrl, btn);
       if (btn) {
         btn.textContent = '✓ ' + COPY[LANG].copiedGeneric;
-        btn.classList.remove('popped');
-        void btn.offsetWidth;
-        btn.classList.add('popped');
         clearTimeout(window._bc);
         window._bc = setTimeout(() => {
           btn.textContent = COPY[LANG].copyUrl;
-          btn.classList.remove('popped');
         }, 1800);
       }
     }
@@ -7089,6 +7074,7 @@ ${pubTilesHtml}
 
         const pillBtn = target.closest('[data-client-pill]');
         if (pillBtn) {
+          setDockPopoverOpen(false, false);
           openClientSetup(pillBtn.getAttribute('data-client-pill'));
           return;
         }
@@ -7103,6 +7089,17 @@ ${pubTilesHtml}
         if (copySnippetBtn) {
           copyClientSnippet(Number(copySnippetBtn.getAttribute('data-copy-snippet')), copySnippetBtn);
           return;
+        }
+
+        if (target.closest('#dockMoreBtn') || target.closest('#dockUrlBtn')) {
+          const pop = document.getElementById('dockPopover');
+          setDockPopoverOpen(Boolean(pop && pop.hidden), false);
+          return;
+        }
+
+        if (!target.closest('#urlDock')) {
+          const pop = document.getElementById('dockPopover');
+          if (pop && !pop.hidden) setDockPopoverOpen(false, false);
         }
 
         const presetBtn = target.closest('[data-bundle-preset]');
@@ -7124,12 +7121,6 @@ ${pubTilesHtml}
 
         if (target.closest('#builderCopyBtn')) {
           copyBuilderUrl();
-          return;
-        }
-
-        const remBtn = target.closest('[data-remove-mod]');
-        if (remBtn) {
-          togglePubMod(remBtn.getAttribute('data-remove-mod'), false);
           return;
         }
 
@@ -7213,6 +7204,13 @@ ${pubTilesHtml}
       });
 
       document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') {
+          const pop = document.getElementById('dockPopover');
+          if (pop && !pop.hidden) {
+            setDockPopoverOpen(false, true);
+            return;
+          }
+        }
         if (ev.key !== ' ' && ev.key !== 'Enter') return;
         const target = ev.target instanceof Element ? ev.target : null;
         if (!target || target.closest('button, a')) return;
@@ -7222,6 +7220,21 @@ ${pubTilesHtml}
           togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
         }
       });
+
+      const pubCard = document.getElementById('pubCard');
+      if (pubCard && typeof IntersectionObserver !== 'undefined') {
+        const io = new IntersectionObserver(
+          (entries) => {
+            dockInServices = Boolean(entries[0] && entries[0].isIntersecting);
+            syncDockVisibility();
+          },
+          { threshold: 0.04 },
+        );
+        io.observe(pubCard);
+      } else {
+        dockInServices = true;
+        syncDockVisibility();
+      }
 
       renderBuilder(false);
     })();

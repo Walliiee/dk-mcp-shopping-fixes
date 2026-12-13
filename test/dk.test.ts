@@ -374,8 +374,8 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /Home buyer check \(Boligtjek\)/);
     assert.match(htmlText, /Shelter &amp; nature trip \(Sheltertur\)|Shelter & nature trip \(Sheltertur\)/);
     assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
-    assert.match(htmlText, /data-filter="daily"/);
-    assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
+    assert.match(htmlText, /data-bundle-preset="everyday"/);
+    assert.match(htmlText, /Everyday/);
     assert.match(htmlText, /Show all 33 modules/);
     assert.match(htmlText, /EU-hosted · GDPR/);
     assert.match(htmlText, /Made in Europe/);
@@ -512,7 +512,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.match(daText, /Løbende verificeret/);
     assert.match(daText, /EU-hostet · GDPR/);
     assert.match(daText, /Bygget i Europa/);
-    assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
+    assert.match(daText, /data-bundle-preset="everyday"[^>]*>Hverdag</);
     assert.match(daText, /Vis alle 33 moduler/);
     assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
@@ -2749,12 +2749,17 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     });
     assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
 
-    // 5. Landing page renders interactive side-panel URL builder + smart /mcp/compact default + EN & DA i18n
+    // 5. Landing page renders 1-line pack strip, 3-column selectable grid, floating bottom dock + EN & DA i18n
     const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
-    assert.match(enHtml, /id="builderAside"/);
+    assert.match(enHtml, /id="urlDock"/);
+    assert.match(enHtml, /id="dockPopover"/);
+    assert.match(enHtml, /id="dockMoreBtn"/);
+    assert.match(enHtml, /class="pack-strip"/);
     assert.match(enHtml, /id="heroModeBar"/);
     assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
-    assert.match(enHtml, /data-i18n="builderStep1">Pick what you use</);
+    assert.match(enHtml, /data-bundle-preset="all-compact"[^>]*>All</);
+    assert.doesNotMatch(enHtml, /data-i18n="pubSub"/);
+    assert.doesNotMatch(enHtml, /Starter packs/);
     assert.match(enHtml, /data-i18n="techBudgetNote"/);
     assert.match(enHtml, /Context-polite by design: public \/mcp exposes 61 tools across 33 modules/);
     assert.match(enHtml, /\/mcp\/nature/);
@@ -2764,7 +2769,10 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles, got ${pubTileMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
-    assert.match(daHtml, /data-i18n="builderStep1">Vælg hvad du bruger</);
+    assert.match(daHtml, /data-bundle-preset="all-compact"[^>]*>Alle</);
+    assert.match(daHtml, /data-bundle-preset="home"[^>]*>Bolig</);
+    assert.doesNotMatch(daHtml, /Startpakker/);
+    assert.doesNotMatch(daHtml, /data-i18n="pubSub"/);
     assert.match(daHtml, /Høflig mod din AI’s kontekst: offentlig \/mcp rummer 61 værktøjer på tværs af 33 moduler/);
     assert.match(daHtml, /DK_MODE=compact/);
   } finally {
