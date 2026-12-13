@@ -2819,13 +2819,17 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.doesNotMatch(enHtml, /id="dockPopover"/);
     assert.doesNotMatch(enHtml, /id="dockMoreBtn"/);
     assert.doesNotMatch(enHtml, /id="pubCard"/);
+    assert.match(enHtml, /id="proofStrip"/);
+    assert.match(enHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Details ↓</);
+    assert.match(enHtml, /0 bytes user data/);
     assert.match(enHtml, /1\. Choose your DK-MCP edition/);
     assert.match(enHtml, /2\. Add personal accounts — 100% local/);
     assert.ok(
-      enHtml.indexOf('id="stats"') < enHtml.indexOf('id="connect"') &&
+      enHtml.indexOf('id="proofStrip"') < enHtml.indexOf('id="connect"') &&
         enHtml.indexOf('id="connect"') < enHtml.indexOf('id="services"') &&
-        enHtml.indexOf('id="services"') < enHtml.indexOf('id="workflows"'),
-      'expected proof-first flow: #stats -> #connect (Step 1) -> #services (Step 2) -> #workflows',
+        enHtml.indexOf('id="services"') < enHtml.indexOf('id="stats"') &&
+        enHtml.indexOf('id="stats"') < enHtml.indexOf('id="workflows"'),
+      'expected Option 1 flow: #proofStrip -> #connect (Step 1) -> #services (Step 2) -> #stats -> #workflows',
     );
     assert.doesNotMatch(enHtml, /id="heroModeBar"/);
     assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
@@ -2842,6 +2846,8 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles inside wizard, got ${pubTileMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
+    assert.match(daHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Detaljer ↓</);
+    assert.match(daHtml, /0 bytes brugerdata/);
     assert.match(daHtml, /1\. Vælg DK-MCP-udgave/);
     assert.match(daHtml, /2\. Tilføj personlige konti — 100 % lokalt/);
     assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);

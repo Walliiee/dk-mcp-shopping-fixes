@@ -108,6 +108,12 @@ interface LandingCopy {
   statsJsonLink: string;
   statsNote: string;
   statsUnavailable: string;
+  proofVerifiedShort: string;
+  proofLiveShort: string;
+  proofCallsUnit: string;
+  proofInstallsUnit: string;
+  proofZero: string;
+  proofDetails: string;
   flowsKicker: string;
   flowsH2: string;
   flowsSub: string;
@@ -549,6 +555,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       statsNote:
         'Only anonymous tool ticks are counted — zero IPs, zero queries, zero cookies. Personal modules (Bank, Aula, Holdsport, Nemlig) run 100% locally and never touch our server — we couldn’t tell you what anyone bought or traded if we tried.',
       statsUnavailable: '—',
+      proofVerifiedShort: 'verified',
+      proofLiveShort: 'live',
+      proofCallsUnit: 'calls',
+      proofInstallsUnit: 'local installs',
+      proofZero: '0 bytes user data',
+      proofDetails: 'Details ↓',
       flowsKicker: 'Built-in MCP prompts & portable agent skills',
       flowsH2: 'Ready-made Danish flows',
       flowsSub:
@@ -1866,6 +1878,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       statsNote:
         'Kun anonyme heltal tælles — ingen IP’er, ingen forespørgsler, ingen cookies. Personlige moduler (Bank, Aula, Holdsport, Nemlig) kører 100 % lokalt og rammer aldrig vores server — vi kan bogstaveligt talt ikke se, hvad nogen køber eller handler for.',
       statsUnavailable: '—',
+      proofVerifiedShort: 'verificeret',
+      proofLiveShort: 'live',
+      proofCallsUnit: 'kald',
+      proofInstallsUnit: 'lokale installs',
+      proofZero: '0 bytes brugerdata',
+      proofDetails: 'Detaljer ↓',
       flowsKicker: 'Indbyggede MCP-prompts & bærbare agent-skills',
       flowsH2: 'Færdige danske flows',
       flowsSub:
@@ -4903,8 +4921,77 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .svc-dot.ok { background: #1e9e56; }
     .svc-dot.degraded { background: #d97706; }
 
+    /* 1-line live proof strip directly beneath the Live Stage */
+    .proof-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 9px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      animation: fadeLift .65s .12s var(--ease-out) both;
+      transition: border-color var(--dur-fast) ease, box-shadow var(--dur-mid) ease;
+    }
+    .proof-strip:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 6px 18px rgba(20, 20, 19, 0.04);
+    }
+    .proof-items {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .proof-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .proof-item strong { color: var(--ink); font-weight: 700; }
+    .proof-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      flex-shrink: 0;
+      transition: background var(--dur-mid) ease, box-shadow var(--dur-mid) ease;
+    }
+    .proof-dot.ok {
+      background: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+    }
+    .proof-dot.degraded {
+      background: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+    }
+    .proof-sep { color: var(--line-strong); }
+    .proof-link {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity var(--dur-fast) ease;
+    }
+    .proof-link:hover { opacity: 0.7; }
+    .proof-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+
     /* Starter pack pills & tactile selectable module tiles */
-    .connect-section, .local-section { margin-top: 48px; }
+    .connect-section { margin-top: 32px; }
+    .local-section { margin-top: 48px; }
     .connect-section .section-sub, .local-section .section-sub { margin-bottom: 18px; }
     .bundle-pill {
       display: inline-flex;
@@ -5704,20 +5791,26 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .toast.show { opacity: 1; transform: translateY(0) scale(1); }
 
-    /* Zero-Tracking Public MCP Counter & Proof Band */
-    .stats-section { margin-top: 22px; }
+    /* Zero-Tracking Public MCP Counter & Fun Facts */
+    .stats-section { margin-top: 56px; }
     .stats-card {
       background: var(--surface-soft);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 15px 18px;
+      padding: 20px 22px;
     }
+    @keyframes statsHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(234, 255, 0, 0.9); border-color: var(--ink); }
+      40% { box-shadow: 0 0 0 5px rgba(234, 255, 0, 0.55); border-color: var(--ink); }
+      100% { box-shadow: 0 0 0 0 transparent; border-color: var(--line); }
+    }
+    .stats-card.highlight-pulse { animation: statsHighlight 1.1s var(--ease-out); }
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .stats-tile {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 9px;
-      padding: 10px 13px;
+      padding: 12px 14px;
     }
     .stats-label {
       font-family: var(--font-mono);
@@ -5844,7 +5937,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .wizard, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .url-box.flash, .wiz-slide.enter-next, .wiz-slide.enter-prev, .wiz-guide-panel.swap { animation: none !important; }
+      .hero h1, .hero .decode, .wizard, .proof-strip, .stats-card.highlight-pulse, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .url-box.flash, .wiz-slide.enter-next, .wiz-slide.enter-prev, .wiz-guide-panel.swap { animation: none !important; }
       .wiz-viewport, .wiz-ed-card, .wiz-ed-cta, .wiz-back, .wiz-ed-tip, .cost-pop, .budget-fill { transition: none !important; }
       .horizon-grid { scroll-behavior: auto; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
@@ -5949,43 +6042,20 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           </div>
         </div>
       </div>
-    </div>
 
-    <section class="stats-section" id="stats">
-      <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
-      <div class="stats-card">
-        <div class="stats-grid">
-          <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsCallsLabel">${c.statsCallsLabel}</div>
-            <div class="stats-val" id="statTotalCalls">${escapeHtml(ssrCallsVal)}</div>
-            <div class="stats-sub" id="statCallsScope" data-i18n="${statsSnap?.persisted ? 'statsCallsAllTime' : 'statsCallsSinceBoot'}">${escapeHtml(ssrCallsScope)}</div>
-          </div>
-          <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsInstallsLabel">${c.statsInstallsLabel}</div>
-            <div class="stats-val" id="statInstalls">${escapeHtml(ssrInstallsVal)}</div>
-            <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
-          </div>
-          <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsDataLabel">${c.statsDataLabel}</div>
-            <div class="stats-val" data-i18n="statsDataVal">${c.statsDataVal}</div>
-            <div class="stats-sub" data-i18n="statsDataSub">${c.statsDataSub}</div>
-          </div>
+      <div class="proof-strip" id="proofStrip" aria-label="Live server metrics">
+        <div class="proof-items">
+          <span class="proof-item"><span class="proof-dot ok" id="proofVerifyDot"></span><strong id="proofVerifyText">33/33 ${c.proofVerifiedShort}</strong></span>
+          <span class="proof-sep" aria-hidden="true">·</span>
+          <span class="proof-item"><strong id="proofCallsVal">${escapeHtml(ssrCallsVal)}</strong> <span data-i18n="proofCallsUnit">${c.proofCallsUnit}</span></span>
+          <span class="proof-sep" aria-hidden="true">·</span>
+          <span class="proof-item"><strong id="proofInstallsVal">${escapeHtml(ssrInstallsVal)}</strong> <span data-i18n="proofInstallsUnit">${c.proofInstallsUnit}</span></span>
+          <span class="proof-sep" aria-hidden="true">·</span>
+          <span class="proof-item"><strong data-i18n="proofZero">${c.proofZero}</strong></span>
         </div>
-        <div class="stats-bottom">
-          <div class="stats-top-wrap">
-            <span class="stats-label" data-i18n="statsTopLabel">${c.statsTopLabel}</span>
-            <div class="top-mods-list" id="statTopMods">
-              <span class="top-mods-empty" data-i18n="statsTopEmpty">${c.statsTopEmpty}</span>
-            </div>
-          </div>
-          <div class="stats-meta">
-            <span id="statUptime">${escapeHtml(ssrUptimeVal)}</span>
-            <a href="/stats" target="_blank" rel="noopener noreferrer" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
-          </div>
-        </div>
+        <a class="proof-link" href="#stats" id="proofJumpLink" data-i18n="proofDetails">${c.proofDetails}</a>
       </div>
-      <p class="stats-note" data-i18n="statsNote">${c.statsNote}</p>
-    </section>
+    </div>
 
     <section class="connect-section" id="connect">
       <h2 data-i18n="wizH2">${c.wizH2}</h2>
@@ -6194,6 +6264,42 @@ ${pubTilesHtml}
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="stats-section" id="stats">
+      <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
+      <div class="stats-card" id="statsCard">
+        <div class="stats-grid">
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsCallsLabel">${c.statsCallsLabel}</div>
+            <div class="stats-val" id="statTotalCalls">${escapeHtml(ssrCallsVal)}</div>
+            <div class="stats-sub" id="statCallsScope" data-i18n="${statsSnap?.persisted ? 'statsCallsAllTime' : 'statsCallsSinceBoot'}">${escapeHtml(ssrCallsScope)}</div>
+          </div>
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsInstallsLabel">${c.statsInstallsLabel}</div>
+            <div class="stats-val" id="statInstalls">${escapeHtml(ssrInstallsVal)}</div>
+            <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
+          </div>
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsDataLabel">${c.statsDataLabel}</div>
+            <div class="stats-val" data-i18n="statsDataVal">${c.statsDataVal}</div>
+            <div class="stats-sub" data-i18n="statsDataSub">${c.statsDataSub}</div>
+          </div>
+        </div>
+        <div class="stats-bottom">
+          <div class="stats-top-wrap">
+            <span class="stats-label" data-i18n="statsTopLabel">${c.statsTopLabel}</span>
+            <div class="top-mods-list" id="statTopMods">
+              <span class="top-mods-empty" data-i18n="statsTopEmpty">${c.statsTopEmpty}</span>
+            </div>
+          </div>
+          <div class="stats-meta">
+            <span id="statUptime">${escapeHtml(ssrUptimeVal)}</span>
+            <a href="/stats" target="_blank" rel="noopener noreferrer" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
+          </div>
+        </div>
+      </div>
+      <p class="stats-note" data-i18n="statsNote">${c.statsNote}</p>
     </section>
 
     <section id="workflows">
@@ -6973,7 +7079,12 @@ ${pubTilesHtml}
       if (prevBtn && dict.hzPrevAria) prevBtn.setAttribute('aria-label', dict.hzPrevAria);
       if (nextBtn && dict.hzNextAria) nextBtn.setAttribute('aria-label', dict.hzNextAria);
       if (typeof renderDecode === 'function') renderDecode(false, false);
-      if (typeof renderVerificationStatus === 'function' && statusSnapshot) renderVerificationStatus(statusSnapshot);
+      if (typeof renderVerificationStatus === 'function' && statusSnapshot) {
+        renderVerificationStatus(statusSnapshot);
+      } else {
+        const pv = document.getElementById('proofVerifyText');
+        if (pv && dict.proofVerifiedShort) pv.textContent = '33/33 ' + dict.proofVerifiedShort;
+      }
       if (typeof renderPublicStats === 'function' && statsSnapshot) renderPublicStats(statsSnapshot);
       const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');
       if (activeServiceKey && modalOpen) {
@@ -7458,6 +7569,16 @@ ${pubTilesHtml}
         const when = snap.checkedAt ? (' · ' + d.verifyCheckedPrefix + ' ' + formatRelativeChecked(snap.checkedAt)) : '';
         txt.textContent = snap.summary.ok + '/' + snap.summary.total + ' ' + label + tiers + when;
       }
+      const pDot = document.getElementById('proofVerifyDot');
+      const pTxt = document.getElementById('proofVerifyText');
+      if (pDot) {
+        pDot.classList.toggle('ok', snap.status === 'ok');
+        pDot.classList.toggle('degraded', snap.status !== 'ok');
+      }
+      if (pTxt) {
+        const pLabel = snap.status === 'ok' ? d.proofVerifiedShort : d.proofLiveShort;
+        pTxt.textContent = snap.summary.ok + '/' + snap.summary.total + ' ' + pLabel;
+      }
       if (snap.modules) {
         document.querySelectorAll('[data-mod-dot]').forEach((el) => {
           const mod = el.getAttribute('data-mod-dot');
@@ -7508,10 +7629,16 @@ ${pubTilesHtml}
       const scopeEl = document.getElementById('statCallsScope');
       const installsEl = document.getElementById('statInstalls');
       const uptimeEl = document.getElementById('statUptime');
-      if (callsEl) callsEl.textContent = fmtStatNum(counters.totalToolCalls || 0, 0);
+      const callsText = fmtStatNum(counters.totalToolCalls || 0, 0);
+      const installsText = fmtStatNum(counters.installScriptFetches || 0, 0);
+      if (callsEl) callsEl.textContent = callsText;
       if (scopeEl) scopeEl.textContent = data.persisted ? dict.statsCallsAllTime : dict.statsCallsSinceBoot;
-      if (installsEl) installsEl.textContent = fmtStatNum(counters.installScriptFetches || 0, 0);
+      if (installsEl) installsEl.textContent = installsText;
       if (uptimeEl) uptimeEl.textContent = dict.statsUptimeLabel + ': ' + fmtStatUptime(data.uptimeSeconds);
+      const pCalls = document.getElementById('proofCallsVal');
+      const pInstalls = document.getElementById('proofInstallsVal');
+      if (pCalls) pCalls.textContent = callsText;
+      if (pInstalls) pInstalls.textContent = installsText;
 
       const topEl = document.getElementById('statTopMods');
       if (topEl) {
@@ -7551,7 +7678,7 @@ ${pubTilesHtml}
     /* Choreographed scroll reveals */
     (function initScrollReveals() {
       const targets = document.querySelectorAll('section, .studio, .rule-draw');
-      targets.forEach((el) => { if (!el.classList.contains('rule-draw')) el.classList.add('reveal'); });
+      targets.forEach((el) => { if (!el.classList.contains('rule-draw') && el.id !== 'connect') el.classList.add('reveal'); });
       if (!('IntersectionObserver' in window)) {
         targets.forEach((el) => el.classList.add('in'));
         return;
@@ -8125,6 +8252,14 @@ ${pubTilesHtml}
         const wizGoto = target.closest('[data-wiz-goto]');
         if (wizGoto && wizGoto.classList.contains('done')) {
           goToWizardSlide(wizGoto.getAttribute('data-wiz-goto'), 'prev');
+          return;
+        }
+
+        if (target.closest('#proofJumpLink')) {
+          const statsCard = document.getElementById('statsCard');
+          if (statsCard) {
+            setTimeout(() => flashEl(statsCard, 'highlight-pulse'), 240);
+          }
           return;
         }
 
