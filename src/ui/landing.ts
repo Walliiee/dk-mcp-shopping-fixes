@@ -488,7 +488,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'One open-source MCP server for everyday life in Denmark, built by Skarnlabs. Works with ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, Windsurf, and any MCP client.',
       navLive: 'Try',
       navFlows: 'Flows',
-      navServices: 'Services',
+      navServices: 'Local',
       navPrivacy: 'Privacy',
       h1: 'Everyday Denmark, connected',
       stageSub: 'One MCP link that gives ChatGPT, Claude, Gemini, Cursor, and any MCP client live Danish data.',
@@ -1585,7 +1585,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         'Én open-source MCP-server til hverdagen i Danmark, bygget af Skarnlabs. Virker med ChatGPT, Claude, Gemini, Codex, Cursor, VS Code, Windsurf og enhver MCP-klient.',
       navLive: 'Prøv',
       navFlows: 'Flows',
-      navServices: 'Tjenester',
+      navServices: 'Lokalt',
       navPrivacy: 'Privatliv',
       h1: 'Hverdagens Danmark, forbundet',
       stageSub: 'Ét MCP-link der giver ChatGPT, Claude, Gemini, Cursor og enhver MCP-klient live danske data.',
@@ -3068,7 +3068,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   const pubTilesHtml = PUBLIC_TILE_SPECS.map((t) => {
     const nameText = String(c[t.nameKey]);
     const descText = String(c[t.descKey]);
-    return `              <div class="svc-btn svc-pick selected" role="checkbox" aria-checked="true" tabindex="0" data-cat="${t.cat}" data-pub-mod="${t.mod}" data-service="${t.serviceKey}">
+    return `              <div class="svc-btn svc-pick selected" role="checkbox" aria-checked="true" tabindex="0" data-cat="${t.cat}" data-pub-mod="${t.mod}" data-service="${t.serviceKey}" title="${escapeHtml(`${nameText} — ${descText}`)}">
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="${t.mod}"></span><span data-i18n="${t.nameKey}">${nameText}</span></span><span class="svc-actions"><button class="svc-info-btn" type="button" data-service-info="${t.serviceKey}" aria-label="${escapeHtml(c.builderInfoAria)}" title="${escapeHtml(c.builderInfoAria)}">ⓘ</button><span class="svc-check" aria-hidden="true">✓</span></span></span>
                 <span class="svc-desc" data-i18n="${t.descKey}">${descText}</span>
               </div>`;
@@ -3736,10 +3736,28 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       margin-bottom: -1px;
     }
     .wiz-mod-wrap .svc-btn {
-      padding: 12px 14px 13px;
+      padding: 11px 14px 12px;
     }
-    .wiz-mod-wrap .svc-name { font-size: 13px; }
-    .wiz-mod-wrap .svc-desc { font-size: 12px; line-height: 1.38; }
+    .wiz-mod-wrap .svc-head { min-width: 0; }
+    .wiz-mod-wrap .svc-name {
+      font-size: 13px;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .wiz-mod-wrap .svc-name > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wiz-mod-wrap .svc-desc {
+      font-size: 12px;
+      line-height: 1.38;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
 
     .wiz-custom-foot {
       display: grid;
@@ -4415,18 +4433,21 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .svc-dot.degraded { background: #d97706; }
 
     /* Starter pack pills & tactile selectable module tiles */
+    .local-section { margin-top: 20px; }
+    .local-section .section-sub { margin-bottom: 18px; }
     .bundle-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
+      line-height: 1.25;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -5131,7 +5152,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .toast.show { opacity: 1; transform: translateY(0) scale(1); }
 
     /* Zero-Tracking Public MCP Counter & Fun Facts */
-    .stats-section { margin-top: 32px; }
+    .stats-section { margin-top: 56px; }
     .stats-card {
       background: var(--surface-soft);
       border: 1px solid var(--line);
@@ -5291,8 +5312,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       </a>
       <nav class="nav">
         <a href="#live" data-i18n="navLive">${c.navLive}</a>
-        <a href="#workflows" data-i18n="navFlows">${c.navFlows}</a>
         <a href="#services" data-i18n="navServices">${c.navServices}</a>
+        <a href="#workflows" data-i18n="navFlows">${c.navFlows}</a>
         <a href="#privacy" data-i18n="navPrivacy">${c.navPrivacy}</a>
         <a href="https://github.com/thrugz/dk-mcp">GitHub</a>
         <div class="lang-switch" role="group" aria-label="Language">
@@ -5517,6 +5538,57 @@ ${pubTilesHtml}
       </div>
     </div>
 
+    <section class="local-section" id="services">
+      <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
+      <p class="section-sub" data-i18n="servicesSub">${c.servicesSub}</p>
+      <div class="services-stack">
+        <div class="card soft" id="local">
+          <div class="card-head">
+            <div class="card-head-copy">
+              <div class="card-tag" data-i18n="privTag">${c.privTag}</div>
+              <h3 data-i18n="privH3">${c.privH3}</h3>
+              <p class="card-sub" data-i18n="privSub">${c.privSub}</p>
+            </div>
+            <div class="local-install">
+              <div class="install-row">
+                <pre class="cmd">curl -fsSL https://dkmcp.dk/install.sh | sh</pre>
+                <button class="btn ghost" type="button" id="installCopyBtn" data-i18n="copyShort">${c.copyShort}</button>
+              </div>
+              <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
+            </div>
+          </div>
+          <div class="svc-grid-wrap">
+            <div class="svc-grid">
+              <button class="svc-btn" type="button" data-service="bank">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcBankName">${c.svcBankName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcBankDesc">${c.svcBankDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="dba_local">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcDbaLocName">${c.svcDbaLocName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcDbaLocDesc">${c.svcDbaLocDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="aula">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcAulaName">${c.svcAulaName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcAulaDesc">${c.svcAulaDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="holdsport">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcHoldsportName">${c.svcHoldsportName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcHoldsportDesc">${c.svcHoldsportDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="nemlig">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcNemligName">${c.svcNemligName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcNemligDesc">${c.svcNemligDesc}</span>
+              </button>
+              <a class="svc-btn svc-meta-tile" href="#privacy">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcPrivacyTileName">${c.svcPrivacyTileName}</span><span class="svc-arrow" aria-hidden="true">↓</span></span>
+                <span class="svc-desc" data-i18n="svcPrivacyTileDesc">${c.svcPrivacyTileDesc}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="stats-section" id="stats">
       <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
       <div class="stats-card">
@@ -5574,57 +5646,6 @@ ${pubTilesHtml}
           .join('')}
       </div>
       <p class="flows-foot" data-i18n-html="flowsFooterHtml">${c.flowsFooterHtml}</p>
-    </section>
-
-    <section id="services">
-      <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
-      <p class="section-sub" data-i18n="servicesSub">${c.servicesSub}</p>
-      <div class="services-stack">
-        <div class="card soft" id="local">
-          <div class="card-head">
-            <div class="card-head-copy">
-              <div class="card-tag" data-i18n="privTag">${c.privTag}</div>
-              <h3 data-i18n="privH3">${c.privH3}</h3>
-              <p class="card-sub" data-i18n="privSub">${c.privSub}</p>
-            </div>
-            <div class="local-install">
-              <div class="install-row">
-                <pre class="cmd">curl -fsSL https://dkmcp.dk/install.sh | sh</pre>
-                <button class="btn ghost" type="button" id="installCopyBtn" data-i18n="copyShort">${c.copyShort}</button>
-              </div>
-              <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
-            </div>
-          </div>
-          <div class="svc-grid-wrap">
-            <div class="svc-grid">
-              <button class="svc-btn" type="button" data-service="bank">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcBankName">${c.svcBankName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcBankDesc">${c.svcBankDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-service="dba_local">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcDbaLocName">${c.svcDbaLocName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcDbaLocDesc">${c.svcDbaLocDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-service="aula">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcAulaName">${c.svcAulaName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcAulaDesc">${c.svcAulaDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-service="holdsport">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcHoldsportName">${c.svcHoldsportName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcHoldsportDesc">${c.svcHoldsportDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-service="nemlig">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcNemligName">${c.svcNemligName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcNemligDesc">${c.svcNemligDesc}</span>
-              </button>
-              <a class="svc-btn svc-meta-tile" href="#privacy">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcPrivacyTileName">${c.svcPrivacyTileName}</span><span class="svc-arrow" aria-hidden="true">↓</span></span>
-                <span class="svc-desc" data-i18n="svcPrivacyTileDesc">${c.svcPrivacyTileDesc}</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <section id="privacy">

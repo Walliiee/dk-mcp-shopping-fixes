@@ -2770,6 +2770,12 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.doesNotMatch(enHtml, /id="dockPopover"/);
     assert.doesNotMatch(enHtml, /id="dockMoreBtn"/);
     assert.doesNotMatch(enHtml, /id="pubCard"/);
+    assert.ok(
+      enHtml.indexOf('id="connectWizard"') < enHtml.indexOf('id="services"') &&
+        enHtml.indexOf('id="services"') < enHtml.indexOf('id="stats"') &&
+        enHtml.indexOf('id="stats"') < enHtml.indexOf('id="workflows"'),
+      'expected #services (local personal accounts) directly under #connectWizard before #stats and #workflows',
+    );
     assert.doesNotMatch(enHtml, /id="heroModeBar"/);
     assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
     assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
