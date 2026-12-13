@@ -174,6 +174,8 @@ interface LandingCopy {
   techJsonLabel: string;
   techBudgetNote: string;
   techProtoNote: string;
+  wizH2: string;
+  wizSub: string;
   wizStepEdition: string;
   wizStepModules: string;
   wizStepConnect: string;
@@ -592,8 +594,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoBtnDba: 'DBA cargo bikes',
       demoIdle: 'Pick a prompt above to query live Danish data.',
       demoCalling: 'Fetching',
-      servicesH2: 'Personal accounts, 100% local',
-      servicesSub: 'Public Danish data is configured in the wizard above. Personal accounts stay encrypted on your own machine.',
+      servicesH2: '2. Add personal accounts — 100% local',
+      servicesSub: 'Optional: connect Bank, Aula, Holdsport, Nemlig, or DBA selling. Everything stays encrypted on your own machine.',
       pubTag: 'Hosted · 33 modules · 61 tools · 15 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
@@ -640,6 +642,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techBudgetNote:
         'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). Pick only what you use above for a tailored ?services=… URL, choose a lean bundle (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), or use the 2-tool compact router (/mcp/compact, ~430 tokens). Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
+      wizH2: '1. Choose your DK-MCP edition',
+      wizSub: 'Go all-in with all 33 Danish sources, or hand-pick only what you need — you can always come back and adjust.',
       wizStepEdition: 'Edition',
       wizStepModules: 'Modules',
       wizStepConnect: 'Connect',
@@ -1689,8 +1693,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoBtnDba: 'DBA ladcykler',
       demoIdle: 'Vælg et spørgsmål ovenfor for at hente live danske data.',
       demoCalling: 'Henter',
-      servicesH2: 'Personlige konti, 100 % lokalt',
-      servicesSub: 'Offentlige danske data vælges i guiden ovenfor. Personlige konti forbliver krypteret på din egen maskine.',
+      servicesH2: '2. Tilføj personlige konti — 100 % lokalt',
+      servicesSub: 'Valgfrit: kobl Bank, Aula, Holdsport, Nemlig eller DBA-salg på. Alt forbliver krypteret på din egen maskine.',
       pubTag: 'Hostet · 33 moduler · 61 værktøjer · 15 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
@@ -1737,6 +1741,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techBudgetNote:
         'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). Vælg kun det du bruger ovenfor for en skræddersyet ?services=…-URL, vælg en temapakke (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), eller brug 2-værktøjs kompakt-routeren (/mcp/compact, ~430 tokens). Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
+      wizH2: '1. Vælg DK-MCP-udgave',
+      wizSub: 'Gå all-in med alle 33 danske kilder, eller håndpluk kun det du bruger — du kan altid vende tilbage og ændre valg.',
       wizStepEdition: 'Udgave',
       wizStepModules: 'Moduler',
       wizStepConnect: 'Forbind',
@@ -3241,9 +3247,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .lang-btn.active { background: var(--ink); color: var(--on-dark); }
 
     /* Hero — Option C: 3-size type scale + 4 Live Tiles as Stage Tabs */
-    .hero { padding: 56px 0 32px; scroll-margin-top: 200px; }
+    .hero { padding: 48px 0 0; scroll-margin-top: 200px; }
     section[id] { scroll-margin-top: 24px; }
-    .hero-head { margin-bottom: 36px; }
+    .hero-head { margin-bottom: 32px; }
     h1 {
       font-size: clamp(32px, 4.4vw, 42px);
       line-height: 1.08;
@@ -3262,7 +3268,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .stage-wrap {
       display: grid;
       gap: 12px;
-      margin-bottom: 32px;
+      margin-bottom: 0;
       overflow-anchor: none;
       animation: fadeLift .65s .08s cubic-bezier(.16,1,.3,1) both;
     }
@@ -4433,8 +4439,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .svc-dot.degraded { background: #d97706; }
 
     /* Starter pack pills & tactile selectable module tiles */
-    .local-section { margin-top: 20px; }
-    .local-section .section-sub { margin-bottom: 18px; }
+    .connect-section, .local-section { margin-top: 48px; }
+    .connect-section .section-sub, .local-section .section-sub { margin-bottom: 18px; }
     .bundle-pill {
       display: inline-flex;
       align-items: center;
@@ -5151,20 +5157,20 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .toast.show { opacity: 1; transform: translateY(0) scale(1); }
 
-    /* Zero-Tracking Public MCP Counter & Fun Facts */
-    .stats-section { margin-top: 56px; }
+    /* Zero-Tracking Public MCP Counter & Proof Band */
+    .stats-section { margin-top: 22px; }
     .stats-card {
       background: var(--surface-soft);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 20px 22px;
+      padding: 15px 18px;
     }
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .stats-tile {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 9px;
-      padding: 12px 14px;
+      padding: 10px 13px;
     }
     .stats-label {
       font-family: var(--font-mono);
@@ -5391,7 +5397,47 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           </div>
         </div>
       </div>
+    </div>
 
+    <section class="stats-section" id="stats">
+      <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
+      <div class="stats-card">
+        <div class="stats-grid">
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsCallsLabel">${c.statsCallsLabel}</div>
+            <div class="stats-val" id="statTotalCalls">${escapeHtml(ssrCallsVal)}</div>
+            <div class="stats-sub" id="statCallsScope" data-i18n="${statsSnap?.persisted ? 'statsCallsAllTime' : 'statsCallsSinceBoot'}">${escapeHtml(ssrCallsScope)}</div>
+          </div>
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsInstallsLabel">${c.statsInstallsLabel}</div>
+            <div class="stats-val" id="statInstalls">${escapeHtml(ssrInstallsVal)}</div>
+            <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
+          </div>
+          <div class="stats-tile">
+            <div class="stats-label" data-i18n="statsDataLabel">${c.statsDataLabel}</div>
+            <div class="stats-val" data-i18n="statsDataVal">${c.statsDataVal}</div>
+            <div class="stats-sub" data-i18n="statsDataSub">${c.statsDataSub}</div>
+          </div>
+        </div>
+        <div class="stats-bottom">
+          <div class="stats-top-wrap">
+            <span class="stats-label" data-i18n="statsTopLabel">${c.statsTopLabel}</span>
+            <div class="top-mods-list" id="statTopMods">
+              <span class="top-mods-empty" data-i18n="statsTopEmpty">${c.statsTopEmpty}</span>
+            </div>
+          </div>
+          <div class="stats-meta">
+            <span id="statUptime">${escapeHtml(ssrUptimeVal)}</span>
+            <a href="/stats" target="_blank" rel="noopener noreferrer" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
+          </div>
+        </div>
+      </div>
+      <p class="stats-note" data-i18n="statsNote">${c.statsNote}</p>
+    </section>
+
+    <section class="connect-section" id="connect">
+      <h2 data-i18n="wizH2">${c.wizH2}</h2>
+      <p class="section-sub" data-i18n="wizSub">${c.wizSub}</p>
       <div class="wizard" id="connectWizard" data-wiz-state="edition">
         <div class="wiz-top">
           <div class="wiz-top-left">
@@ -5536,7 +5582,7 @@ ${pubTilesHtml}
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
     <section class="local-section" id="services">
       <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
@@ -5587,42 +5633,6 @@ ${pubTilesHtml}
           </div>
         </div>
       </div>
-    </section>
-
-    <section class="stats-section" id="stats">
-      <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
-      <div class="stats-card">
-        <div class="stats-grid">
-          <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsCallsLabel">${c.statsCallsLabel}</div>
-            <div class="stats-val" id="statTotalCalls">${escapeHtml(ssrCallsVal)}</div>
-            <div class="stats-sub" id="statCallsScope" data-i18n="${statsSnap?.persisted ? 'statsCallsAllTime' : 'statsCallsSinceBoot'}">${escapeHtml(ssrCallsScope)}</div>
-          </div>
-          <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsInstallsLabel">${c.statsInstallsLabel}</div>
-            <div class="stats-val" id="statInstalls">${escapeHtml(ssrInstallsVal)}</div>
-            <div class="stats-sub" data-i18n="statsInstallsSub">${c.statsInstallsSub}</div>
-          </div>
-          <div class="stats-tile">
-            <div class="stats-label" data-i18n="statsDataLabel">${c.statsDataLabel}</div>
-            <div class="stats-val" data-i18n="statsDataVal">${c.statsDataVal}</div>
-            <div class="stats-sub" data-i18n="statsDataSub">${c.statsDataSub}</div>
-          </div>
-        </div>
-        <div class="stats-bottom">
-          <div class="stats-top-wrap">
-            <span class="stats-label" data-i18n="statsTopLabel">${c.statsTopLabel}</span>
-            <div class="top-mods-list" id="statTopMods">
-              <span class="top-mods-empty" data-i18n="statsTopEmpty">${c.statsTopEmpty}</span>
-            </div>
-          </div>
-          <div class="stats-meta">
-            <span id="statUptime">${escapeHtml(ssrUptimeVal)}</span>
-            <a href="/stats" target="_blank" rel="noopener noreferrer" data-i18n="statsJsonLink">${c.statsJsonLink}</a>
-          </div>
-        </div>
-      </div>
-      <p class="stats-note" data-i18n="statsNote">${c.statsNote}</p>
     </section>
 
     <section id="workflows">

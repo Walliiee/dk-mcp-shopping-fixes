@@ -2770,11 +2770,13 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.doesNotMatch(enHtml, /id="dockPopover"/);
     assert.doesNotMatch(enHtml, /id="dockMoreBtn"/);
     assert.doesNotMatch(enHtml, /id="pubCard"/);
+    assert.match(enHtml, /1\. Choose your DK-MCP edition/);
+    assert.match(enHtml, /2\. Add personal accounts — 100% local/);
     assert.ok(
-      enHtml.indexOf('id="connectWizard"') < enHtml.indexOf('id="services"') &&
-        enHtml.indexOf('id="services"') < enHtml.indexOf('id="stats"') &&
-        enHtml.indexOf('id="stats"') < enHtml.indexOf('id="workflows"'),
-      'expected #services (local personal accounts) directly under #connectWizard before #stats and #workflows',
+      enHtml.indexOf('id="stats"') < enHtml.indexOf('id="connect"') &&
+        enHtml.indexOf('id="connect"') < enHtml.indexOf('id="services"') &&
+        enHtml.indexOf('id="services"') < enHtml.indexOf('id="workflows"'),
+      'expected proof-first flow: #stats -> #connect (Step 1) -> #services (Step 2) -> #workflows',
     );
     assert.doesNotMatch(enHtml, /id="heroModeBar"/);
     assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
@@ -2791,6 +2793,8 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles inside wizard, got ${pubTileMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
+    assert.match(daHtml, /1\. Vælg DK-MCP-udgave/);
+    assert.match(daHtml, /2\. Tilføj personlige konti — 100 % lokalt/);
     assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);
     assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
     assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
