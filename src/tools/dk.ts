@@ -6,6 +6,7 @@ import { fail, ok } from '../core/result.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { loadRecord as loadAulaTokens } from '../modules/aula/store/tokens.js';
 import { loadBankVault } from '../modules/bank/store.js';
+import { getFbProfileInfo, resolveFbBrowser } from '../modules/facebook/browser.js';
 import { checkLatestPublicVersion, compareSemver } from '../update.js';
 import { VERSION } from '../version.js';
 
@@ -15,7 +16,7 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
     {
       title: 'DK-MCP status across all Danish services',
       description:
-        'Overview of which Danish services are enabled in DK-MCP (all 23 Danish modules), which ones have credentials/sessions configured locally, and which have write tools enabled.',
+        'Overview of which Danish services are enabled in DK-MCP (all 23 Danish modules + optional local experimental Facebook Marketplace), which ones have credentials/sessions configured locally, and which have write tools enabled.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -47,8 +48,20 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
           } else if (svc === 'nemlig') {
             const has = Boolean((env.NEMLIG_USERNAME || env.NEMLIG_USER) && env.NEMLIG_PASSWORD);
             auth = has ? `configured (${env.NEMLIG_USERNAME || env.NEMLIG_USER})` : 'not configured (set NEMLIG_USERNAME + NEMLIG_PASSWORD)';
+          } else if (svc === 'facebook') {
+            const prof = await getFbProfileInfo(env).catch(() => undefined);
+            const browser = (() => {
+              try {
+                return resolveFbBrowser(env);
+              } catch {
+                return undefined;
+              }
+            })();
+            auth = prof
+              ? `experimental local browser · profile saved (${browser ? browser.split(/[\\/]/).pop() : 'playwright chromium'})`
+              : `experimental local browser · logged-out mode (${browser ? browser.split(/[\\/]/).pop() : 'no local browser detected'}; opt-in via DK_ENABLE_FACEBOOK=1)`;
           }
-          lines.push(`- ${svc}: ${on ? 'ENABLED' : 'disabled'}${on ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : ''}`);
+          lines.push(`- ${svc}: ${on ? 'ENABLED' : 'disabled'}${on ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : svc === 'facebook' ? ' (opt-in: DK_ENABLE_FACEBOOK=1 or DK_SERVICES=all,facebook)' : ''}`);
         }
         return ok(lines.join('\n'));
       } catch (e) {

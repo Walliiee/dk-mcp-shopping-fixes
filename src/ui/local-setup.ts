@@ -13,12 +13,13 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { ALL_SERVICES, ServiceName, parseEnabledServices } from '../core/config.js';
+import { ALL_SERVICES, DEFAULT_SERVICES, ServiceName, parseEnabledServices } from '../core/config.js';
 import { escapeHtml, safeJsonForScript, sha256CspHash } from '../core/http-guard.js';
 import { EnableBankingClient, maskIban } from '../modules/bank/client.js';
 import { loadBankVault, saveBankVault } from '../modules/bank/store.js';
 import { loadRecord as loadAulaRecord } from '../modules/aula/store/tokens.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
+import { getFbProfileInfo } from '../modules/facebook/browser.js';
 import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '../setup.js';
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
 import { VERSION } from '../version.js';
@@ -513,6 +514,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
 
   const scriptBody = `
     const ALL = ${safeJsonForScript(ALL_SERVICES)};
+    const DEFAULTS = new Set(${safeJsonForScript(DEFAULT_SERVICES)});
     const COPY = ${safeJsonForScript(LOCAL_COPY)};
     const CALLBACK_URL = ${safeJsonForScript(callbackUrl)};
     const CSRF_TOKEN = ${safeJsonForScript(csrfToken)};
@@ -625,9 +627,9 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
           input.type = 'checkbox';
           input.name = 'svc';
           input.value = name;
-          input.checked = true;
+          input.checked = DEFAULTS.has(name);
           label.appendChild(input);
-          label.appendChild(document.createTextNode(' ' + name));
+          label.appendChild(document.createTextNode(' ' + name + (DEFAULTS.has(name) ? '' : ' (exp)')));
           checks.appendChild(label);
         });
       }
@@ -684,7 +686,8 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
       const writeEnabled = document.getElementById('writeToggle').checked;
       const env = {};
-      if (services.length && services.length < ALL.length) env.DK_SERVICES = services.join(',');
+      const isDefault = services.length === DEFAULTS.size && services.every(s => DEFAULTS.has(s));
+      if (services.length && !isDefault) env.DK_SERVICES = services.join(',');
       if (writeEnabled) env.DK_ENABLE_WRITE = '1';
       const entry = { command: 'npx', args: ['-y', 'dk-mcp'] };
       if (Object.keys(env).length) entry.env = env;
@@ -793,6 +796,7 @@ export function createLocalSetupApp(port: number): Server {
       const aula = await loadAulaRecord().catch(() => undefined);
       const bankVault = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
       const bankClient = await EnableBankingClient.fromVaultOrEnv().catch(() => undefined);
+      const fbProfile = await getFbProfileInfo().catch(() => undefined);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
 
@@ -874,6 +878,17 @@ export function createLocalSetupApp(port: number): Server {
         { name: 'tilbud', ready: true, detail: da ? 'Offentlig · Tilbudsaviser' : 'Public · Weekly flyers' },
         { name: 'love', ready: true, detail: da ? 'Offentlig · Retsinformation' : 'Public · Danish legislation' },
         { name: 'svoemmehal', ready: true, detail: da ? 'Offentlig · 104+ svømmehaller' : 'Public · 104+ swimming pools' },
+        {
+          name: 'facebook',
+          ready: Boolean(fbProfile),
+          detail: fbProfile
+            ? da
+              ? 'Eksperimentel · Lokal browser-profil gemt (tilvalg)'
+              : 'Experimental · Local browser profile saved (opt-in)'
+            : da
+              ? 'Eksperimentel · Lokal browser (tilvalg · `dk-mcp fb-test`)'
+              : 'Experimental · Local browser (opt-in · `dk-mcp fb-test`)',
+        },
       ];
       json(res, 200, {
         services,

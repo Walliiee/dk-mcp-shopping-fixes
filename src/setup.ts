@@ -6,7 +6,7 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALL_SERVICES, ServiceName } from './core/config.js';
+import { DEFAULT_SERVICES, ServiceName } from './core/config.js';
 import { readIfExists, writeFileAtomic } from './modules/dba/store/files.js';
 
 export interface McpServerEntry {
@@ -25,6 +25,11 @@ export function claudeDesktopConfigPath(
   return join(home, '.config', 'Claude', 'claude_desktop_config.json');
 }
 
+function isExactDefaultServices(services: ServiceName[]): boolean {
+  const unique = new Set(services);
+  return unique.size === DEFAULT_SERVICES.length && DEFAULT_SERVICES.every((s) => unique.has(s));
+}
+
 export function buildServerEntry(opts: {
   services: ServiceName[];
   writeEnabled: boolean;
@@ -35,7 +40,7 @@ export function buildServerEntry(opts: {
     ? { command: 'npx', args: ['-y', 'dk-mcp'] }
     : { command: process.execPath, args: [opts.entryScript ?? resolve(fileURLToPath(new URL('./index.js', import.meta.url)))] };
   const env: Record<string, string> = {};
-  if (opts.services.length < ALL_SERVICES.length) {
+  if (!isExactDefaultServices(opts.services)) {
     env.DK_SERVICES = opts.services.join(',');
   }
   if (opts.writeEnabled) {
@@ -80,5 +85,8 @@ export async function runSetup(opts: {
   if (opts.services.includes('aula')) log('  Aula:      AULA_MITID_USERNAME=<id> dk-mcp login aula');
   if (opts.services.includes('holdsport')) log('  Holdsport: add HOLDSPORT_USER & HOLDSPORT_PASSWORD to mcpServers.dk.env');
   if (opts.services.includes('nemlig')) log('  Nemlig:    add NEMLIG_USERNAME & NEMLIG_PASSWORD to mcpServers.dk.env');
+  if (opts.services.includes('facebook')) {
+    log('  Facebook:  experimental local browser (works logged-out if allowed, or run `dk-mcp login facebook`)');
+  }
   log('\nRestart Claude Desktop to start using DK-MCP.');
 }

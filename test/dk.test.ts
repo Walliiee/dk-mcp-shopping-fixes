@@ -30,6 +30,19 @@ import { renderCompany } from '../src/modules/cvr/client.js';
 import { Http as DbaHttp } from '../src/modules/dba/http.js';
 import { DstClient } from '../src/modules/dst/client.js';
 import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
+import { FacebookMarketplaceClient } from '../src/modules/facebook/browser.js';
+import {
+  buildMarketplaceSearchUrl,
+  detectAccessBlock,
+  extractJsonScripts,
+  extractMarketplaceListingDetail,
+  extractMarketplaceListings,
+  normalizeMarketplaceItemUrl,
+  parseGraphqlBody,
+  parsePriceAmount,
+  resolveDkCitySlug,
+} from '../src/modules/facebook/parser.js';
+import { registerFacebookTools } from '../src/modules/facebook/tools.js';
 import { FolketingetClient } from '../src/modules/folketinget/client.js';
 import { GulogGratisClient, parseGgListingHtml, parseGgSearchHtml } from '../src/modules/guloggratis/client.js';
 import { registerHavTools } from '../src/modules/hav/tools.js';
@@ -254,12 +267,14 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
       [...ALL_SERVICES],
     );
     assert.match(data.services.find((s) => s.name === 'svoemmehal')!.detail, /Public · 104\+ swimming pools/);
+    assert.match(data.services.find((s) => s.name === 'facebook')!.detail, /Experimental · Local browser/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
     assert.equal(stDa.status, 200);
     const dataDa = (await stDa.json()) as { services: { name: string; detail: string }[] };
     assert.equal(dataDa.services.length, ALL_SERVICES.length);
     assert.match(dataDa.services.find((s) => s.name === 'svoemmehal')!.detail, /Offentlig · 104\+ svømmehaller/);
+    assert.match(dataDa.services.find((s) => s.name === 'facebook')!.detail, /Eksperimentel · Lokal browser/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
@@ -1703,4 +1718,202 @@ test('runPublicHttp binds dual-stack by default so both IPv4 127.0.0.1 and IPv6 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('facebook marketplace config is strictly opt-in, read-only, and never exposed on public server', async () => {
+  const defaults = parseEnabledServices(undefined);
+  assert.equal(defaults.has('facebook'), false);
+
+  const viaList = parseEnabledServices('all,facebook');
+  assert.equal(viaList.has('facebook'), true);
+  assert.equal(viaList.has('dba'), true);
+
+  const viaEnv = parseEnabledServices(undefined, { DK_ENABLE_FACEBOOK: '1' });
+  assert.equal(viaEnv.has('facebook'), true);
+
+  assert.equal(isWriteEnabled('facebook', { DK_ENABLE_WRITE: '1' }), false);
+
+  // Public server must never register any fb_marketplace_* tool
+  const publicTools = await listPublicToolNames();
+  assert.ok(publicTools.every((t) => !t.startsWith('fb_marketplace_')));
+
+  // Local server without opt-in must not register fb_marketplace_* tools
+  const serverDefault = createServer({ env: {} });
+  const [c1, s1] = InMemoryTransport.createLinkedPair();
+  await serverDefault.connect(s1);
+  const client1 = new Client({ name: 'test-fb-default', version: '0.0.0' });
+  await client1.connect(c1);
+  try {
+    const { tools } = await client1.listTools();
+    assert.ok(!tools.some((t) => t.name.startsWith('fb_marketplace_')));
+  } finally {
+    await client1.close();
+    await serverDefault.close();
+  }
+
+  // Local server with DK_ENABLE_FACEBOOK=1 registers the 3 read-only tools
+  const serverOptIn = createServer({ env: { DK_ENABLE_FACEBOOK: '1' } });
+  const [c2, s2] = InMemoryTransport.createLinkedPair();
+  await serverOptIn.connect(s2);
+  const client2 = new Client({ name: 'test-fb-optin', version: '0.0.0' });
+  await client2.connect(c2);
+  try {
+    const { tools } = await client2.listTools();
+    const fbTools = tools.filter((t) => t.name.startsWith('fb_marketplace_')).map((t) => t.name).sort();
+    assert.deepEqual(fbTools, ['fb_marketplace_get_listing', 'fb_marketplace_search', 'fb_marketplace_status']);
+  } finally {
+    await client2.close();
+    await serverOptIn.close();
+  }
+});
+
+test('facebook marketplace parser resolves Danish cities, guards URLs, and extracts listings from GraphQL & HTML JSON', () => {
+  assert.equal(resolveDkCitySlug('København'), 'copenhagen');
+  assert.equal(resolveDkCitySlug('Århus'), 'aarhus');
+  assert.equal(resolveDkCitySlug('Helsingør'), 'helsingor');
+  assert.equal(resolveDkCitySlug('Næstved'), 'naestved');
+  assert.throws(() => resolveDkCitySlug('!'), /Invalid city name/i);
+
+  const searchUrl = buildMarketplaceSearchUrl({
+    query: 'ladcykel',
+    city: 'København',
+    minPrice: 2000,
+    maxPrice: 15000,
+    sort: 'price_asc',
+    daysSinceListed: 7,
+  });
+  assert.equal(
+    searchUrl,
+    'https://www.facebook.com/marketplace/copenhagen/search/?query=ladcykel&minPrice=2000&maxPrice=15000&daysSinceListed=7&sortBy=price_ascend&exact=false',
+  );
+
+  assert.deepEqual(normalizeMarketplaceItemUrl('123456789012345'), {
+    id: '123456789012345',
+    url: 'https://www.facebook.com/marketplace/item/123456789012345/',
+  });
+  assert.deepEqual(
+    normalizeMarketplaceItemUrl('https://www.facebook.com/marketplace/item/987654321098765/?ref=search&tracking=xyz'),
+    {
+      id: '987654321098765',
+      url: 'https://www.facebook.com/marketplace/item/987654321098765/',
+    },
+  );
+  assert.throws(() => normalizeMarketplaceItemUrl('https://evil.example/marketplace/item/1234567890/'), /non-Facebook/i);
+  assert.throws(() => normalizeMarketplaceItemUrl('http://www.facebook.com/marketplace/item/1234567890/'), /non-HTTPS/i);
+  assert.throws(() => normalizeMarketplaceItemUrl('https://www.facebook.com/groups/1234567890/'), /Expected a Facebook Marketplace listing URL/i);
+
+  assert.equal(parsePriceAmount(undefined, 'kr. 12.500'), 12500);
+  assert.equal(parsePriceAmount(undefined, '1.250 kr.'), 1250);
+  assert.equal(parsePriceAmount(undefined, 'Gratis'), 0);
+
+  const gqlNdjson =
+    'for (;;);{"data":{"marketplace_search":{"feed_units":{"edges":[{"node":{"listing":{"__typename":"GroupCommerceProductItem","id":"111111111111111","marketplace_listing_title":"Christiania ladcykel med el","listing_price":{"amount":"11500","formatted_amount":"kr. 11.500","currency":"DKK"},"location":{"reverse_geocode":{"city_page":{"display_name":"København N"}}},"is_sold":false,"is_pending":false,"delivery_types":["IN_PERSON"],"primary_listing_photo":{"image":{"uri":"https://scontent.example/bike.jpg"}}}}}]}}}}\n' +
+    '{"data":{"extra":{"listing":{"id":"222222222222222","marketplace_listing_title":"Solgt cykel","listing_price":{"amount":"3000","formatted_amount":"kr. 3.000","currency":"DKK"},"is_sold":true}}}}';
+  const html = `<html><body><script type="application/json">${JSON.stringify({
+    require: [
+      {
+        listing: {
+          id: '111111111111111',
+          marketplace_listing_title: 'Christiania ladcykel med el',
+          marketplace_listing_seller: { name: 'Anders' },
+          redacted_description: { text: 'Velholdt el-ladcykel med kaleche og ekstra batteri.' },
+          condition: 'Brugt - som ny',
+          strikethrough_price: { formatted_amount: 'kr. 13.000' },
+          creation_time: 1765000000,
+          listing_photos: [{ image: { uri: 'https://scontent.example/bike2.jpg' } }],
+        },
+      },
+    ],
+  })}</script></body></html>`;
+
+  const payloads = [...parseGraphqlBody(gqlNdjson), ...extractJsonScripts(html)];
+  const active = extractMarketplaceListings(payloads, { minPrice: 5000, maxPrice: 15000 });
+  assert.equal(active.length, 1);
+  assert.equal(active[0]!.id, '111111111111111');
+  assert.equal(active[0]!.price, 11500);
+  assert.equal(active[0]!.location, 'København N');
+  assert.equal(active[0]!.sellerName, 'Anders');
+
+  const withSold = extractMarketplaceListings(payloads, { includeSold: true });
+  assert.equal(withSold.length, 2);
+
+  const detail = extractMarketplaceListingDetail(payloads, '111111111111111');
+  assert.ok(detail);
+  assert.equal(detail.condition, 'Brugt - som ny');
+  assert.equal(detail.previousPrice, 'kr. 13.000');
+  assert.match(detail.description ?? '', /Velholdt el-ladcykel/);
+  assert.equal(detail.photos.length, 2);
+
+  assert.equal(detectAccessBlock('https://www.facebook.com/login/?next=...', ''), 'login_wall');
+  assert.equal(detectAccessBlock('https://www.facebook.com/checkpoint/123/', ''), 'checkpoint');
+  assert.equal(detectAccessBlock('https://www.facebook.com/marketplace/', '<div>Log ind for at fortsætte</div>'), 'login_wall');
+  assert.equal(detectAccessBlock('https://www.facebook.com/marketplace/copenhagen/search/', '<div>Listings</div>'), null);
+});
+
+test('FacebookMarketplaceClient caches results, handles login wall clearly, and works through MCP tools', async () => {
+  const tmpDir = mkdtempSync(join(tmpdir(), 'dk-mcp-fb-test-'));
+  let fetchCalls = 0;
+  try {
+    const client = new FacebookMarketplaceClient({ DK_FB_PROFILE_DIR: tmpDir }, async (url, { mode }) => {
+      fetchCalls++;
+      if (url.includes('query=blocked')) {
+        return {
+          finalUrl: 'https://www.facebook.com/login/?next=marketplace',
+          html: '<div>Log ind for at fortsætte</div>',
+          graphqlPayloads: [],
+          domFallbackListings: [],
+          usedMode: mode,
+        };
+      }
+      return {
+        finalUrl: url,
+        html: `<script type="application/json">${JSON.stringify({
+          listing: {
+            id: '555555555555555',
+            marketplace_listing_title: 'Nihola Family ladcykel',
+            listing_price: { amount: '9500', formatted_amount: 'kr. 9.500', currency: 'DKK' },
+            location: { reverse_geocode: { city: 'Aarhus' } },
+            redacted_description: { text: 'Kører perfekt, ny kæde.' },
+          },
+        })}</script>`,
+        graphqlPayloads: [],
+        domFallbackListings: [],
+        usedMode: mode,
+      };
+    });
+
+    const first = await callSingleTool((s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }), 'fb_marketplace_search', {
+      query: 'nihola',
+      city: 'Aarhus',
+    });
+    assert.match(first, /Nihola Family ladcykel/);
+    assert.match(first, /kr\. 9\.500/);
+    assert.match(first, /logged-out/);
+    assert.equal(fetchCalls, 1);
+
+    // Second identical search hits 5-minute cache
+    const second = await callSingleTool((s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }), 'fb_marketplace_search', {
+      query: 'nihola',
+      city: 'Aarhus',
+    });
+    assert.match(second, /cached/);
+    assert.equal(fetchCalls, 1);
+
+    const detailOut = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }),
+      'fb_marketplace_get_listing',
+      { urlOrId: '555555555555555' },
+    );
+    assert.match(detailOut, /Kører perfekt, ny kæde/);
+
+    const blocked = await callSingleTool((s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }), 'fb_marketplace_search', {
+      query: 'blocked',
+      city: 'København',
+    });
+    assert.match(blocked, /login wall/i);
+    assert.match(blocked, /dk-mcp login facebook/);
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 

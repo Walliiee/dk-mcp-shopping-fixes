@@ -1,12 +1,13 @@
 /**
  * Service selection and write-mode configuration for dk-mcp.
  *
- *   DK_SERVICES=dba,aula,holdsport,nemlig,elpriser  (default: all)
+ *   DK_SERVICES=dba,aula,holdsport,nemlig,elpriser  (default: all 23 standard services)
+ *   DK_SERVICES=all,facebook                        (or DK_ENABLE_FACEBOOK=1 for experimental local FB Marketplace)
  *   DK_ENABLE_WRITE=1                               (enables write tools for all enabled services)
  *   Or per-service: DBA_ENABLE_WRITE, AULA_ENABLE_WRITE, HOLDSPORT_ENABLE_WRITE, NEMLIG_ENABLE_WRITE
  */
 
-export const ALL_SERVICES = [
+export const DEFAULT_SERVICES = [
   'dba',
   'bank',
   'aula',
@@ -31,6 +32,11 @@ export const ALL_SERVICES = [
   'love',
   'svoemmehal',
 ] as const;
+
+/** Strictly opt-in local-only experimental services (never enabled on hosted dkmcp.dk). */
+export const EXPERIMENTAL_SERVICES = ['facebook'] as const;
+
+export const ALL_SERVICES = [...DEFAULT_SERVICES, ...EXPERIMENTAL_SERVICES] as const;
 export type ServiceName = (typeof ALL_SERVICES)[number];
 
 export const PUBLIC_SERVICES: readonly ServiceName[] = [
@@ -55,14 +61,29 @@ export const PUBLIC_SERVICES: readonly ServiceName[] = [
   'svoemmehal',
 ];
 
-export function parseEnabledServices(raw?: string): Set<ServiceName> {
+export function parseEnabledServices(raw?: string, env?: NodeJS.ProcessEnv): Set<ServiceName> {
   const v = (raw ?? '').trim().toLowerCase();
-  if (!v || v === 'all' || v === '*') return new Set(ALL_SERVICES);
-  const picked = v
-    .split(/[\s,]+/)
-    .map((s) => s.trim())
-    .filter((s): s is ServiceName => (ALL_SERVICES as readonly string[]).includes(s));
-  return new Set(picked.length ? picked : ALL_SERVICES);
+  const out = new Set<ServiceName>();
+  if (!v || v === 'all' || v === '*') {
+    for (const s of DEFAULT_SERVICES) out.add(s);
+  } else {
+    for (const token of v.split(/[\s,]+/)) {
+      const s = token.trim();
+      if (!s) continue;
+      if (s === 'all' || s === '*') {
+        for (const d of DEFAULT_SERVICES) out.add(d);
+      } else if ((ALL_SERVICES as readonly string[]).includes(s)) {
+        out.add(s as ServiceName);
+      }
+    }
+    if (out.size === 0) {
+      for (const s of DEFAULT_SERVICES) out.add(s);
+    }
+  }
+  if (env && isTruthyEnv(env.DK_ENABLE_FACEBOOK)) {
+    out.add('facebook');
+  }
+  return out;
 }
 
 export function isTruthyEnv(value: string | undefined): boolean {
@@ -70,7 +91,7 @@ export function isTruthyEnv(value: string | undefined): boolean {
 }
 
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (service === 'bank' || (PUBLIC_SERVICES.includes(service) && service !== 'dba')) {
+  if (service === 'bank' || service === 'facebook' || (PUBLIC_SERVICES.includes(service) && service !== 'dba')) {
     return false;
   }
   if (isTruthyEnv(env.DK_ENABLE_WRITE)) return true;
