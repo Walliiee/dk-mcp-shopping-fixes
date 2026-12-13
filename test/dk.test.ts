@@ -371,7 +371,12 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /data-mod-dot="affald"/);
     assert.match(htmlText, /href="#workflows"/);
     assert.match(htmlText, /Ready-made Danish flows/);
+    assert.match(htmlText, /id="flowFilters"/);
+    assert.match(htmlText, /data-flow-filter="shop"/);
     assert.match(htmlText, /Home buyer check \(Boligtjek\)/);
+    assert.match(htmlText, /Smart buy check \(Købstjek\)/);
+    assert.match(htmlText, /True home energy audit \(Energitjek\)/);
+    assert.match(htmlText, /Moving to a new address \(Flyttetjek\)/);
     assert.match(htmlText, /Shelter &amp; nature trip \(Sheltertur\)|Shelter & nature trip \(Sheltertur\)/);
     assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
     assert.match(htmlText, /data-bundle-preset="everyday"/);
@@ -499,7 +504,13 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
     assert.match(daText, /Færdige danske flows/);
+    assert.match(daText, /Alle flows/);
+    assert.match(daText, /Bolig &amp; energi|Bolig & energi/);
     assert.match(daText, /Boligtjek før køb/);
+    assert.match(daText, /Købstjek \(ny vs\. brugt vs\. lån\)/);
+    assert.match(daText, /Fuldt bolig- &amp; energitjek|Fuldt bolig- & energitjek/);
+    assert.match(daText, /Flyttetjek til ny adresse/);
+    assert.match(daText, /Børneuge &amp; pakkeliste|Børneuge & pakkeliste/);
     assert.match(daText, /Shelter- &amp; naturtur|Shelter- & naturtur/);
     assert.match(daText, /Restaurant- &amp; smileytjek|Restaurant- & smileytjek/);
     assert.match(daText, /Lejer- &amp; depositumstjek|Lejer- & depositumstjek/);
@@ -544,18 +555,31 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.equal(discovery.tools.length, 61);
     assert.equal(discovery.compactEndpoint, '/mcp/compact');
     assert.deepEqual(discovery.bundles, Object.keys(PUBLIC_BUNDLES));
-    assert.equal(discovery.prompts.length, 16);
-    assert.ok(discovery.prompts.includes('home_check'));
-    assert.ok(discovery.prompts.includes('used_car_check'));
-    assert.ok(discovery.prompts.includes('tenant_rights_check'));
-    assert.ok(discovery.prompts.includes('shelter_trip'));
-    assert.ok(discovery.prompts.includes('restaurant_check'));
-    assert.ok(discovery.prompts.includes('sail_harbour_plan'));
-    assert.ok(discovery.prompts.includes('tender_radar'));
-    assert.ok(discovery.prompts.includes('everyday_dk_helper'));
-    assert.ok(discovery.prompts.includes('sell_item'));
-    assert.ok(!discovery.prompts.includes('family_dinner_shop'));
-    assert.ok(!discovery.prompts.includes('budget_audit'));
+    assert.equal(discovery.prompts.length, 24);
+    for (const expectedPrompt of [
+      'home_check',
+      'used_car_check',
+      'tenant_rights_check',
+      'shelter_trip',
+      'restaurant_check',
+      'sail_harbour_plan',
+      'tender_radar',
+      'everyday_dk_helper',
+      'smart_buy_check',
+      'design_auction_hunt',
+      'home_energy_audit',
+      'moving_home_dk',
+      'court_and_gazette_check',
+      'political_fact_brief',
+      'road_and_island_trip',
+      'foraging_and_wildlife',
+      'sell_item',
+    ]) {
+      assert.ok(discovery.prompts.includes(expectedPrompt), `missing public prompt ${expectedPrompt}`);
+    }
+    for (const localOnly of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell']) {
+      assert.ok(!discovery.prompts.includes(localOnly), `public discovery must not include local prompt ${localOnly}`);
+    }
 
     for (const cardPath of ['/mcp/server-card', '/.well-known/mcp/server-card.json', '/.well-known/mcp.json']) {
       const cardRes = await fetch(`${base}${cardPath}`);
@@ -666,7 +690,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     for (const expected of discovery.prompts) {
       assert.match(promptsBody, new RegExp(`"${expected}"`), `missing public prompt ${expected}`);
     }
-    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit/);
+    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit|kids_week_prep|declutter_and_sell/);
 
     // Verify background hydration header is NOT counted, while /install.sh IS counted
     const bgRes = await fetch(`${base}/mcp`, {
@@ -693,7 +717,7 @@ test('health probes cover all 33 public modules with valid registered tools and 
   const publicTools = new Set(await listPublicToolNames());
   assert.equal(publicTools.size, 61);
   const publicPrompts = await listPublicPromptNames();
-  assert.equal(publicPrompts.length, 16);
+  assert.equal(publicPrompts.length, 24);
   assert.equal(PUBLIC_PROBES.length, 33);
   assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 23);
   assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 10);
@@ -1167,7 +1191,7 @@ test('BoligClient parses postcode rental medians and fetches live mortgage rates
   assert.equal(est.totalWithExpenseNetDkk, est.netMonthlyDkk + 3500);
 });
 
-test('all 19 portable SKILL.md files exist with valid YAML frontmatter', () => {
+test('all 29 portable SKILL.md files exist with valid YAML frontmatter', () => {
   const slugs = [
     'boligtjek',
     'biltjek',
@@ -1184,8 +1208,18 @@ test('all 19 portable SKILL.md files exist with valid YAML frontmatter', () => {
     'sejltur',
     'udbudstjek',
     'hverdagstjek',
+    'koebstjek',
+    'auktionsjagt',
+    'energitjek',
+    'flyttetjek',
+    'kredittjek',
+    'politikbrief',
+    'koeretur',
+    'naturjagt',
     'madplan-indkoeb',
     'oekonomitjek',
+    'boerneuge',
+    'ryd-op-saelg',
     'dk-ugeplan',
     'dk-tjek',
   ];
@@ -1235,6 +1269,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/llms\.txt<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/dk-tjek\/SKILL\.md<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/sheltertur\/SKILL\.md<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/koebstjek\/SKILL\.md<\/loc>/);
 
     // AI Catalog & ARD alias
     for (const path of ['/.well-known/ai-catalog.json', '/.well-known/ard.json']) {
@@ -1260,7 +1295,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const skillsIdx = (await skillsIdxRes.json()) as {
       skills: { name: string; type: string; url: string; digest: string; description: string }[];
     };
-    assert.equal(skillsIdx.skills.length, 19, 'should publish all 19 bundled skills');
+    assert.equal(skillsIdx.skills.length, 29, 'should publish all 29 bundled skills');
     for (const s of skillsIdx.skills) {
       assert.equal(s.type, 'skill-md');
       assert.match(s.url, /^https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/[a-z0-9-]+\/SKILL\.md$/);
@@ -2935,6 +2970,56 @@ test('local stdio dk_modules toggles modules live and emits notifications/tools/
   } finally {
     await client.close();
     await server.close();
+  }
+});
+
+test('all 10 new cross-service tool flows execute cleanly via MCP prompts/get (public + local)', async () => {
+  const pubServer = createPublicServer();
+  const [pubClientTx, pubServerTx] = InMemoryTransport.createLinkedPair();
+  const pubClient = new Client({ name: 'test-pub-flows', version: '1.0.0' });
+  await Promise.all([pubServer.connect(pubServerTx), pubClient.connect(pubClientTx)]);
+  try {
+    const pubPrompts = (await pubClient.listPrompts()).prompts.map((p) => p.name);
+    assert.equal(pubPrompts.length, 24);
+    const pubCases: [string, Record<string, string>, RegExp][] = [
+      ['smart_buy_check', { item: 'Sony WH-1000XM5', foreignPrice: '€289' }, /priser_search.*priser_offers.*dba_price_check.*bibliotek_search.*dk_currency_convert/s],
+      ['design_auction_hunt', { query: 'Wegner Y-stol', currency: 'EUR' }, /auktion_search.*dba_price_check.*dk_currency_convert/s],
+      ['home_energy_audit', { addressOrCity: '2300 København S', area: 'DK2' }, /bolig_bbr.*elpriser_today.*nettarif_lookup.*fjernvarme_priser/s],
+      ['moving_home_dk', { address: 'Rentemestervej 8, 2400 København NV' }, /dk_address_search.*dk_address_details.*bolig_bbr.*genbrugsplads_search/s],
+      ['court_and_gazette_check', { subject: '24256790' }, /cvr_lookup.*statstidende_latest.*statstidende_sections.*domme_search.*domme_get/s],
+      ['political_fact_brief', { topic: 'boligskat', politician: 'Mette Frederiksen' }, /dk_news.*ft_search_cases.*ft_search_politicians.*dst_search_tables/s],
+      ['road_and_island_trip', { destination: 'Samsø', fromArea: 'DK2' }, /broer_status.*dk_holidays.*dk_weather.*elpriser_today.*smiley_search/s],
+      ['foraging_and_wildlife', { speciesOrArea: 'kantarel', place: 'Silkeborg' }, /arter_species.*arter_observations.*udinaturen_nearby.*dk_weather/s],
+    ];
+    for (const [name, args, pattern] of pubCases) {
+      const res = await pubClient.getPrompt({ name, arguments: args });
+      const text = res.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+      assert.match(text, pattern, `unexpected prompt text for ${name}`);
+    }
+  } finally {
+    await pubClient.close();
+    await pubServer.close();
+  }
+
+  const localServer = createServer({ services: new Set(['kalender']), env: {} });
+  const [locClientTx, locServerTx] = InMemoryTransport.createLinkedPair();
+  const locClient = new Client({ name: 'test-local-flows', version: '1.0.0' });
+  await Promise.all([localServer.connect(locServerTx), locClient.connect(locClientTx)]);
+  try {
+    const locPrompts = (await locClient.listPrompts()).prompts.map((p) => p.name);
+    for (const expected of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell', 'smart_buy_check']) {
+      assert.ok(locPrompts.includes(expected), `missing local prompt ${expected}`);
+    }
+    const kidsRes = await locClient.getPrompt({ name: 'kids_week_prep', arguments: { place: 'Aarhus' } });
+    const kidsText = kidsRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    assert.match(kidsText, /aula_today.*holdsport_overview.*dk_holidays.*dk_weather.*dk_pollen_aqi/s);
+
+    const sellRes = await locClient.getPrompt({ name: 'declutter_and_sell', arguments: { items: 'iPad Air, defekt brødrister', cityOrZip: '2500 Valby' } });
+    const sellText = sellRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    assert.match(sellText, /priser_search.*dba_price_check.*affald_sort.*genbrugsplads_search.*dba_draft_ad/s);
+  } finally {
+    await locClient.close();
+    await localServer.close();
   }
 });
 

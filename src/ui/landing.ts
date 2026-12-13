@@ -49,9 +49,12 @@ interface ClientGuide {
   snippets: ClientSnippet[];
 }
 
+type WorkflowCategory = 'home' | 'shop' | 'civic' | 'nature' | 'everyday' | 'local';
+
 interface WorkflowCopy {
   key: string;
   scope: 'hosted' | 'local';
+  category: WorkflowCategory;
   promptName: string;
   skillSlug: string;
   badge: string;
@@ -109,6 +112,14 @@ interface LandingCopy {
   flowsH2: string;
   flowsSub: string;
   flowsFooterHtml: string;
+  flowFilterAria: string;
+  flowCatAll: string;
+  flowCatHome: string;
+  flowCatShop: string;
+  flowCatCivic: string;
+  flowCatNature: string;
+  flowCatEveryday: string;
+  flowCatLocal: string;
   copiedPrompt: string;
   moduleNames: Record<string, string>;
   copyUrl: string;
@@ -539,9 +550,17 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Built-in MCP prompts & portable agent skills',
       flowsH2: 'Ready-made Danish flows',
       flowsSub:
-        'The real value isn’t 61 isolated tools — it’s chaining them together. All 15 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
+        'The real value isn’t 61 isolated tools — it’s chaining them together. All 23 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
       flowsFooterHtml:
-        'Using Claude Code, Cursor, or Antigravity? Browse all 19 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
+        'Using Claude Code, Cursor, or Antigravity? Browse all 29 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
+      flowFilterAria: 'Filter Danish flows by category',
+      flowCatAll: 'All',
+      flowCatHome: 'Home & energy',
+      flowCatShop: 'Shop & cars',
+      flowCatCivic: 'Law & civic',
+      flowCatNature: 'Nature & trips',
+      flowCatEveryday: 'Everyday',
+      flowCatLocal: 'Local',
       copiedPrompt: 'Copied example prompt',
       moduleNames: {
         dba: 'DBA.dk',
@@ -596,7 +615,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: '2. Add personal accounts — 100% local',
       servicesSub: 'Optional: connect Bank, Aula, Holdsport, Nemlig, or DBA selling. Everything stays encrypted on your own machine.',
-      pubTag: 'Hosted · 33 modules · 61 tools · 15 flows',
+      pubTag: 'Hosted · 33 modules · 61 tools · 23 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -1278,6 +1297,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'home_check',
           scope: 'hosted',
+          category: 'home',
           promptName: 'home_check',
           skillSlug: 'boligtjek',
           badge: 'Hosted MCP Prompt · /home_check',
@@ -1296,6 +1316,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'used_car_check',
           scope: 'hosted',
+          category: 'shop',
           promptName: 'used_car_check',
           skillSlug: 'biltjek',
           badge: 'Hosted MCP Prompt · /used_car_check',
@@ -1314,6 +1335,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'company_check',
           scope: 'hosted',
+          category: 'civic',
           promptName: 'company_check',
           skillSlug: 'virksomhedstjek',
           badge: 'Hosted MCP Prompt · /company_check',
@@ -1332,6 +1354,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'tenant_rights_check',
           scope: 'hosted',
+          category: 'home',
           promptName: 'tenant_rights_check',
           skillSlug: 'lejertjek',
           badge: 'Hosted MCP Prompt · /tenant_rights_check',
@@ -1350,6 +1373,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'grocery_deal_hunt',
           scope: 'hosted',
+          category: 'shop',
           promptName: 'grocery_deal_hunt',
           skillSlug: 'indkoebstjek',
           badge: 'Hosted MCP Prompt · /grocery_deal_hunt',
@@ -1368,6 +1392,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'smart_power_plan',
           scope: 'hosted',
+          category: 'home',
           promptName: 'smart_power_plan',
           skillSlug: 'elplan',
           badge: 'Hosted MCP Prompt · /smart_power_plan',
@@ -1386,6 +1411,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'weekend_denmark',
           scope: 'hosted',
+          category: 'nature',
           promptName: 'weekend_denmark',
           skillSlug: 'weekend-dk',
           badge: 'Hosted MCP Prompt · /weekend_denmark',
@@ -1404,6 +1430,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'secondhand_bargain',
           scope: 'hosted',
+          category: 'shop',
           promptName: 'secondhand_bargain',
           skillSlug: 'brugtfund',
           badge: 'Hosted MCP Prompt · /secondhand_bargain',
@@ -1422,6 +1449,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'danish_morning_brief',
           scope: 'hosted',
+          category: 'everyday',
           promptName: 'danish_morning_brief',
           skillSlug: 'morgenbrief',
           badge: 'Hosted MCP Prompt · /danish_morning_brief',
@@ -1440,6 +1468,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'law_and_policy_brief',
           scope: 'hosted',
+          category: 'civic',
           promptName: 'law_and_policy_brief',
           skillSlug: 'lovtjek',
           badge: 'Hosted MCP Prompt · /law_and_policy_brief',
@@ -1458,6 +1487,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'shelter_trip',
           scope: 'hosted',
+          category: 'nature',
           promptName: 'shelter_trip',
           skillSlug: 'sheltertur',
           badge: 'Hosted MCP Prompt · /shelter_trip',
@@ -1476,6 +1506,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'restaurant_check',
           scope: 'hosted',
+          category: 'everyday',
           promptName: 'restaurant_check',
           skillSlug: 'restauranttjek',
           badge: 'Hosted MCP Prompt · /restaurant_check',
@@ -1494,6 +1525,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'sail_harbour_plan',
           scope: 'hosted',
+          category: 'nature',
           promptName: 'sail_harbour_plan',
           skillSlug: 'sejltur',
           badge: 'Hosted MCP Prompt · /sail_harbour_plan',
@@ -1512,6 +1544,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'tender_radar',
           scope: 'hosted',
+          category: 'civic',
           promptName: 'tender_radar',
           skillSlug: 'udbudstjek',
           badge: 'Hosted MCP Prompt · /tender_radar',
@@ -1530,6 +1563,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'everyday_dk_helper',
           scope: 'hosted',
+          category: 'everyday',
           promptName: 'everyday_dk_helper',
           skillSlug: 'hverdagstjek',
           badge: 'Hosted MCP Prompt · /everyday_dk_helper',
@@ -1543,11 +1577,164 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['True energy cost', 'Adds hourly grid delivery tariffs (Nettarif C) and district heating prices to your household picture.'],
           ],
           examplePrompt: 'Hverdagstjek: where do greasy pizza boxes go in Denmark, nearest genbrugsplads in Valby, and today’s Radius grid tariff?',
-          tools: ['affald_sort', 'genbrugsplads_search', 'medicin_search', 'bibliotek_search', 'nettarif_lookup', 'fjernvarme_priser'],
+          tools: ['affald_sort', 'genbrugsplads_search', 'medicin_search', 'medicin_info', 'bibliotek_search', 'nettarif_lookup', 'fjernvarme_priser'],
+        },
+        {
+          key: 'smart_buy_check',
+          scope: 'hosted',
+          category: 'shop',
+          promptName: 'smart_buy_check',
+          skillSlug: 'koebstjek',
+          badge: 'Hosted MCP Prompt · /smart_buy_check',
+          title: 'Smart buy check (Købstjek)',
+          shortDesc: 'New Danish retail prices vs. DBA/GulogGratis used value, free library loans & ECB currency.',
+          chain: 'priser_search → priser_offers → dba_price_check → bibliotek_search → dk_currency_convert',
+          sub: 'Compare live Danish shop offers (Prisjagt, Komplett, Elgiganten, Power) against second-hand market medians, foreign prices in DKK, and free library borrowing.',
+          steps: [
+            ['Best new Danish price', 'Checks Prisjagt.dk (100+ stores), Komplett, Elgiganten & Power for lowest in-stock total incl. shipping.'],
+            ['Used market savings', 'Benchmarks DBA p25–median–p75 and GulogGratis listings to quantify real second-hand savings.'],
+            ['Borrow or convert currency', 'Checks Bibliotek.dk/eReolen for books/games/films and converts EUR/USD/SEK webshop prices via ECB rates.'],
+          ],
+          examplePrompt: 'Run a Købstjek on Sony WH-1000XM5 — compare cheapest Danish retail store, used price on DBA, and €289 from Germany.',
+          tools: ['priser_search', 'priser_offers', 'priser_product', 'dba_price_check', 'gg_search', 'bibliotek_search', 'dk_currency_convert', 'cvr_search'],
+        },
+        {
+          key: 'design_auction_hunt',
+          scope: 'hosted',
+          category: 'shop',
+          promptName: 'design_auction_hunt',
+          skillSlug: 'auktionsjagt',
+          badge: 'Hosted MCP Prompt · /design_auction_hunt',
+          title: 'Danish design & auction hunt (Auktionsjagt)',
+          shortDesc: 'Compare Bruun Rasmussen auction lots & estimates against DBA & GulogGratis asking prices.',
+          chain: 'auktion_search → dba_price_check → dba_search → gg_search → dk_currency_convert',
+          sub: 'Benchmark Danish modern furniture, lighting, art, watches & Royal Copenhagen across live auctions and private Danish listings.',
+          steps: [
+            ['Scan Bruun Rasmussen lots', 'Pulls live auction estimates, current bids, and closing dates for your designer or piece.'],
+            ['Compare private market', 'Cross-checks DBA fair price percentiles and GulogGratis listings to spot undervalued pieces.'],
+            ['Buyer brief & currency', 'Reminds of auction buyer premium, converts DKK to EUR/USD on request, and lists provenance checks.'],
+          ],
+          examplePrompt: 'Run an Auktionsjagt for Hans J. Wegner Y-stol or PH 5 lampe across Bruun Rasmussen, DBA, and GulogGratis.',
+          tools: ['auktion_search', 'dba_price_check', 'dba_search', 'gg_search', 'dk_currency_convert'],
+        },
+        {
+          key: 'home_energy_audit',
+          scope: 'hosted',
+          category: 'home',
+          promptName: 'home_energy_audit',
+          skillSlug: 'energitjek',
+          badge: 'Hosted MCP Prompt · /home_energy_audit',
+          title: 'True home energy audit (Energitjek)',
+          shortDesc: 'All-in kWh price (spot + local DSO Nettarif C 17–21 peak) paired with district heating & BBR.',
+          chain: 'bolig_bbr → elpriser_today → nettarif_lookup → fjernvarme_priser → dk_weather',
+          sub: 'Goes beyond bare spot prices by adding your local DSO grid tariff (Radius, N1, Cerius, TREFOR…) and official Forsyningstilsynet district heating benchmarks.',
+          steps: [
+            ['BBR heating & energy label', 'Checks registered heating source, energy label, and living area for the home.'],
+            ['True all-in power price', 'Combines DK1/DK2 hourly spot prices with official 24-hour Nettarif C Lavlast/Højlast/Spidslast rates.'],
+            ['District heating benchmark', 'Compares your local fjernvarme utility (kr./MWh and annual 75/130 m² cost) against Danish peers.'],
+          ],
+          examplePrompt: 'Run an Energitjek for 2300 København S (DK2): true all-in kWh price tonight vs. 17–21 peak and HOFOR district heating cost.',
+          tools: ['bolig_bbr', 'elpriser_today', 'elpriser_cheapest', 'nettarif_lookup', 'fjernvarme_priser', 'dk_weather'],
+        },
+        {
+          key: 'moving_home_dk',
+          scope: 'hosted',
+          category: 'home',
+          promptName: 'moving_home_dk',
+          skillSlug: 'flyttetjek',
+          badge: 'Hosted MCP Prompt · /moving_home_dk',
+          title: 'Moving to a new address (Flyttetjek)',
+          shortDesc: 'DAR coordinates, BBR specs, local power & district heating, nearest Genbrugsplads & pools.',
+          chain: 'dk_address_details → bolig_bbr → nettarif_lookup → fjernvarme_priser → genbrugsplads_search',
+          sub: 'A complete relocation pack for any Danish address — utilities, recycling centres, neighbourhood pools, and outdoor spots in one call chain.',
+          steps: [
+            ['Official address & BBR', 'Verifies official DAR postcode, municipality, coordinates, living area, build year, and heating source.'],
+            ['Power, heating & recycling', 'Maps your local DSO grid tariff, district heating cost, and closest Genbrugsplads for moving boxes.'],
+            ['Local everyday spots', 'Surfaces nearby swimming pools, parks, and Udinaturen outdoor spots plus Danish moving reminders.'],
+          ],
+          examplePrompt: 'Run a Flyttetjek for moving to Rentemestervej 8, 2400 København NV.',
+          tools: ['dk_address_search', 'dk_address_details', 'bolig_bbr', 'nettarif_lookup', 'fjernvarme_priser', 'genbrugsplads_search', 'svoemmehal_search', 'udinaturen_nearby'],
+        },
+        {
+          key: 'court_and_gazette_check',
+          scope: 'hosted',
+          category: 'civic',
+          promptName: 'court_and_gazette_check',
+          skillSlug: 'kredittjek',
+          badge: 'Hosted MCP Prompt · /court_and_gazette_check',
+          title: 'Insolvency, court & gazette vet (Kredittjek)',
+          shortDesc: 'CVR status & owners paired with official Statstidende gazette notices & Domsdatabasen rulings.',
+          chain: 'cvr_lookup → statstidende_latest → statstidende_sections → domme_search → domme_get',
+          sub: 'Deep public-register due diligence on a contractor, developer, supplier, or dispute using CVR, Civilstyrelsen’s Statstidende, and published Danish court judgments.',
+          steps: [
+            ['CVR legal status', 'Checks company status (NORMAL vs. KONKURS/TVANGSOPLØSNING), age, staff count, owners, and leadership.'],
+            ['Statstidende gazette', 'Pulls today’s Civilstyrelsen gazette breakdown, konkurs/tvangsauktion rubrikker, and direct search links.'],
+            ['Published court rulings', 'Searches Domsdatabasen and inspects full case metadata and appeal status (Endelig vs. Appelleret).'],
+          ],
+          examplePrompt: 'Run a Kredittjek on a Danish building dispute or company: check CVR, Statstidende konkurs links, and Domsdatabasen rulings.',
+          tools: ['cvr_search', 'cvr_lookup', 'statstidende_latest', 'statstidende_sections', 'domme_search', 'domme_get'],
+        },
+        {
+          key: 'political_fact_brief',
+          scope: 'hosted',
+          category: 'civic',
+          promptName: 'political_fact_brief',
+          skillSlug: 'politikbrief',
+          badge: 'Hosted MCP Prompt · /political_fact_brief',
+          title: 'Politics & data brief (Politikbrief)',
+          shortDesc: 'DR Nyheder paired with Folketinget bills, MPs/parties, Statistics Denmark figures & law.',
+          chain: 'dk_news → ft_search_cases → ft_search_politicians → dst_query_data → love_search',
+          sub: 'Grounds any Danish political debate or breaking story in primary sources: public-service news, parliament records, StatBank numbers, and current statutes.',
+          steps: [
+            ['News & Parliament', 'Combines latest DR Nyheder reporting with active Folketinget bills (L/B) and official MP/party lookups.'],
+            ['Official StatBank numbers', 'Queries Statistics Denmark tables directly so debates are anchored in real public figures.'],
+            ['Governing law', 'Links the active statute on Retsinformation.dk with a neutral, citation-first summary.'],
+          ],
+          examplePrompt: 'Build a Politikbrief on "boligskat" with recent DR headlines, Folketinget bills, and Statistics Denmark data.',
+          tools: ['dk_news', 'ft_search_cases', 'ft_search_politicians', 'dst_search_tables', 'dst_query_data', 'love_search'],
+        },
+        {
+          key: 'road_and_island_trip',
+          scope: 'hosted',
+          category: 'nature',
+          promptName: 'road_and_island_trip',
+          skillSlug: 'koeretur',
+          badge: 'Hosted MCP Prompt · /road_and_island_trip',
+          title: 'Road trip & island crossing (Køretur)',
+          shortDesc: 'Live Storebælt/Øresund wind warnings, island ferries, DMI road weather, EV power & cafés.',
+          chain: 'broer_status → dk_holidays → dk_weather → elpriser_today → udinaturen_nearby → smiley_search',
+          sub: 'Checks bridge wind alerts, island ferry operators, holiday traffic weeks, EV charging timing, scenic outdoor stops, and Smiley-checked cafés along your route.',
+          steps: [
+            ['Bridges & island ferries', 'Checks live Storebælt/Øresundsbron advisories and ferry links (Bornholm, Samsø, Ærø, Fanø, Molslinjen).'],
+            ['Weather, holidays & EV power', 'Combines ISO week/holiday traffic context, DMI crosswind/rain forecast, and cheap home-charging hours.'],
+            ['Scenic & Smiley stops', 'Surfaces nearby coastal nature stops and Fødevarestyrelsen Smiley-checked bakeries or cafés.'],
+          ],
+          examplePrompt: 'Plan a Køretur from DK2 to Samsø this weekend: Storebælt status, ferry info, DMI wind, EV charging window, and a Smiley-checked café.',
+          tools: ['broer_status', 'dk_holidays', 'dk_weather', 'elpriser_today', 'udinaturen_nearby', 'smiley_search'],
+        },
+        {
+          key: 'foraging_and_wildlife',
+          scope: 'hosted',
+          category: 'nature',
+          promptName: 'foraging_and_wildlife',
+          skillSlug: 'naturjagt',
+          badge: 'Hosted MCP Prompt · /foraging_and_wildlife',
+          title: 'Foraging & wildlife guide (Naturjagt)',
+          shortDesc: 'Arter.dk & Svampeatlas species taxonomy and local sightings paired with forests & weather.',
+          chain: 'arter_species → arter_observations → udinaturen_nearby → dk_weather → dk_pollen_aqi',
+          sub: 'Plans a Danish mushroom, wild herb, or birdwatching outing using 1.2M+ verified Arter.dk & Danmarks Svampeatlas observations (with strict safety warnings).',
+          steps: [
+            ['Species & Danish sightings', 'Looks up official taxonomy and recent verified Arter.dk / Svampeatlas sightings near your forest or coast.'],
+            ['Public forests & trails', 'Finds nearby Udinaturen shelters, campfires, and public nature access points.'],
+            ['Moisture, wind & sunset', 'Checks DMI weather and daylight hours so you time the outing cleanly (never eat wild mushrooms without certain ID).'],
+          ],
+          examplePrompt: 'Plan a Naturjagt for kantarel near Silkeborg: check Svampeatlas sightings, nearby forests, DMI rain, and sunset.',
+          tools: ['arter_species', 'arter_observations', 'udinaturen_nearby', 'dk_weather', 'dk_pollen_aqi'],
         },
         {
           key: 'family_dinner_shop',
           scope: 'local',
+          category: 'local',
           promptName: 'family_dinner_shop',
           skillSlug: 'madplan-indkoeb',
           badge: 'Local + Public · /family_dinner_shop',
@@ -1566,6 +1753,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'budget_audit',
           scope: 'local',
+          category: 'local',
           promptName: 'budget_audit',
           skillSlug: 'oekonomitjek',
           badge: 'Local + Public · /budget_audit',
@@ -1580,6 +1768,44 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           examplePrompt: 'Run an Økonomitjek over the last 90 days and compare my recurring costs against current Danish rates.',
           tools: ['bank_balances', 'bank_spending_summary', 'bolig_mortgage_rates', 'dst_search_tables', 'elpriser_today'],
+        },
+        {
+          key: 'kids_week_prep',
+          scope: 'local',
+          category: 'local',
+          promptName: 'kids_week_prep',
+          skillSlug: 'boerneuge',
+          badge: 'Local + Public · /kids_week_prep',
+          title: 'Kids’ week & gear prep (Børneuge)',
+          shortDesc: 'Combines Aula school/daycare, Holdsport sports & DMI rain/wind into a daily packing list.',
+          chain: 'aula + holdsport → dk_holidays → dk_weather → dk_pollen_aqi',
+          sub: 'Turns Sunday night into a calm Mon–Sun family overview: school events, training pickups, unanswered RSVPs, and exact rainwear/allergy gear per day.',
+          steps: [
+            ['School & sports sync', 'Reads Aula calendar/messages and Holdsport practices locally, flagging unanswered RSVPs cleanly.'],
+            ['Weather-to-gear translation', 'Checks 5-day DMI rain, wind, temperature, and pollen to recommend regntøj, boots, or sunscreen.'],
+            ['Approval-first actions', 'Never RSVPs or sends messages without showing a preview and getting your explicit yes.'],
+          ],
+          examplePrompt: 'Build our Børneuge & pakkeliste for next week in København from Aula, Holdsport, and DMI weather.',
+          tools: ['dk_status', 'aula_today', 'aula_calendar', 'aula_messages', 'holdsport_overview', 'dk_holidays', 'dk_weather', 'dk_pollen_aqi'],
+        },
+        {
+          key: 'declutter_and_sell',
+          scope: 'local',
+          category: 'local',
+          promptName: 'declutter_and_sell',
+          skillSlug: 'ryd-op-saelg',
+          badge: 'Local + Public · /declutter_and_sell',
+          title: 'Declutter, price & sell (Ryd op & sælg)',
+          shortDesc: 'Benchmarks retail vs. DBA used value, drafts local DBA ads & maps unsellable items to waste fractions.',
+          chain: 'priser_search → dba_price_check → dba_draft_ad → affald_sort → genbrugsplads_search',
+          sub: 'Triages clutter into "worth selling" (with fair DKK pricing and approval-gated DBA drafts) vs. "recycle" (with Denmark’s 10 waste fractions and nearest Genbrugsplads).',
+          steps: [
+            ['Retail vs. resale check', 'Compares current Danish retail prices (Prisjagt) against DBA p25–median–p75 and GulogGratis comps.'],
+            ['Ready-to-approve DBA drafts', 'Picks the right DBA category and drafts honest Danish titles/descriptions locally before publishing.'],
+            ['Exact Danish recycling', 'Maps broken or low-value items to Miljøstyrelsen’s 10 waste fractions and locates your nearest Genbrugsplads.'],
+          ],
+          examplePrompt: 'Ryd op & sælg near 2500 Valby: iPad Air 2022, kids balance bike, and a broken toaster.',
+          tools: ['priser_search', 'dba_price_check', 'gg_search', 'dba_filters', 'dba_draft_ad', 'affald_sort', 'genbrugsplads_search'],
         },
       ],
     },
@@ -1638,9 +1864,17 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Indbyggede MCP-prompts & bærbare agent-skills',
       flowsH2: 'Færdige danske flows',
       flowsSub:
-        'Den virkelige værdi er ikke 61 enkelte værktøjer — det er at kæde dem sammen. Alle 15 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
+        'Den virkelige værdi er ikke 61 enkelte værktøjer — det er at kæde dem sammen. Alle 23 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
       flowsFooterHtml:
-        'Bruger du Claude Code, Cursor eller Antigravity? Se alle 19 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
+        'Bruger du Claude Code, Cursor eller Antigravity? Se alle 29 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
+      flowFilterAria: 'Filtrér danske flows efter kategori',
+      flowCatAll: 'Alle flows',
+      flowCatHome: 'Bolig & energi',
+      flowCatShop: 'Indkøb & bil',
+      flowCatCivic: 'Lov & samfund',
+      flowCatNature: 'Natur & ture',
+      flowCatEveryday: 'Hverdag',
+      flowCatLocal: 'Lokale konti',
       copiedPrompt: 'Eksempelprompt kopieret',
       moduleNames: {
         dba: 'DBA.dk',
@@ -1695,7 +1929,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: '2. Tilføj personlige konti — 100 % lokalt',
       servicesSub: 'Valgfrit: kobl Bank, Aula, Holdsport, Nemlig eller DBA-salg på. Alt forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 33 moduler · 61 værktøjer · 15 flows',
+      pubTag: 'Hostet · 33 moduler · 61 værktøjer · 23 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -2377,6 +2611,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'home_check',
           scope: 'hosted',
+          category: 'home',
           promptName: 'home_check',
           skillSlug: 'boligtjek',
           badge: 'Hostet MCP-prompt · /home_check',
@@ -2395,6 +2630,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'used_car_check',
           scope: 'hosted',
+          category: 'shop',
           promptName: 'used_car_check',
           skillSlug: 'biltjek',
           badge: 'Hostet MCP-prompt · /used_car_check',
@@ -2413,6 +2649,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'company_check',
           scope: 'hosted',
+          category: 'civic',
           promptName: 'company_check',
           skillSlug: 'virksomhedstjek',
           badge: 'Hostet MCP-prompt · /company_check',
@@ -2431,6 +2668,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'tenant_rights_check',
           scope: 'hosted',
+          category: 'home',
           promptName: 'tenant_rights_check',
           skillSlug: 'lejertjek',
           badge: 'Hostet MCP-prompt · /tenant_rights_check',
@@ -2449,6 +2687,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'grocery_deal_hunt',
           scope: 'hosted',
+          category: 'shop',
           promptName: 'grocery_deal_hunt',
           skillSlug: 'indkoebstjek',
           badge: 'Hostet MCP-prompt · /grocery_deal_hunt',
@@ -2467,6 +2706,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'smart_power_plan',
           scope: 'hosted',
+          category: 'home',
           promptName: 'smart_power_plan',
           skillSlug: 'elplan',
           badge: 'Hostet MCP-prompt · /smart_power_plan',
@@ -2485,6 +2725,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'weekend_denmark',
           scope: 'hosted',
+          category: 'nature',
           promptName: 'weekend_denmark',
           skillSlug: 'weekend-dk',
           badge: 'Hostet MCP-prompt · /weekend_denmark',
@@ -2503,6 +2744,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'secondhand_bargain',
           scope: 'hosted',
+          category: 'shop',
           promptName: 'secondhand_bargain',
           skillSlug: 'brugtfund',
           badge: 'Hostet MCP-prompt · /secondhand_bargain',
@@ -2521,6 +2763,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'danish_morning_brief',
           scope: 'hosted',
+          category: 'everyday',
           promptName: 'danish_morning_brief',
           skillSlug: 'morgenbrief',
           badge: 'Hostet MCP-prompt · /danish_morning_brief',
@@ -2539,6 +2782,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'law_and_policy_brief',
           scope: 'hosted',
+          category: 'civic',
           promptName: 'law_and_policy_brief',
           skillSlug: 'lovtjek',
           badge: 'Hostet MCP-prompt · /law_and_policy_brief',
@@ -2557,6 +2801,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'shelter_trip',
           scope: 'hosted',
+          category: 'nature',
           promptName: 'shelter_trip',
           skillSlug: 'sheltertur',
           badge: 'Hostet MCP-prompt · /shelter_trip',
@@ -2575,6 +2820,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'restaurant_check',
           scope: 'hosted',
+          category: 'everyday',
           promptName: 'restaurant_check',
           skillSlug: 'restauranttjek',
           badge: 'Hostet MCP-prompt · /restaurant_check',
@@ -2593,6 +2839,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'sail_harbour_plan',
           scope: 'hosted',
+          category: 'nature',
           promptName: 'sail_harbour_plan',
           skillSlug: 'sejltur',
           badge: 'Hostet MCP-prompt · /sail_harbour_plan',
@@ -2611,6 +2858,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'tender_radar',
           scope: 'hosted',
+          category: 'civic',
           promptName: 'tender_radar',
           skillSlug: 'udbudstjek',
           badge: 'Hostet MCP-prompt · /tender_radar',
@@ -2629,6 +2877,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'everyday_dk_helper',
           scope: 'hosted',
+          category: 'everyday',
           promptName: 'everyday_dk_helper',
           skillSlug: 'hverdagstjek',
           badge: 'Hostet MCP-prompt · /everyday_dk_helper',
@@ -2642,11 +2891,164 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Nettarif & fjernvarme', 'Viser dit netselskabs 24-timers nettarif (inkl. 17–21 spids) og fjernvarmepriser.'],
           ],
           examplePrompt: 'Hverdagstjek: hvor skal fedtede pizzabakker sorteres, nærmeste genbrugsplads i Valby, og Radius’ nettarif i dag?',
-          tools: ['affald_sort', 'genbrugsplads_search', 'medicin_search', 'bibliotek_search', 'nettarif_lookup', 'fjernvarme_priser'],
+          tools: ['affald_sort', 'genbrugsplads_search', 'medicin_search', 'medicin_info', 'bibliotek_search', 'nettarif_lookup', 'fjernvarme_priser'],
+        },
+        {
+          key: 'smart_buy_check',
+          scope: 'hosted',
+          category: 'shop',
+          promptName: 'smart_buy_check',
+          skillSlug: 'koebstjek',
+          badge: 'Hostet MCP-prompt · /smart_buy_check',
+          title: 'Købstjek (ny vs. brugt vs. lån)',
+          shortDesc: 'Danske butikspriser op mod DBA/GulogGratis brugtpris, gratis bibliotekslån & ECB-valuta.',
+          chain: 'priser_search → priser_offers → dba_price_check → bibliotek_search → dk_currency_convert',
+          sub: 'Sammenligner live danske priser (Prisjagt, Komplett, Elgiganten, Power) med brugtmarkedet, udenlandske webshops i DKK og gratis lån på biblioteket.',
+          steps: [
+            ['Billigste nye danske pris', 'Tjekker Prisjagt.dk (100+ butikker), Komplett, Elgiganten og Power inkl. fragt og lagerstatus.'],
+            ['Besparelse ved brugt', 'Beregner DBA’s p25–median–p75 og GulogGratis for at måle den reelle brugtbesparelse.'],
+            ['Bibliotek & valuta', 'Tjekker Bibliotek.dk/eReolen for bøger/spil/film og omregner EUR/USD/SEK med ECB-kurser.'],
+          ],
+          examplePrompt: 'Lav et Købstjek på Sony WH-1000XM5 — sammenlign billigste danske butik, brugtpris på DBA og €289 fra Tyskland.',
+          tools: ['priser_search', 'priser_offers', 'priser_product', 'dba_price_check', 'gg_search', 'bibliotek_search', 'dk_currency_convert', 'cvr_search'],
+        },
+        {
+          key: 'design_auction_hunt',
+          scope: 'hosted',
+          category: 'shop',
+          promptName: 'design_auction_hunt',
+          skillSlug: 'auktionsjagt',
+          badge: 'Hostet MCP-prompt · /design_auction_hunt',
+          title: 'Dansk design & auktionsjagt',
+          shortDesc: 'Sammenlign Bruun Rasmussen-auktioner og vurderinger med DBA & GulogGratis.',
+          chain: 'auktion_search → dba_price_check → dba_search → gg_search → dk_currency_convert',
+          sub: 'Find undervurderede danske designklassikere, lamper, kunst, ure og Royal Copenhagen på tværs af auktioner og privatmarkedet.',
+          steps: [
+            ['Scan Bruun Rasmussen', 'Henter aktuelle auktioner, vurderinger, højeste bud og sluttider for designeren eller emnet.'],
+            ['Sammenlign privatmarkedet', 'Måler mod DBA’s prisspænd og GulogGratis-annoncer for at spotte de bedste køb.'],
+            ['Salær, valuta & stand', 'Husker købersalær, omregner til EUR/USD ved behov og opstiller stand-/provenienstjek.'],
+          ],
+          examplePrompt: 'Lav en Auktionsjagt på Hans J. Wegner Y-stol eller PH 5 lampe på tværs af Bruun Rasmussen, DBA og GulogGratis.',
+          tools: ['auktion_search', 'dba_price_check', 'dba_search', 'gg_search', 'dk_currency_convert'],
+        },
+        {
+          key: 'home_energy_audit',
+          scope: 'hosted',
+          category: 'home',
+          promptName: 'home_energy_audit',
+          skillSlug: 'energitjek',
+          badge: 'Hostet MCP-prompt · /home_energy_audit',
+          title: 'Fuldt bolig- & energitjek',
+          shortDesc: 'Fuld kWh-pris (spot + lokal Nettarif C kl. 17–21) koblet med fjernvarmepriser & BBR.',
+          chain: 'bolig_bbr → elpriser_today → nettarif_lookup → fjernvarme_priser → dk_weather',
+          sub: 'Går bag om den rå spotpris ved at lægge dit lokale netselskabs tariffer (Radius, N1, Cerius, TREFOR…) og Forsyningstilsynets fjernvarmepriser oveni.',
+          steps: [
+            ['BBR-varme & energimærke', 'Tjekker boligens varmekilde, energimærke og boligareal i BBR.'],
+            ['Fuld timepris på strøm', 'Lægger DK1/DK2-spotpris sammen med officiel 24-timers Nettarif C (lavlast/højlast/spidslast).'],
+            ['Fjernvarme-benchmark', 'Sammenligner dit lokale fjernvarmeværk (kr./MWh og årlig pris for 75/130 m²) med landsgennemsnittet.'],
+          ],
+          examplePrompt: 'Lav et Energitjek for 2300 København S (DK2): fuld kWh-pris i nat vs. kl. 17–21 samt HOFOR fjernvarmepris.',
+          tools: ['bolig_bbr', 'elpriser_today', 'elpriser_cheapest', 'nettarif_lookup', 'fjernvarme_priser', 'dk_weather'],
+        },
+        {
+          key: 'moving_home_dk',
+          scope: 'hosted',
+          category: 'home',
+          promptName: 'moving_home_dk',
+          skillSlug: 'flyttetjek',
+          badge: 'Hostet MCP-prompt · /moving_home_dk',
+          title: 'Flyttetjek til ny adresse',
+          shortDesc: 'DAR-koordinater, BBR-fakta, lokalt elnet & fjernvarme, nærmeste genbrugsplads & svømmehal.',
+          chain: 'dk_address_details → bolig_bbr → nettarif_lookup → fjernvarme_priser → genbrugsplads_search',
+          sub: 'En samlet flyttepakke til enhver dansk adresse — forsyning, genbrugsplads, lokale svømmehaller og naturområder i én kæde.',
+          steps: [
+            ['Officiel adresse & BBR', 'Bekræfter postnummer, kommune, koordinater, m², byggeår og opvarmning.'],
+            ['Strøm, varme & affald', 'Finder lokalt netselskab, fjernvarmepris og nærmeste genbrugsplads til flyttekasser.'],
+            ['Nærområde & huskeliste', 'Viser nærliggende svømmehaller og Udinaturen-steder samt dansk flyttetjekliste (folkeregister 5 dage).'],
+          ],
+          examplePrompt: 'Lav et Flyttetjek til min nye adresse: Rentemestervej 8, 2400 København NV.',
+          tools: ['dk_address_search', 'dk_address_details', 'bolig_bbr', 'nettarif_lookup', 'fjernvarme_priser', 'genbrugsplads_search', 'svoemmehal_search', 'udinaturen_nearby'],
+        },
+        {
+          key: 'court_and_gazette_check',
+          scope: 'hosted',
+          category: 'civic',
+          promptName: 'court_and_gazette_check',
+          skillSlug: 'kredittjek',
+          badge: 'Hostet MCP-prompt · /court_and_gazette_check',
+          title: 'Konkurs-, doms- & kredittjek',
+          shortDesc: 'CVR-status & ejere koblet med officielle Statstidende-kundgørelser og Domsdatabasen.',
+          chain: 'cvr_lookup → statstidende_latest → statstidende_sections → domme_search → domme_get',
+          sub: 'Dybdegående offentligt registertjek på en entreprenør, leverandør, udlejer eller tvist via CVR, Statstidende og danske domme.',
+          steps: [
+            ['CVR-status & ejerkreds', 'Tjekker om selskabet er NORMAL, UNDER KONKURS eller TVANGSOPLØSNING, samt alder og ledelse.'],
+            ['Statstidende-kundgørelser', 'Henter dagens udgave fra Civilstyrelsen, konkurs-/tvangsauktionsrubrikker og direkte søgelinks.'],
+            ['Offentliggjorte domme', 'Søger i Domsdatabasen og tjekker instans, ankesstatus (Endelig/Appelleret) og resumé.'],
+          ],
+          examplePrompt: 'Lav et Kredittjek på en dansk byggesag eller virksomhed: tjek CVR, Statstidende-konkurslinks og Domsdatabasen.',
+          tools: ['cvr_search', 'cvr_lookup', 'statstidende_latest', 'statstidende_sections', 'domme_search', 'domme_get'],
+        },
+        {
+          key: 'political_fact_brief',
+          scope: 'hosted',
+          category: 'civic',
+          promptName: 'political_fact_brief',
+          skillSlug: 'politikbrief',
+          badge: 'Hostet MCP-prompt · /political_fact_brief',
+          title: 'Politik- & faktabrief',
+          shortDesc: 'DR Nyheder koblet med Folketingets lovforslag, politikere, Danmarks Statistik & lovtekst.',
+          chain: 'dk_news → ft_search_cases → ft_search_politicians → dst_query_data → love_search',
+          sub: 'Forankrer enhver dansk politisk debat eller nyhed i primærkilder: DR-dækning, folketingsdokumenter, Statistikbanken og gældende lov.',
+          steps: [
+            ['Nyheder & Folketinget', 'Samler aktuel DR-dækning med aktive lovforslag (L/B) og officielle opslag på folketingsmedlemmer/partier.'],
+            ['Tal fra Danmarks Statistik', 'Henter officielle tal direkte fra Statistikbanken, så debatten måles mod fakta.'],
+            ['Gældende lovgivning', 'Linker den gældende lov på Retsinformation.dk i et nøgternt, kildebelagt overblik.'],
+          ],
+          examplePrompt: 'Lav et Politikbrief om "boligskat" med seneste DR-nyheder, lovforslag i Folketinget og tal fra Danmarks Statistik.',
+          tools: ['dk_news', 'ft_search_cases', 'ft_search_politicians', 'dst_search_tables', 'dst_query_data', 'love_search'],
+        },
+        {
+          key: 'road_and_island_trip',
+          scope: 'hosted',
+          category: 'nature',
+          promptName: 'road_and_island_trip',
+          skillSlug: 'koeretur',
+          badge: 'Hostet MCP-prompt · /road_and_island_trip',
+          title: 'Køretur & ø-færgetjek',
+          shortDesc: 'Live Storebælt/Øresund-vindvarsler, ø-færger, DMI-vejr, elbil-ladning & Smiley-caféer.',
+          chain: 'broer_status → dk_holidays → dk_weather → elpriser_today → udinaturen_nearby → smiley_search',
+          sub: 'Tjekker brostatus, ø-færger, helligdags- og ferieuger, vind på vejen, billig elbil-ladning, naturstop og Smiley-tjekkede bagerier på ruten.',
+          steps: [
+            ['Broer & ø-færger', 'Tjekker live vindvarsler på Storebælt/Øresundsbron og relevante færger (Bornholm, Samsø, Ærø, Fanø, Molslinjen).'],
+            ['Vejr, ferieuger & elbil', 'Kombinerer ugenummer/helligdage, DMI sidevind/regn og billigste hjemmeladning før afgang.'],
+            ['Natur- & kaffestop', 'Finder kyst-/naturstop på Udinaturen og Fødevarestyrelsen Smiley-tjekkede caféer undervejs.'],
+          ],
+          examplePrompt: 'Planlæg en Køretur fra DK2 til Samsø i weekenden: Storebælt-status, færgeinfo, DMI-vind, elbil-ladning og en Smiley-tjekket café.',
+          tools: ['broer_status', 'dk_holidays', 'dk_weather', 'elpriser_today', 'udinaturen_nearby', 'smiley_search'],
+        },
+        {
+          key: 'foraging_and_wildlife',
+          scope: 'hosted',
+          category: 'nature',
+          promptName: 'foraging_and_wildlife',
+          skillSlug: 'naturjagt',
+          badge: 'Hostet MCP-prompt · /foraging_and_wildlife',
+          title: 'Svampe-, urte- & fuglejagt',
+          shortDesc: 'Arter.dk & Svampeatlas taksonomi og lokale fund koblet med skove, vejr & solnedgang.',
+          chain: 'arter_species → arter_observations → udinaturen_nearby → dk_weather → dk_pollen_aqi',
+          sub: 'Planlægger din næste svampe-, ramsløgs- eller fugletur ud fra 1,2 mio.+ officielle fund på Arter.dk & Svampeatlas (altid med svampeadvarsel).',
+          steps: [
+            ['Art & lokale fund', 'Slår taksonomi og seneste verificerede fund op på Arter.dk og Danmarks Svampeatlas i området.'],
+            ['Skove & friluftsliv', 'Finder nærliggende Udinaturen-shelters, bålpladser og offentlig skovadgang.'],
+            ['Fugt, vind & solnedgang', 'Tjekker DMI-vejr og dagslys (spis aldrig vilde svampe uden 100 % sikker artsbestemmelse).'],
+          ],
+          examplePrompt: 'Planlæg en Naturjagt efter kantarel ved Silkeborg: tjek Svampeatlas-fund, nærliggende skove, DMI-regn og solnedgang.',
+          tools: ['arter_species', 'arter_observations', 'udinaturen_nearby', 'dk_weather', 'dk_pollen_aqi'],
         },
         {
           key: 'family_dinner_shop',
           scope: 'local',
+          category: 'local',
           promptName: 'family_dinner_shop',
           skillSlug: 'madplan-indkoeb',
           badge: 'Lokalt + offentligt · /family_dinner_shop',
@@ -2665,6 +3067,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         {
           key: 'budget_audit',
           scope: 'local',
+          category: 'local',
           promptName: 'budget_audit',
           skillSlug: 'oekonomitjek',
           badge: 'Lokalt + offentligt · /budget_audit',
@@ -2679,6 +3082,44 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           examplePrompt: 'Lav et Økonomitjek for de sidste 90 dage og sammenlign mine faste udgifter med aktuelle danske renter.',
           tools: ['bank_balances', 'bank_spending_summary', 'bolig_mortgage_rates', 'dst_search_tables', 'elpriser_today'],
+        },
+        {
+          key: 'kids_week_prep',
+          scope: 'local',
+          category: 'local',
+          promptName: 'kids_week_prep',
+          skillSlug: 'boerneuge',
+          badge: 'Lokalt + offentligt · /kids_week_prep',
+          title: 'Børneuge & pakkeliste',
+          shortDesc: 'Samler Aula, Holdsport og DMI-regn/vind til et roligt dags-for-dags familieoverblik.',
+          chain: 'aula + holdsport → dk_holidays → dk_weather → dk_pollen_aqi',
+          sub: 'Gør søndag aften til en komplet man–søn familieoversigt: udflugter, træning, ubesvarede tilmeldinger og konkret regntøj/pollen-tjekliste.',
+          steps: [
+            ['Skole & sport lokalt', 'Læser Aula-kalender/beskeder og Holdsport-aktiviteter lokalt og samler ubesvarede tilmeldinger.'],
+            ['Vejr oversat til tøj', 'Tjekker 5-dages DMI-regn, vind, temperatur og pollen for regntøj, støvler eller solcreme.'],
+            ['Altid godkendelse først', 'Tilmelder eller svarer aldrig på noget uden din udtrykkelige godkendelse.'],
+          ],
+          examplePrompt: 'Lav vores Børneuge & pakkeliste for næste uge i København ud fra Aula, Holdsport og DMI-vejr.',
+          tools: ['dk_status', 'aula_today', 'aula_calendar', 'aula_messages', 'holdsport_overview', 'dk_holidays', 'dk_weather', 'dk_pollen_aqi'],
+        },
+        {
+          key: 'declutter_and_sell',
+          scope: 'local',
+          category: 'local',
+          promptName: 'declutter_and_sell',
+          skillSlug: 'ryd-op-saelg',
+          badge: 'Lokalt + offentligt · /declutter_and_sell',
+          title: 'Ryd op, prissæt & sælg',
+          shortDesc: 'Sammenligner nypris med DBA-brugtværdi, laver DBA-kladde og affaldssorterer resten.',
+          chain: 'priser_search → dba_price_check → dba_draft_ad → affald_sort → genbrugsplads_search',
+          sub: 'Opdeler ting derhjemme i "sælg på DBA" (med realistisk pris og lokale kladder til godkendelse) og "genbrug" (med de 10 affaldsfraktioner + nærmeste genbrugsplads).',
+          steps: [
+            ['Nypris vs. brugtværdi', 'Sammenligner aktuel dansk nypris (Prisjagt) med DBA p25–median–p75 og GulogGratis.'],
+            ['Klar til DBA-kladde', 'Finder bedste DBA-kategori og skriver ærlige danske annoncetekster lokalt før udgivelse.'],
+            ['Præcis affaldssortering', 'Matcher defekte ting til Miljøstyrelsens 10 affaldsfraktioner og nærmeste genbrugsplads.'],
+          ],
+          examplePrompt: 'Ryd op & sælg ved 2500 Valby: iPad Air 2022, børneløbecykel og en defekt brødrister.',
+          tools: ['priser_search', 'dba_price_check', 'gg_search', 'dba_filters', 'dba_draft_ad', 'affald_sort', 'genbrugsplads_search'],
         },
       ],
     },
@@ -5639,11 +6080,29 @@ ${pubTilesHtml}
       <div class="section-kicker" data-i18n="flowsKicker">${c.flowsKicker}</div>
       <h2 data-i18n="flowsH2">${c.flowsH2}</h2>
       <p class="section-sub" data-i18n="flowsSub">${c.flowsSub}</p>
+      <div class="svc-filters" id="flowFilters" role="tablist" aria-label="${escapeHtml(c.flowFilterAria)}">
+        ${(
+          [
+            ['all', 'flowCatAll', c.workflows.length],
+            ['home', 'flowCatHome', c.workflows.filter((w) => w.category === 'home').length],
+            ['shop', 'flowCatShop', c.workflows.filter((w) => w.category === 'shop').length],
+            ['civic', 'flowCatCivic', c.workflows.filter((w) => w.category === 'civic').length],
+            ['nature', 'flowCatNature', c.workflows.filter((w) => w.category === 'nature').length],
+            ['everyday', 'flowCatEveryday', c.workflows.filter((w) => w.category === 'everyday').length],
+            ['local', 'flowCatLocal', c.workflows.filter((w) => w.category === 'local').length],
+          ] as const
+        )
+          .map(
+            ([cat, key, count]) => `
+          <button class="svc-filter${cat === 'all' ? ' on' : ''}" type="button" role="tab" aria-selected="${cat === 'all' ? 'true' : 'false'}" data-flow-filter="${cat}"><span data-i18n="${key}">${escapeHtml(c[key])}</span><span class="svc-filter-count">${count}</span></button>`,
+          )
+          .join('')}
+      </div>
       <div class="flow-grid" id="flowGrid">
         ${c.workflows
           .map(
             (w) => `
-          <button class="flow-card${w.scope === 'local' ? ' local' : ''}" type="button" data-workflow="${escapeHtml(w.key)}">
+          <button class="flow-card${w.scope === 'local' ? ' local' : ''}" type="button" data-workflow="${escapeHtml(w.key)}" data-flow-cat="${escapeHtml(w.category)}">
             <div class="flow-meta">
               <span class="flow-scope">${w.scope === 'local' ? (lang === 'da' ? 'Lokalt + offentligt' : 'Local + public') : lang === 'da' ? 'Hostet' : 'Hosted'}</span>
               <span>/${escapeHtml(w.promptName)}</span>
@@ -5818,6 +6277,7 @@ ${pubTilesHtml}
     let activeClientKey = 'chatgpt';
     let activeServiceKey = null;
     let activeWorkflowKey = null;
+    let activeFlowCat = 'all';
     let statusSnapshot = null;
     let statsSnapshot = null;
 
@@ -6335,6 +6795,8 @@ ${pubTilesHtml}
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       syncShareLinks();
+      const flowFiltersEl = document.getElementById('flowFilters');
+      if (flowFiltersEl && dict.flowFilterAria) flowFiltersEl.setAttribute('aria-label', dict.flowFilterAria);
       if (typeof renderWorkflowGrid === 'function') renderWorkflowGrid();
       if (typeof renderBuilder === 'function') renderBuilder(false);
       else if (typeof renderClientSetup === 'function') renderClientSetup();
@@ -6376,16 +6838,28 @@ ${pubTilesHtml}
       syncShareLinks();
     })();
 
+    function setFlowCategory(cat) {
+      activeFlowCat = cat || 'all';
+      document.querySelectorAll('[data-flow-filter]').forEach((el) => {
+        const on = el.getAttribute('data-flow-filter') === activeFlowCat;
+        el.classList.toggle('on', on);
+        el.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      renderWorkflowGrid();
+    }
+
     function renderWorkflowGrid() {
       const grid = document.getElementById('flowGrid');
-      const list = (COPY[LANG] && COPY[LANG].workflows) || [];
-      if (!grid || !list.length) return;
+      const all = (COPY[LANG] && COPY[LANG].workflows) || [];
+      const list = activeFlowCat === 'all' ? all : all.filter((w) => w.category === activeFlowCat);
+      if (!grid || !all.length) return;
       grid.textContent = '';
       list.forEach((w) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'flow-card' + (w.scope === 'local' ? ' local' : '');
-        btn.onclick = () => openWorkflow(w.key);
+        btn.setAttribute('data-workflow', w.key);
+        btn.setAttribute('data-flow-cat', w.category || 'everyday');
 
         const meta = document.createElement('div');
         meta.className = 'flow-meta';
@@ -7531,6 +8005,12 @@ ${pubTilesHtml}
         const modeBtn = target.closest('[data-builder-mode]');
         if (modeBtn) {
           setBuilderMode(modeBtn.getAttribute('data-builder-mode'));
+          return;
+        }
+
+        const flowFilterBtn = target.closest('[data-flow-filter]');
+        if (flowFilterBtn) {
+          setFlowCategory(flowFilterBtn.getAttribute('data-flow-filter'));
           return;
         }
 

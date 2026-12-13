@@ -136,7 +136,7 @@ npx @anthropic-ai/mcpb pack
 
 ## Built-in MCP Flows & Portable Agent Skills
 
-`dk-mcp` ships **15 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **2 additional local cross-service prompts** when running locally, and **19 portable `SKILL.md` playbooks** under [`skills/`](skills/) — auto-discovered by web agents at `https://dkmcp.dk/.well-known/agent-skills/index.json` (or copy any folder into `~/.claude/skills/`):
+`dk-mcp` ships **23 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **4 additional local cross-service prompts** when running locally, and **29 portable `SKILL.md` playbooks** under [`skills/`](skills/) — auto-discovered by web agents at `https://dkmcp.dk/.well-known/agent-skills/index.json` (or copy any folder into `~/.claude/skills/`):
 
 ### Hosted Public Flows (work immediately on `https://dkmcp.dk/mcp`)
 
@@ -149,7 +149,7 @@ npx @anthropic-ai/mcpb pack
 | `grocery_deal_hunt` | [`skills/indkoebstjek`](skills/indkoebstjek/SKILL.md) | **Indkøbs- & tilbudsplan**: Cross-chain weekly flyers (`tilbud_search`) + REMA 1000 everyday/organic prices (`rema_search`) + best 1–2 store split |
 | `smart_power_plan` | [`skills/elplan`](skills/elplan/SKILL.md) | **El- & ladeplan**: DK1/DK2 hourly spot prices + cheapest consecutive block + greenest CO2 window for EV, dishwasher & laundry |
 | `weekend_denmark` | [`skills/weekend-dk`](skills/weekend-dk/SKILL.md) | **Weekend i Danmark**: DMI weather + sea temperature & waves + pollen/UV/daylight + public pools (`SvømKBH`) + holidays/week number |
-| `secondhand_bargain` | [`skills/brugtfund`](skills/brugtfund/SKILL.md) | **Brugtmarked & prissammenligning**: DBA + GulogGratis side-by-side + fair-price percentiles (`dba_price_check`) + ECB currency conversion |
+| `secondhand_bargain` | [`skills/brugtfund`](skills/brugtfund/SKILL.md) | **Brugtmarked & prissammenligning**: DBA + GulogGratis side-by-side + fair-price percentiles (`dba_price_check`) + vehicle DMR check |
 | `danish_morning_brief` | [`skills/morgenbrief`](skills/morgenbrief/SKILL.md) | **Dansk morgenbrief**: ISO week & holidays + DMI weather + pollen/daylight + DK1/DK2 cheapest power window + DR Nyheder |
 | `law_and_policy_brief` | [`skills/lovtjek`](skills/lovtjek/SKILL.md) | **Lov, domme, Folketing & statistik**: Retsinformation current law (`§`) + Domsdatabasen court rulings + Folketinget active bills (`oda.ft.dk`) + Statistics Denmark live figures |
 | `shelter_trip` | [`skills/sheltertur`](skills/sheltertur/SKILL.md) | **Shelter- & naturtur**: GeoFA shelters, campfires & Blue Flag beaches (`udinaturen_nearby`) + DMI weather + daylight/pollen + recent Arter.dk/Svampeatlas sightings + sea temp |
@@ -157,6 +157,14 @@ npx @anthropic-ai/mcpb pack
 | `sail_harbour_plan` | [`skills/sejltur`](skills/sejltur/SKILL.md) | **Sejl- & ø-tur**: 392 Danish guest harbours by depth & facilities (`havne_search`) + DMI wind + sea waves + live Storebælt/Øresund bridges & island ferries |
 | `tender_radar` | [`skills/udbudstjek`](skills/udbudstjek/SKILL.md) | **Offentlige udbud & radar**: Active Danish public tenders via EU TED (`udbud_search`) + contracting authority/partner CVR & Statstidende notices |
 | `everyday_dk_helper` | [`skills/hverdagstjek`](skills/hverdagstjek/SKILL.md) | **Hverdags-Danmark**: 10-fraction waste sorting & nearest genbrugsplads (`affald_sort`) + Min.Medicin.dk + Bibliotek.dk/eReolen + hourly Nettarif C & district heating prices |
+| `smart_buy_check` | [`skills/koebstjek`](skills/koebstjek/SKILL.md) | **Købstjek (ny vs. brugt vs. lån)**: Live Danish retail (`priser_search` / `priser_offers`) + DBA/GulogGratis used median + Bibliotek.dk/eReolen + ECB DKK currency conversion |
+| `design_auction_hunt` | [`skills/auktionsjagt`](skills/auktionsjagt/SKILL.md) | **Dansk design & auktionsjagt**: Bruun Rasmussen auction lots & estimates (`auktion_search`) vs. DBA & GulogGratis asking prices + ECB currency conversion |
+| `home_energy_audit` | [`skills/energitjek`](skills/energitjek/SKILL.md) | **Fuldt bolig- & energitjek**: BBR heating specs + DK1/DK2 spot prices + local DSO 24h Nettarif C (incl. 17–21 peak) + Forsyningstilsynet district heating benchmark + DMI weather |
+| `moving_home_dk` | [`skills/flyttetjek`](skills/flyttetjek/SKILL.md) | **Flyttetjek til ny adresse**: Adressevælger DAR details (`dk_address_details`) + BBR + local DSO & district heating + nearest Genbrugsplads + pools & Udinaturen |
+| `court_and_gazette_check` | [`skills/kredittjek`](skills/kredittjek/SKILL.md) | **Konkurs-, doms- & kredittjek**: CVR status & owners + Statstidende gazette sections & search links (`statstidende_latest` / `statstidende_sections`) + Domsdatabasen judgments (`domme_search` / `domme_get`) |
+| `political_fact_brief` | [`skills/politikbrief`](skills/politikbrief/SKILL.md) | **Politik- & faktabrief**: DR Nyheder + Folketinget bills & MPs/parties (`ft_search_cases` / `ft_search_politicians`) + Danmarks Statistik live data + Retsinformation law |
+| `road_and_island_trip` | [`skills/koeretur`](skills/koeretur/SKILL.md) | **Køretur & ø-færgetjek**: Storebælt/Øresund live wind warnings & island ferries (`broer_status`) + holidays/week + DMI weather + EV spot charging + Udinaturen stops & Smiley cafés |
+| `foraging_and_wildlife` | [`skills/naturjagt`](skills/naturjagt/SKILL.md) | **Svampe-, urte- & fuglejagt**: Arter.dk & Danmarks Svampeatlas taxonomy & sightings (`arter_species` / `arter_observations`) + Udinaturen forests + DMI weather & daylight |
 
 ### Local + Public Flows (require local `dk-mcp` install)
 
@@ -164,6 +172,8 @@ npx @anthropic-ai/mcpb pack
 | --- | --- | --- |
 | `family_dinner_shop` | [`skills/madplan-indkoeb`](skills/madplan-indkoeb/SKILL.md) | **Familie-madplan & Nemlig-kurv**: Aula & Holdsport busy nights + Tilbudsaviser + REMA 1000 + Nemlig.com basket staging (checkout stays on nemlig.com) |
 | `budget_audit` | [`skills/oekonomitjek`](skills/oekonomitjek/SKILL.md) | **Økonomi- & rentetjek**: Enable Banking PSD2 balances, spending & subscriptions + DST CPI inflation + live DKK mortgage & district heating benchmarks |
+| `kids_week_prep` | [`skills/boerneuge`](skills/boerneuge/SKILL.md) | **Børneuge & pakkeliste**: Aula school/daycare calendar & messages + Holdsport practices & RSVPs + Danish holidays/week + DMI rain/wind/pollen gear checklist |
+| `declutter_and_sell` | [`skills/ryd-op-saelg`](skills/ryd-op-saelg/SKILL.md) | **Ryd op, prissæt & sælg**: Danish retail vs. DBA/GulogGratis used value + local approval-gated DBA ad drafts + 10-fraction waste sorting & nearest Genbrugsplads |
 | `dk_week_overview` | [`skills/dk-ugeplan`](skills/dk-ugeplan/SKILL.md) | **Min danske uge**: Aula, Holdsport, DBA messages/ads, DMI weather & Elpriser in one calm Danish weekly briefing |
 | — | [`skills/dk-tjek`](skills/dk-tjek/SKILL.md) | **Tjek før du handler**: Quick vet of a Danish company/håndværker via CVR + Adressevælger, or a DBA fair-price check |
 
@@ -182,12 +192,12 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (33 public zero-PII modules, 61 tools, 15 cross-service workflow prompts)
+- `POST /mcp` — Stateless Streamable HTTP MCP (33 public zero-PII modules, 61 tools, 23 cross-service workflow prompts)
 - `POST /mcp/compact` (or `/mcp?mode=compact`) — Context-polite **2-tool router** (`dk_find_tool` + `dk_call`, ~430 tokens upfront) with on-demand discovery across all 61 public tools
 - `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr`) — Curated lean topic bundles (11–18 tools each, covering all 33 modules) and custom module filtering
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
-- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 19 portable playbooks)
+- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 29 portable playbooks)
 - `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
 - `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with interactive module URL builder, Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
 - `GET /status.json` — Cached automated live verification snapshot across all 33 public Danish sources, split by reliability tier (**23 official open APIs** + **10 commercial sites**)
