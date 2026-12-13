@@ -2749,13 +2749,19 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     });
     assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
 
-    // 5. Landing page renders 1-line pack strip, 3-column selectable grid, floating bottom dock + EN & DA i18n
+    // 5. Landing page renders Connect Wizard (Full/Compact/Custom + inline guide), 1-line pack strip, 3-column grid, and floating #urlDock in EN & DA
     const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
+    assert.match(enHtml, /id="connectWizard"/);
+    assert.match(enHtml, /data-wiz-edition="full"/);
+    assert.match(enHtml, /data-wiz-edition="compact"/);
+    assert.match(enHtml, /data-wiz-edition="custom"/);
+    assert.match(enHtml, /id="wizGuidePanel"/);
     assert.match(enHtml, /id="urlDock"/);
     assert.match(enHtml, /id="dockPopover"/);
     assert.match(enHtml, /id="dockMoreBtn"/);
     assert.match(enHtml, /class="pack-strip"/);
-    assert.match(enHtml, /id="heroModeBar"/);
+    assert.doesNotMatch(enHtml, /id="heroModeBar"/);
+    assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
     assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
     assert.match(enHtml, /data-bundle-preset="all-compact"[^>]*>All</);
     assert.doesNotMatch(enHtml, /data-i18n="pubSub"/);
@@ -2764,11 +2770,18 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(enHtml, /Context-polite by design: public \/mcp exposes 61 tools across 33 modules/);
     assert.match(enHtml, /\/mcp\/nature/);
     assert.match(enHtml, /\/mcp\/legal/);
-    // All 33 public modules rendered as selectable tiles
+    // All 33 public modules rendered in both #pubGrid and #wizModGrid
     const pubTileMatches = enHtml.match(/data-pub-mod="[a-z0-9]+"/g) ?? [];
     assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles, got ${pubTileMatches.length}`);
+    const wizModMatches = enHtml.match(/data-wiz-mod="[a-z0-9]+"/g) ?? [];
+    assert.equal(wizModMatches.length, 33, `expected 33 wizard custom chips, got ${wizModMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
+    assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);
+    assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
+    assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
+    assert.match(daHtml, /data-i18n="wizGuideLabel">Opsætningsguide</);
+    assert.doesNotMatch(daHtml, /Ingen konto, ingen tracking\. Klar på 10 sekunder\./);
     assert.match(daHtml, /data-bundle-preset="all-compact"[^>]*>Alle</);
     assert.match(daHtml, /data-bundle-preset="home"[^>]*>Bolig</);
     assert.doesNotMatch(daHtml, /Startpakker/);

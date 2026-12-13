@@ -78,7 +78,6 @@ interface LandingCopy {
   how1: string;
   how2: string;
   how3: string;
-  worksLine: string;
   worksWithLabel: string;
   horizonKicker: string;
   hzDeals: string;
@@ -175,8 +174,26 @@ interface LandingCopy {
   techJsonLabel: string;
   techBudgetNote: string;
   techProtoNote: string;
-  heroCompactHint: string;
-  heroCustomizeCta: string;
+  wizStepEdition: string;
+  wizStepModules: string;
+  wizStepConnect: string;
+  wizBack: string;
+  wizEditModules: string;
+  wizFullTitle: string;
+  wizFullDesc: string;
+  wizFullCta: string;
+  wizCompactTitle: string;
+  wizCompactBadge: string;
+  wizCompactDesc: string;
+  wizCompactCta: string;
+  wizCustomTitle: string;
+  wizCustomDesc: string;
+  wizCustomCta: string;
+  wizCustomContinue: string;
+  wizGuideLabel: string;
+  wizBadgeFull: string;
+  wizBadgeCompact: string;
+  wizBadgeCustom: string;
   builderStep1: string;
   builderStep2: string;
   builderQuickLabel: string;
@@ -205,7 +222,9 @@ interface LandingCopy {
   builderAllSelected: string;
   builderPasteIn: string;
   builderCopiedCustom: string;
+  builderModSingle: string;
   builderModsWord: string;
+  builderToolSingle: string;
   builderToolsWord: string;
   builderRouterToolsWord: string;
   builderSelectedWord: string;
@@ -481,7 +500,6 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       how1: '1. Copy the link',
       how2: '2. Paste in ChatGPT, Claude, Gemini, or any MCP client',
       how3: '3. Ask in plain Danish or English',
-      worksLine: 'No login, no tracking. Live in 10 seconds.',
       worksWithLabel: 'Setup guides:',
       horizonKicker: 'Denmark, right now — live through this server',
       hzDeals: 'Weekly deals',
@@ -616,8 +634,26 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techBudgetNote:
         'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). Pick only what you use above for a tailored ?services=… URL, choose a lean bundle (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), or use the 2-tool compact router (/mcp/compact, ~430 tokens). Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
-      heroCompactHint: 'All 33 modules · Lean (~430 tok)',
-      heroCustomizeCta: 'Pick your modules ↓',
+      wizStepEdition: 'Edition',
+      wizStepModules: 'Modules',
+      wizStepConnect: 'Connect',
+      wizBack: '← Back',
+      wizEditModules: 'Edit modules',
+      wizFullTitle: 'Full',
+      wizFullDesc: 'All 61 tools directly',
+      wizFullCta: 'Get link →',
+      wizCompactTitle: 'Compact',
+      wizCompactBadge: 'Recommended',
+      wizCompactDesc: 'All 33 modules, lightweight',
+      wizCompactCta: 'Get link →',
+      wizCustomTitle: 'Custom',
+      wizCustomDesc: 'Pick only what you use',
+      wizCustomCta: 'Select modules →',
+      wizCustomContinue: 'Get link & guide →',
+      wizGuideLabel: 'Setup guide',
+      wizBadgeFull: 'Full · 61 tools',
+      wizBadgeCompact: 'Compact · 33 modules',
+      wizBadgeCustom: 'Custom',
       builderStep1: 'Pick what you use',
       builderStep2: 'Copy URL & paste into your AI',
       builderQuickLabel: 'Packs',
@@ -646,7 +682,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderAllSelected: 'All 33 public Danish modules',
       builderPasteIn: 'Paste into',
       builderCopiedCustom: 'Copied tailored MCP URL — paste it into your AI client',
+      builderModSingle: 'module',
       builderModsWord: 'modules',
+      builderToolSingle: 'tool',
       builderToolsWord: 'tools',
       builderRouterToolsWord: 'router tools',
       builderSelectedWord: 'selected',
@@ -1553,7 +1591,6 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       how1: '1. Kopiér linket',
       how2: '2. Indsæt i ChatGPT, Claude, Gemini eller en anden MCP-klient',
       how3: '3. Spørg på almindeligt dansk',
-      worksLine: 'Ingen konto, ingen tracking. Klar på 10 sekunder.',
       worksWithLabel: 'Opsætningsguides:',
       horizonKicker: 'Danmark lige nu — live gennem denne server',
       hzDeals: 'Ugens tilbud',
@@ -1688,8 +1725,26 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techBudgetNote:
         'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). Vælg kun det du bruger ovenfor for en skræddersyet ?services=…-URL, vælg en temapakke (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), eller brug 2-værktøjs kompakt-routeren (/mcp/compact, ~430 tokens). Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
-      heroCompactHint: 'Alle 33 moduler · Let (~430 tok)',
-      heroCustomizeCta: 'Vælg dine moduler ↓',
+      wizStepEdition: 'Udgave',
+      wizStepModules: 'Moduler',
+      wizStepConnect: 'Forbind',
+      wizBack: '← Tilbage',
+      wizEditModules: 'Redigér moduler',
+      wizFullTitle: 'Fuld',
+      wizFullDesc: 'Alle 61 værktøjer direkte',
+      wizFullCta: 'Få link →',
+      wizCompactTitle: 'Kompakt',
+      wizCompactBadge: 'Anbefalet',
+      wizCompactDesc: 'Alle 33 moduler, let for din AI',
+      wizCompactCta: 'Få link →',
+      wizCustomTitle: 'Tilpas',
+      wizCustomDesc: 'Vælg kun de moduler du bruger',
+      wizCustomCta: 'Vælg moduler →',
+      wizCustomContinue: 'Få link & guide →',
+      wizGuideLabel: 'Opsætningsguide',
+      wizBadgeFull: 'Fuld · 61 værktøjer',
+      wizBadgeCompact: 'Kompakt · 33 moduler',
+      wizBadgeCustom: 'Tilpasset',
       builderStep1: 'Vælg hvad du bruger',
       builderStep2: 'Kopiér URL & indsæt i din AI',
       builderQuickLabel: 'Pakker',
@@ -1718,7 +1773,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderAllSelected: 'Alle 33 offentlige danske moduler',
       builderPasteIn: 'Indsæt i',
       builderCopiedCustom: 'Skræddersyet MCP-URL kopieret — indsæt den i din AI-klient',
+      builderModSingle: 'modul',
       builderModsWord: 'moduler',
+      builderToolSingle: 'værktøj',
       builderToolsWord: 'værktøjer',
       builderRouterToolsWord: 'router-værktøjer',
       builderSelectedWord: 'valgt',
@@ -2814,10 +2871,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     : null;
 
   const initialClient = c.clients[0]!;
-  const heroClientPillsHtml = c.clients
+  const wizClientTabsHtml = c.clients
     .map(
-      (cl) =>
-        `<button class="client-pill" type="button" data-client-pill="${cl.id}">${escapeHtml(cl.name)}</button>`,
+      (cl, idx) =>
+        `<button class="wiz-client-tab${idx === 0 ? ' active' : ''}" type="button" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" data-client-pill="${cl.id}">${escapeHtml(cl.name)}</button>`,
     )
     .join('');
   const clientTabsHtml = c.clients
@@ -2829,15 +2886,16 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   const initialClientPanelHtml = `
             <p class="client-guide-note">${escapeHtml(initialClient.note)}</p>
             ${initialClient.snippets
-              .map(
-                (sn, idx) => `<div>
+              .map((sn, idx) => {
+                const liveCode = sn.code.split(mcpUrl).join(`${mcpUrl}/compact`);
+                return `<div>
               <div class="tech-row-label">${escapeHtml(sn.label)}</div>
-              <div class="install-row"${sn.code.includes('\n') ? ' style="align-items:flex-start"' : ''}>
-                <pre class="cmd"${sn.code.includes('\n') ? ' style="white-space:pre"' : ''}>${escapeHtml(sn.code)}</pre>
+              <div class="install-row"${liveCode.includes('\n') ? ' style="align-items:flex-start"' : ''}>
+                <pre class="cmd"${liveCode.includes('\n') ? ' style="white-space:pre"' : ''}>${escapeHtml(liveCode)}</pre>
                 <button class="btn ghost" type="button" data-copy-snippet="${idx}">${escapeHtml(c.copyShort)}</button>
               </div>
-            </div>`,
-              )
+            </div>`;
+              })
               .join('')}`;
 
   const faqEntries =
@@ -2997,6 +3055,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
                 <span class="svc-desc" data-i18n="${t.descKey}">${descText}</span>
               </div>`;
   }).join('\n');
+  const wizCustomModPillsHtml = PUBLIC_TILE_SPECS.map((t) => {
+    const shortName = c.moduleNames[t.mod] ?? String(c[t.nameKey]);
+    return `              <button class="wiz-mod-chip selected" type="button" role="checkbox" aria-checked="true" data-wiz-mod="${t.mod}"><span class="wiz-mod-name" data-mod-label="${t.mod}">${escapeHtml(shortName)}</span><span class="wiz-mod-check" aria-hidden="true">✓</span></button>`;
+  }).join('\n');
 
   const htmlHeadAndBody = `<!doctype html>
 <html lang="${lang}">
@@ -3055,6 +3117,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       --on-dark-muted: rgba(242, 242, 236, 0.68);
       --ch: 10px;
       --ch-sm: 6px;
+      --dur-fast: 140ms;
+      --dur-mid: 260ms;
+      --dur-slow: 420ms;
+      --ease-out: cubic-bezier(.16, 1, .3, 1);
+      --ease-spring: cubic-bezier(.34, 1.35, .64, 1);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -3286,116 +3353,472 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .hz-tile.on .hz-sig { background: var(--sig); box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.28); }
     .hz-tile.on::after { display: none; }
 
-    /* Quiet Full-Width Connect Bar */
-    .connect {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 7px 7px 7px 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      width: 100%;
-      transition: border-color .2s ease, box-shadow .25s ease;
-    }
-    .connect:focus-within, .connect:hover {
-      border-color: var(--line-strong);
-      box-shadow: 0 8px 24px rgba(20, 20, 19, 0.04);
-    }
-    .url-box {
-      flex: 1;
-      min-width: 220px;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      color: var(--ink);
-      user-select: all;
-      padding: 6px 0;
-    }
+    /* Buttons */
     .btn {
       position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: var(--ink);
       color: var(--on-dark);
       border: 0;
-      border-radius: 7px;
-      padding: 9px 15px;
+      border-radius: 8px;
+      padding: 9px 16px;
       font-family: var(--font-sans);
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform .22s cubic-bezier(.34,1.56,.64,1), opacity .15s ease, box-shadow .22s ease;
+      white-space: nowrap;
+      transition: transform var(--dur-mid) var(--ease-spring), opacity var(--dur-fast) ease, box-shadow var(--dur-mid) ease, background var(--dur-fast) ease;
     }
-    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn:active { transform: scale(0.95); }
-    .btn.popped { animation: copyPop .42s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.7); }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .btn.popped { animation: copyPop .42s var(--ease-spring); box-shadow: 0 0 0 3px rgba(234, 255, 0, 0.72); }
     .btn.ghost {
       background: transparent;
       color: var(--muted);
       border: 1px solid var(--line);
-      padding: 8px 12px;
+      padding: 7px 12px;
       font-family: var(--font-mono);
       font-size: 12px;
     }
     .btn.ghost:hover { color: var(--ink); border-color: var(--line-strong); opacity: 1; transform: translateY(-1px); }
-    .works-meta {
-      margin-top: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px 16px;
-      flex-wrap: wrap;
-    }
-    .works-line {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
     .eu-hero-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       color: var(--muted);
       text-decoration: none;
-      transition: color .18s ease;
+      white-space: nowrap;
+      transition: color var(--dur-fast) ease;
     }
     .eu-hero-link:hover, .eu-hero-link:focus-visible { color: var(--ink); text-decoration: none; }
     .eu-hero-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
     .eu-ring-icon { flex-shrink: 0; opacity: 0.8; }
-    .client-strip {
-      margin-top: 12px;
+
+    /* Hero Connect Wizard */
+    .wizard {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(20, 20, 19, 0.035);
+      overflow: hidden;
+      animation: fadeLift .65s .14s var(--ease-out) both;
+    }
+    .wiz-top {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fcfcfa;
+      min-height: 46px;
     }
-    .client-strip-label {
+    .wiz-top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .wiz-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+    }
+    .wiz-back:hover { border-color: var(--ink); background: var(--bg); transform: translateX(-2px); }
+    .wiz-back:active { transform: scale(0.95); }
+    .wiz-back[hidden] { display: none; }
+    .wiz-crumbs {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
       color: var(--muted);
-      margin-right: 4px;
+      letter-spacing: 0.03em;
     }
-    .client-pill {
-      background: var(--surface);
+    .wiz-crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       color: var(--muted);
+      background: transparent;
+      border: 0;
+      padding: 2px 4px;
+      border-radius: 5px;
+      font: inherit;
+      white-space: nowrap;
+      cursor: default;
+      transition: color var(--dur-fast) ease;
+    }
+    .wiz-crumb.done { color: var(--ink); cursor: pointer; }
+    .wiz-crumb.done:hover { text-decoration: underline; text-underline-offset: 2px; }
+    .wiz-crumb.active { color: var(--ink); }
+    .wiz-crumb-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      font-size: 10px;
+      line-height: 1;
+      transition: background var(--dur-mid) var(--ease-out), border-color var(--dur-mid) var(--ease-out), color var(--dur-mid) var(--ease-out);
+    }
+    .wiz-crumb.active .wiz-crumb-dot {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--sig);
+    }
+    .wiz-crumb.done .wiz-crumb-dot {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .wiz-crumb-sep { color: var(--line-strong); }
+    .wiz-crumb[hidden], .wiz-crumb-sep[hidden] { display: none; }
+
+    .wiz-viewport {
+      position: relative;
+      overflow: hidden;
+      transition: height var(--dur-mid) var(--ease-out);
+    }
+    .wiz-slide {
+      display: none;
+      padding: 18px;
+    }
+    .wiz-slide.active { display: block; }
+    @keyframes wizSlideInNext {
+      from { opacity: 0; transform: translateX(26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes wizSlideInPrev {
+      from { opacity: 0; transform: translateX(-26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .wiz-slide.enter-next { animation: wizSlideInNext var(--dur-mid) var(--ease-out) both; }
+    .wiz-slide.enter-prev { animation: wizSlideInPrev var(--dur-mid) var(--ease-out) both; }
+
+    /* Slide 1: 3 direct Edition cards */
+    .wiz-editions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .wiz-ed-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      text-align: left;
+      padding: 16px 16px 14px;
+      border-radius: 10px;
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 4px 9px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform var(--dur-mid) var(--ease-spring), border-color var(--dur-fast) ease, background var(--dur-fast) ease, box-shadow var(--dur-mid) ease;
+    }
+    .wiz-ed-card:hover {
+      background: var(--surface);
+      border-color: var(--ink);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(20, 20, 19, 0.06);
+    }
+    .wiz-ed-card:active { transform: translateY(0) scale(0.98); }
+    .wiz-ed-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .wiz-ed-card.featured {
+      background: var(--plate-bg);
+      color: var(--on-dark);
+      border-color: var(--plate-bg);
+    }
+    .wiz-ed-card.featured:hover {
+      background: #1f1f21;
+      border-color: #1f1f21;
+      box-shadow: 0 12px 28px rgba(20, 20, 19, 0.16);
+    }
+    .wiz-ed-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wiz-ed-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .wiz-ed-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--sig);
+      color: var(--ink);
+    }
+    .wiz-ed-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .wiz-ed-card.featured .wiz-ed-desc { color: var(--on-dark-muted); }
+    .wiz-ed-cta {
+      margin-top: 6px;
       font-family: var(--font-mono);
       font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: color .15s ease, border-color .15s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
-    }
-    .client-pill:hover {
+      font-weight: 700;
       color: var(--ink);
-      border-color: var(--line-strong);
-      transform: translateY(-1px);
+      transition: transform var(--dur-mid) var(--ease-spring);
     }
-    .client-pill:active { transform: scale(0.96); }
+    .wiz-ed-card.featured .wiz-ed-cta { color: var(--sig); }
+    .wiz-ed-card:hover .wiz-ed-cta { transform: translateX(3px); }
+
+    /* Slide 2B: Inline Custom Module Picker */
+    .wiz-packs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .wiz-mod-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 214px;
+      overflow-y: auto;
+      padding: 2px;
+      margin-bottom: 14px;
+    }
+    .wiz-mod-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+    }
+    .wiz-mod-chip:hover { border-color: var(--line-strong); color: var(--ink); background: var(--surface); }
+    .wiz-mod-chip:active { transform: scale(0.97); }
+    .wiz-mod-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+    .wiz-mod-chip.selected {
+      background: rgba(22, 163, 74, 0.08);
+      border-color: rgba(22, 163, 74, 0.42);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .wiz-mod-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .wiz-mod-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      color: transparent;
+      font-size: 10px;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+    }
+    .wiz-mod-chip.selected .wiz-mod-check {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .wiz-mod-chip.flash-on .wiz-mod-check { animation: checkPop .28s var(--ease-spring); }
+    .wiz-custom-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .wiz-custom-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Slide 2A / 3: Connect URL + Integrated Setup Guide */
+    .wiz-connect-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .wiz-edition-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .wiz-edition-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+      flex-shrink: 0;
+    }
+    .wiz-connect-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .wiz-link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 3px 4px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      transition: color var(--dur-fast) ease;
+    }
+    .wiz-link-btn:hover { color: var(--ink); }
+    .wiz-link-btn[hidden] { display: none; }
+    .wiz-url-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 6px 6px 6px 14px;
+      margin-bottom: 16px;
+      transition: border-color var(--dur-fast) ease, box-shadow var(--dur-mid) ease;
+    }
+    .wiz-url-bar:focus-within, .wiz-url-bar:hover {
+      border-color: var(--ink);
+      box-shadow: 0 6px 20px rgba(20, 20, 19, 0.05);
+    }
+    .url-box {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
+      user-select: all;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 5px 0;
+      scrollbar-width: none;
+    }
+    .url-box::-webkit-scrollbar { display: none; }
+    .wiz-guide {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    .wiz-guide-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .wiz-guide-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .wiz-client-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .wiz-client-tab {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+    }
+    .wiz-client-tab:hover { color: var(--ink); border-color: var(--line-strong); }
+    .wiz-client-tab:active { transform: scale(0.95); }
+    .wiz-client-tab.active {
+      background: var(--ink);
+      color: var(--on-dark);
+      border-color: var(--ink);
+    }
+    .wiz-guide-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      min-width: 0;
+    }
+    .wiz-guide-panel > div { min-width: 0; }
+    .wiz-guide-panel.swap { animation: outReveal var(--dur-mid) var(--ease-out) both; }
 
     /* Kinetic editorial reveals */
     @keyframes maskRise {
@@ -3443,13 +3866,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       height: 5px;
       pointer-events: none;
       z-index: 90;
-      animation: sparkFly .52s cubic-bezier(.16,1,.3,1) forwards;
+      animation: sparkFly .52s var(--ease-out) forwards;
     }
-    .hero h1 { animation: maskRise .75s cubic-bezier(.16,1,.3,1) both; }
-    .hero .lead { animation: fadeLift .7s .1s cubic-bezier(.16,1,.3,1) both; }
-    .hero .connect { animation: fadeLift .7s .18s cubic-bezier(.16,1,.3,1) both; }
-    .hero .works-line { animation: fadeLift .7s .24s cubic-bezier(.16,1,.3,1) both; }
-    .horizon { animation: fadeLift .8s .3s cubic-bezier(.16,1,.3,1) both; }
+    .hero h1 { animation: maskRise .75s var(--ease-out) both; }
+    .hero .lead { animation: fadeLift .7s .1s var(--ease-out) both; }
+    .horizon { animation: fadeLift .8s .3s var(--ease-out) both; }
 
     .reveal {
       opacity: 0;
@@ -3779,6 +4200,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: flex;
       gap: 8px;
       align-items: center;
+      min-width: 0;
+      max-width: 100%;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -3787,6 +4210,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     pre.cmd {
       margin: 0;
+      min-width: 0;
       font-family: var(--font-mono);
       font-size: 11.5px;
       color: var(--ink);
@@ -3900,52 +4324,6 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .svc-dot.ok { background: #1e9e56; }
     .svc-dot.degraded { background: #d97706; }
-
-    /* Hero compact mode indicator */
-    .hero-mode-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-      margin: 10px 0 0;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    .hero-mode-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(22, 163, 74, 0.09);
-      border: 1px solid rgba(22, 163, 74, 0.25);
-      color: #15803d;
-      font-weight: 600;
-    }
-    .hero-mode-pill::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #16a34a;
-      flex-shrink: 0;
-    }
-    .hero-mode-pill.warn {
-      background: rgba(217, 119, 6, 0.1);
-      border-color: rgba(217, 119, 6, 0.3);
-      color: #b45309;
-    }
-    .hero-mode-pill.warn::before { background: #d97706; }
-    .hero-customize-link {
-      color: var(--ink);
-      font-weight: 600;
-      text-decoration: none;
-      border-bottom: 1px dashed var(--line-strong);
-      padding-bottom: 1px;
-      transition: border-color .15s ease;
-    }
-    .hero-customize-link:hover { border-bottom-color: var(--ink); text-decoration: none; }
 
     /* Single-line pack strip directly above the 3-column grid */
     .pack-strip {
@@ -4950,17 +5328,12 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     @media (max-width: 820px) {
       .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .svc-btn.svc-span-2, .svc-btn.svc-span-full { grid-column: span 1; }
-    }
-    @media (max-width: 600px) {
-      .url-dock { bottom: 12px; width: calc(100vw - 20px); }
-      .url-dock-bar { padding: 7px 7px 7px 12px; gap: 8px; }
-      .dock-url { display: none; }
-      .dock-count { margin-right: auto; }
-      .dock-copy-btn { padding: 10px 15px; }
-      .dock-more-btn { width: 40px; height: 40px; }
+      .wiz-mod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 760px) {
       .privacy-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
+      .wiz-editions { grid-template-columns: minmax(0, 1fr); }
+      .wiz-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .local-install { max-width: none; flex-basis: 100%; }
       .verify-bar { white-space: normal; }
       .horizon-grid {
@@ -4977,11 +5350,25 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .decode { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
     }
     @media (max-width: 600px) {
+      .url-dock { bottom: 12px; width: calc(100vw - 20px); }
+      .url-dock-bar { padding: 7px 7px 7px 12px; gap: 8px; }
+      .dock-url { display: none; }
+      .dock-count { margin-right: auto; }
+      .dock-copy-btn { padding: 10px 15px; }
+      .dock-more-btn { width: 40px; height: 40px; }
       .card { padding: 20px; }
       .svc-grid-wrap { margin: 0 -20px -20px; }
       .builder-main .svc-grid-wrap { margin: 0; }
       .svc-grid, .builder-main .svc-grid { grid-template-columns: minmax(0, 1fr); }
-      .svc-filters, .bundle-strip {
+      .wiz-top { padding: 10px 14px; gap: 8px; }
+      .wizard:not([data-wiz-state="edition"]) .eu-hero-link { display: none; }
+      .wiz-crumb:not(.active) span:last-child { display: none; }
+      .wiz-slide { padding: 14px; }
+      .wiz-url-bar { padding: 8px 10px; gap: 8px; }
+      .wiz-url-bar .url-box { flex-basis: 100%; }
+      .wiz-url-bar .btn { width: 100%; }
+      .wiz-mod-chip { min-height: 40px; }
+      .svc-filters, .bundle-strip, .wiz-packs {
         flex-wrap: nowrap;
         overflow-x: auto;
         padding-bottom: 4px;
@@ -4989,7 +5376,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
       }
-      .svc-filters::-webkit-scrollbar, .bundle-strip::-webkit-scrollbar { display: none; }
+      .svc-filters::-webkit-scrollbar, .bundle-strip::-webkit-scrollbar, .wiz-packs::-webkit-scrollbar { display: none; }
       .svc-filter { min-height: 38px; }
       .svc-grid.mobile-collapsed .svc-btn[data-cat]:nth-of-type(n+7),
       .svc-grid.mobile-collapsed .svc-meta-tile { display: none; }
@@ -4999,8 +5386,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .builder-url.flash, .url-box.flash, .dock-url.flash { animation: none !important; }
-      .url-dock, .url-dock.visible { transition: none !important; }
+      .hero h1, .hero .decode, .wizard, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .wiz-mod-chip.flash-on .wiz-mod-check, .builder-url.flash, .url-box.flash, .dock-url.flash, .wiz-slide.enter-next, .wiz-slide.enter-prev, .wiz-guide-panel.swap { animation: none !important; }
+      .url-dock, .url-dock.visible, .wiz-viewport, .wiz-ed-card, .wiz-ed-cta, .wiz-back { transition: none !important; }
       .horizon-grid { scroll-behavior: auto; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -5105,21 +5492,110 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         </div>
       </div>
 
-      <div class="connect">
-        <div class="url-box" id="mcpUrl">${escapeHtml(defaultCompactUrl)}</div>
-        <button class="btn" type="button" id="heroCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
-      </div>
-      <div class="hero-mode-bar" id="heroModeBar">
-        <span class="hero-mode-pill" id="heroModePill" data-i18n="heroCompactHint">${c.heroCompactHint}</span>
-        <a class="hero-customize-link" href="#services" data-i18n="heroCustomizeCta">${c.heroCustomizeCta}</a>
-      </div>
-      <div class="works-meta">
-        <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
-        <a class="eu-hero-link" href="#privacy">${EU_RING_MONO_SVG}<span data-i18n="euHeroPill">${c.euHeroPill}</span></a>
-      </div>
-      <div class="client-strip" aria-label="AI client setup guides">
-        <span class="client-strip-label" data-i18n="worksWithLabel">${c.worksWithLabel}</span>
-        ${heroClientPillsHtml}
+      <div class="wizard" id="connectWizard" data-wiz-state="edition">
+        <div class="wiz-top">
+          <div class="wiz-top-left">
+            <button class="wiz-back" type="button" id="wizBackBtn" hidden data-i18n="wizBack">${c.wizBack}</button>
+            <div class="wiz-crumbs" aria-label="Setup steps">
+              <button class="wiz-crumb active" type="button" id="wizCrumbEdition" data-wiz-goto="edition">
+                <span class="wiz-crumb-dot">1</span>
+                <span data-i18n="wizStepEdition">${c.wizStepEdition}</span>
+              </button>
+              <span class="wiz-crumb-sep" id="wizSepModules" hidden aria-hidden="true">›</span>
+              <button class="wiz-crumb" type="button" id="wizCrumbModules" data-wiz-goto="custom" hidden>
+                <span class="wiz-crumb-dot">2</span>
+                <span data-i18n="wizStepModules">${c.wizStepModules}</span>
+              </button>
+              <span class="wiz-crumb-sep" aria-hidden="true">›</span>
+              <button class="wiz-crumb" type="button" id="wizCrumbConnect" data-wiz-goto="connect">
+                <span class="wiz-crumb-dot" id="wizConnectStepNum">2</span>
+                <span data-i18n="wizStepConnect">${c.wizStepConnect}</span>
+              </button>
+            </div>
+          </div>
+          <a class="eu-hero-link" href="#privacy">${EU_RING_MONO_SVG}<span data-i18n="euHeroPill">${c.euHeroPill}</span></a>
+        </div>
+
+        <div class="wiz-viewport" id="wizViewport">
+          <!-- Slide 1: Select Edition -->
+          <div class="wiz-slide active" id="wizSlideEdition" data-wiz-slide="edition">
+            <div class="wiz-editions">
+              <button class="wiz-ed-card" type="button" data-wiz-edition="full">
+                <span class="wiz-ed-head">
+                  <span class="wiz-ed-title" data-i18n="wizFullTitle">${c.wizFullTitle}</span>
+                </span>
+                <span class="wiz-ed-desc" data-i18n="wizFullDesc">${c.wizFullDesc}</span>
+                <span class="wiz-ed-cta" data-i18n="wizFullCta">${c.wizFullCta}</span>
+              </button>
+              <button class="wiz-ed-card featured" type="button" data-wiz-edition="compact">
+                <span class="wiz-ed-head">
+                  <span class="wiz-ed-title" data-i18n="wizCompactTitle">${c.wizCompactTitle}</span>
+                  <span class="wiz-ed-badge" data-i18n="wizCompactBadge">${c.wizCompactBadge}</span>
+                </span>
+                <span class="wiz-ed-desc" data-i18n="wizCompactDesc">${c.wizCompactDesc}</span>
+                <span class="wiz-ed-cta" data-i18n="wizCompactCta">${c.wizCompactCta}</span>
+              </button>
+              <button class="wiz-ed-card" type="button" data-wiz-edition="custom">
+                <span class="wiz-ed-head">
+                  <span class="wiz-ed-title" data-i18n="wizCustomTitle">${c.wizCustomTitle}</span>
+                </span>
+                <span class="wiz-ed-desc" data-i18n="wizCustomDesc">${c.wizCustomDesc}</span>
+                <span class="wiz-ed-cta" data-i18n="wizCustomCta">${c.wizCustomCta}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Slide 2B: Custom Module Picker -->
+          <div class="wiz-slide" id="wizSlideCustom" data-wiz-slide="custom">
+            <div class="wiz-packs" role="group" aria-label="Module packs">
+              <button class="bundle-pill" type="button" data-bundle-preset="everyday" data-i18n="builderPackEveryday">${c.builderPackEveryday}</button>
+              <button class="bundle-pill" type="button" data-bundle-preset="shopping" data-i18n="builderPackShopping">${c.builderPackShopping}</button>
+              <button class="bundle-pill" type="button" data-bundle-preset="home" data-i18n="builderPackHome">${c.builderPackHome}</button>
+              <button class="bundle-pill" type="button" data-bundle-preset="nature" data-i18n="builderPackNature">${c.builderPackNature}</button>
+              <button class="bundle-pill" type="button" data-bundle-preset="legal" data-i18n="builderPackLegal">${c.builderPackLegal}</button>
+              <button class="bundle-pill" type="button" data-bundle-preset="civic" data-i18n="builderPackCivic">${c.builderPackCivic}</button>
+              <button class="bundle-util" type="button" data-clear-mods="1" data-i18n="builderClear">${c.builderClear}</button>
+            </div>
+            <div class="wiz-mod-grid" id="wizModGrid">
+${wizCustomModPillsHtml}
+            </div>
+            <div class="wiz-custom-foot">
+              <div class="wiz-custom-meta">
+                <span id="wizCustomCount">33 ${c.builderModsWord}</span>
+                <div class="mode-switch" role="group" aria-label="MCP mode">
+                  <button class="mode-opt on" type="button" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
+                  <button class="mode-opt" type="button" data-builder-mode="direct" data-i18n="builderModeDirect">${c.builderModeDirect}</button>
+                </div>
+              </div>
+              <button class="btn" type="button" id="wizCustomNextBtn" data-i18n="wizCustomContinue">${c.wizCustomContinue}</button>
+            </div>
+          </div>
+
+          <!-- Slide 2A / 3: Link & Setup Guide -->
+          <div class="wiz-slide" id="wizSlideConnect" data-wiz-slide="connect">
+            <div class="wiz-connect-head">
+              <span class="wiz-edition-tag"><span class="wiz-edition-dot"></span><span id="wizEditionBadge">${c.wizBadgeCompact}</span></span>
+              <div class="wiz-connect-actions">
+                <button class="wiz-link-btn" type="button" id="wizEditModsBtn" hidden data-i18n="wizEditModules">${c.wizEditModules}</button>
+              </div>
+            </div>
+            <div class="wiz-url-bar">
+              <div class="url-box" id="mcpUrl">${escapeHtml(defaultCompactUrl)}</div>
+              <button class="btn" type="button" id="heroCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
+            </div>
+            <div class="wiz-guide">
+              <div class="wiz-guide-head">
+                <span class="wiz-guide-label" data-i18n="wizGuideLabel">${c.wizGuideLabel}</span>
+                <div class="wiz-client-tabs" role="tablist" aria-label="AI client setup guides">
+                  ${wizClientTabsHtml}
+                </div>
+              </div>
+              <div class="wiz-guide-panel" id="wizGuidePanel" role="tabpanel">
+                ${initialClientPanelHtml}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -5460,10 +5936,17 @@ ${pubTilesHtml}
     let statusSnapshot = null;
     let statsSnapshot = null;
 
-    // Interactive module picker & smart Compact/Direct URL builder
+    // Connect Wizard + Modules #urlDock unified state
     const selectedPubMods = new Set(PUB_SERVICES);
     let builderModePref = 'auto'; // 'auto' | 'compact' | 'direct'
     let activeMcpUrl = MCP_URL + '/compact';
+    let wizardSlide = 'edition'; // 'edition' | 'custom' | 'connect'
+    let wizardEdition = 'compact'; // 'full' | 'compact' | 'custom'
+    let wizHeightTimer = null;
+
+    function prefersReducedMotion() {
+      return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
 
     function setsEqual(a, arr) {
       if (a.size !== arr.length) return false;
@@ -5498,7 +5981,6 @@ ${pubTilesHtml}
           }
         }
       }
-      // Smart auto-suggestion: All 33 or > 15 modules (> 30 tools) -> Compact (2 tools, ~430 tok); <= 15 modules -> Direct
       const effectiveMode =
         builderModePref === 'auto'
           ? (isAll || directTools > 30 ? 'compact' : 'direct')
@@ -5524,14 +6006,131 @@ ${pubTilesHtml}
       return '~' + tok + ' tok';
     }
 
+    function syncWizardChrome() {
+      const wiz = document.getElementById('connectWizard');
+      if (!wiz) return;
+      wiz.setAttribute('data-wiz-state', wizardSlide);
+      const isCustomFlow = wizardEdition === 'custom' || wizardSlide === 'custom';
+
+      const backBtn = document.getElementById('wizBackBtn');
+      if (backBtn) backBtn.hidden = wizardSlide === 'edition';
+
+      const sepMod = document.getElementById('wizSepModules');
+      const crumbEd = document.getElementById('wizCrumbEdition');
+      const crumbMod = document.getElementById('wizCrumbModules');
+      const crumbConn = document.getElementById('wizCrumbConnect');
+      const connNum = document.getElementById('wizConnectStepNum');
+
+      if (sepMod) sepMod.hidden = !isCustomFlow;
+      if (crumbMod) crumbMod.hidden = !isCustomFlow;
+      if (connNum) connNum.textContent = isCustomFlow ? '3' : '2';
+
+      if (crumbEd) {
+        crumbEd.classList.toggle('active', wizardSlide === 'edition');
+        crumbEd.classList.toggle('done', wizardSlide !== 'edition');
+      }
+      if (crumbMod) {
+        crumbMod.classList.toggle('active', wizardSlide === 'custom');
+        crumbMod.classList.toggle('done', isCustomFlow && wizardSlide === 'connect');
+      }
+      if (crumbConn) {
+        crumbConn.classList.toggle('active', wizardSlide === 'connect');
+        crumbConn.classList.remove('done');
+      }
+
+      const editBtn = document.getElementById('wizEditModsBtn');
+      if (editBtn) editBtn.hidden = !isCustomFlow;
+    }
+
+    function goToWizardSlide(nextSlide, dir) {
+      if (nextSlide !== 'edition' && nextSlide !== 'custom' && nextSlide !== 'connect') return;
+      if (nextSlide === wizardSlide) {
+        syncWizardChrome();
+        return;
+      }
+      const vp = document.getElementById('wizViewport');
+      const prevEl = document.querySelector('.wiz-slide.active');
+      const nextEl = document.querySelector('.wiz-slide[data-wiz-slide="' + nextSlide + '"]');
+      if (!nextEl) return;
+
+      const reduced = prefersReducedMotion();
+      const startH = vp && !reduced ? vp.offsetHeight : 0;
+
+      if (prevEl) prevEl.classList.remove('active', 'enter-next', 'enter-prev');
+      nextEl.classList.add('active');
+      if (!reduced) {
+        nextEl.classList.remove('enter-next', 'enter-prev');
+        void nextEl.offsetWidth;
+        nextEl.classList.add(dir === 'prev' ? 'enter-prev' : 'enter-next');
+      }
+
+      wizardSlide = nextSlide;
+      syncWizardChrome();
+
+      if (vp && !reduced && startH > 0) {
+        vp.style.height = startH + 'px';
+        const endH = nextEl.offsetHeight;
+        requestAnimationFrame(() => {
+          vp.style.height = endH + 'px';
+        });
+        clearTimeout(wizHeightTimer);
+        wizHeightTimer = setTimeout(() => {
+          vp.style.height = '';
+        }, 300);
+      }
+    }
+
+    function chooseWizardEdition(edition) {
+      if (edition === 'full') {
+        wizardEdition = 'full';
+        selectedPubMods.clear();
+        PUB_SERVICES.forEach((m) => selectedPubMods.add(m));
+        builderModePref = 'direct';
+        renderBuilder('force');
+        goToWizardSlide('connect', 'next');
+      } else if (edition === 'compact') {
+        wizardEdition = 'compact';
+        selectedPubMods.clear();
+        PUB_SERVICES.forEach((m) => selectedPubMods.add(m));
+        builderModePref = 'compact';
+        renderBuilder('force');
+        goToWizardSlide('connect', 'next');
+      } else if (edition === 'custom') {
+        wizardEdition = 'custom';
+        if (selectedPubMods.size === PUB_SERVICES.length) {
+          selectedPubMods.clear();
+          builderModePref = 'auto';
+        }
+        renderBuilder(false);
+        goToWizardSlide('custom', 'next');
+      }
+    }
+
+    function wizardGoBack() {
+      if (wizardSlide === 'connect' && wizardEdition === 'custom') {
+        goToWizardSlide('custom', 'prev');
+      } else {
+        goToWizardSlide('edition', 'prev');
+      }
+    }
+
     function renderBuilder(shouldFlashUrl) {
       const dict = COPY[LANG];
       if (!dict) return;
+      if (dict.moduleNames) {
+        document.querySelectorAll('[data-mod-label]').forEach((el) => {
+          const m = el.getAttribute('data-mod-label');
+          if (m && dict.moduleNames[m]) el.textContent = dict.moduleNames[m];
+        });
+      }
       const st = computeBuilderState();
       const prevUrl = activeMcpUrl;
       if (st.url) activeMcpUrl = st.url;
 
-      // Update pack pills
+      const modWord = st.modCount === 1 ? dict.builderModSingle : dict.builderModsWord;
+      const toolWordDirect = st.directTools === 1 ? dict.builderToolSingle : dict.builderToolsWord;
+
+      // Update pack pills (both #services 1-line strip and Wizard custom slide)
       document.querySelectorAll('[data-bundle-preset]').forEach((btn) => {
         const key = btn.getAttribute('data-bundle-preset');
         const active =
@@ -5540,18 +6139,25 @@ ${pubTilesHtml}
         btn.classList.toggle('active', Boolean(active));
       });
 
-      // Update clear / select-all utility link
-      const clearBtn = document.getElementById('builderClearBtn');
-      if (clearBtn) {
-        clearBtn.textContent = st.modCount === 0 ? dict.builderSelectAll : dict.builderClear;
-      }
+      // Update clear / select-all utility links (both #services and Wizard custom slide)
+      document.querySelectorAll('#builderClearBtn, [data-clear-mods]').forEach((btn) => {
+        btn.textContent = st.modCount === 0 ? dict.builderSelectAll : dict.builderClear;
+      });
 
-      // Sync tile selected states
+      // Sync #pubGrid tile selected states
       document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod]').forEach((tile) => {
         const mod = tile.getAttribute('data-pub-mod');
         const on = Boolean(mod && selectedPubMods.has(mod));
         tile.classList.toggle('selected', on);
         tile.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+
+      // Sync Wizard custom module chips
+      document.querySelectorAll('#wizModGrid .wiz-mod-chip[data-wiz-mod]').forEach((chip) => {
+        const mod = chip.getAttribute('data-wiz-mod');
+        const on = Boolean(mod && selectedPubMods.has(mod));
+        chip.classList.toggle('selected', on);
+        chip.setAttribute('aria-checked', on ? 'true' : 'false');
       });
 
       const badge = document.getElementById('builderBadge');
@@ -5568,6 +6174,12 @@ ${pubTilesHtml}
       const dockMoreBtn = document.getElementById('dockMoreBtn');
 
       const unit = LANG === 'da' ? 'v' : 't';
+      document.querySelectorAll('#connectWizard [data-builder-mode]').forEach((btn) => {
+        const mode = btn.getAttribute('data-builder-mode');
+        btn.classList.toggle('on', mode === st.effectiveMode);
+        if (mode === 'compact') btn.textContent = dict.wizCompactTitle;
+        else if (mode === 'direct') btn.textContent = dict.builderModeDirect;
+      });
       if (compactBtn) {
         compactBtn.classList.toggle('on', st.effectiveMode === 'compact');
         compactBtn.textContent = dict.builderModeCompact;
@@ -5612,9 +6224,9 @@ ${pubTilesHtml}
         if (st.modCount === 0) {
           statsEl.textContent = dict.builderEmptyTitle;
         } else {
-          const toolWord = st.effectiveMode === 'compact' ? dict.builderRouterToolsWord : dict.builderToolsWord;
+          const tw = st.effectiveMode === 'compact' ? dict.builderRouterToolsWord : toolWordDirect;
           statsEl.textContent =
-            st.modCount + ' ' + dict.builderModsWord + ' · ' + st.effectiveTools + ' ' + toolWord + ' · ' + formatTokensShort(st.estTokens);
+            st.modCount + ' ' + modWord + ' · ' + st.effectiveTools + ' ' + tw + ' · ' + formatTokensShort(st.estTokens);
         }
       }
       if (fill) {
@@ -5650,26 +6262,43 @@ ${pubTilesHtml}
         copyBtn.disabled = st.modCount === 0;
       }
 
-      // Sync hero connect URL + hero mode pill
+      // Sync Wizard Custom slide summary + Continue button
+      const wizCountEl = document.getElementById('wizCustomCount');
+      if (wizCountEl) {
+        if (st.modCount === 0) {
+          wizCountEl.textContent = dict.builderEmptyTitle;
+        } else if (st.effectiveMode === 'compact') {
+          wizCountEl.textContent = st.modCount + ' ' + modWord + ' · ' + dict.wizCompactTitle;
+        } else {
+          wizCountEl.textContent = st.modCount + ' ' + modWord + ' · ' + st.directTools + ' ' + toolWordDirect;
+        }
+      }
+      const wizNextBtn = document.getElementById('wizCustomNextBtn');
+      if (wizNextBtn) wizNextBtn.disabled = st.modCount === 0;
+
+      // Sync Wizard Connect slide edition badge + live URL
+      const edBadge = document.getElementById('wizEditionBadge');
+      if (edBadge) {
+        if (st.isAll && st.effectiveMode === 'compact') {
+          edBadge.textContent = dict.wizBadgeCompact;
+        } else if (st.isAll && st.effectiveMode === 'direct') {
+          edBadge.textContent = dict.wizBadgeFull;
+        } else if (st.modCount > 0) {
+          edBadge.textContent =
+            dict.wizBadgeCustom + ' · ' + st.modCount + ' ' + modWord +
+            (st.effectiveMode === 'compact' ? ' (' + dict.wizCompactTitle + ')' : ' · ' + st.directTools + ' ' + toolWordDirect);
+        } else {
+          edBadge.textContent = dict.builderEmptyTitle;
+        }
+      }
       const heroUrlEl = document.getElementById('mcpUrl');
       if (heroUrlEl && st.url) {
         heroUrlEl.textContent = st.url;
-        if (shouldFlashUrl && st.url !== prevUrl) flashEl(heroUrlEl, 'flash');
-      }
-      const heroPill = document.getElementById('heroModePill');
-      if (heroPill && st.modCount > 0) {
-        heroPill.classList.toggle('warn', tier === 'heavy');
-        if (st.isAll && st.effectiveMode === 'compact') {
-          heroPill.textContent = dict.heroCompactHint;
-        } else {
-          const tw = st.effectiveMode === 'compact' ? dict.builderRouterToolsWord : dict.builderToolsWord;
-          heroPill.textContent =
-            st.modCount + ' ' + dict.builderModsWord + ' · ' + st.effectiveTools + ' ' + tw + ' (' + formatTokensShort(st.estTokens) + ')';
-        }
+        if (shouldFlashUrl && (st.url !== prevUrl || shouldFlashUrl === 'force')) flashEl(heroUrlEl, 'flash');
       }
 
-      // Sync all Technical Details client snippets to the live URL
-      renderClientSetup();
+      syncWizardChrome();
+      renderClientSetup(false);
     }
 
     let dockInServices = false;
@@ -5691,11 +6320,14 @@ ${pubTilesHtml}
       if (!open && restoreFocus) moreBtn.focus();
     }
 
-    function togglePubMod(mod, skipTileFlash) {
+    function togglePubMod(mod, skipTileFlash, fromServices) {
       if (!mod || PUB_SERVICES.indexOf(mod) === -1) return;
       const turningOn = !selectedPubMods.has(mod);
       if (turningOn) selectedPubMods.add(mod);
       else selectedPubMods.delete(mod);
+      if (selectedPubMods.size > 0 && selectedPubMods.size < PUB_SERVICES.length) {
+        wizardEdition = 'custom';
+      }
       if (builderModePref === 'compact' && selectedPubMods.size > 0 && selectedPubMods.size <= 15) {
         builderModePref = 'auto';
       }
@@ -5706,53 +6338,66 @@ ${pubTilesHtml}
           void tile.offsetWidth;
           tile.classList.add(turningOn ? 'flash-on' : 'flash-off');
         }
+        const chip = document.querySelector('#wizModGrid .wiz-mod-chip[data-wiz-mod="' + mod + '"]');
+        if (chip && turningOn) flashEl(chip, 'flash-on');
       }
-      dockInServices = true;
-      syncDockVisibility();
+      if (fromServices) {
+        dockInServices = true;
+        syncDockVisibility();
+      }
       renderBuilder('force');
     }
 
-    function applyBundlePreset(preset) {
+    function applyBundlePreset(preset, fromServices) {
       selectedPubMods.clear();
       if (preset === 'all-compact') {
         PUB_SERVICES.forEach((m) => selectedPubMods.add(m));
+        wizardEdition = 'compact';
         builderModePref = 'compact';
       } else if (PUB_BUNDLES[preset]) {
         PUB_BUNDLES[preset].forEach((m) => selectedPubMods.add(m));
+        wizardEdition = 'custom';
         builderModePref = 'direct';
       } else {
         return;
       }
-      dockInServices = true;
-      syncDockVisibility();
+      if (fromServices) {
+        dockInServices = true;
+        syncDockVisibility();
+      }
       renderBuilder('force');
-      // Satisfying staggered flash wave across selected cards
       let idx = 0;
-      document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod]').forEach((tile) => {
-        const mod = tile.getAttribute('data-pub-mod');
+      document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod], #wizModGrid .wiz-mod-chip[data-wiz-mod]').forEach((el) => {
+        const mod = el.getAttribute('data-pub-mod') || el.getAttribute('data-wiz-mod');
         if (mod && selectedPubMods.has(mod)) {
-          const delay = Math.min(idx * 14, 220);
+          const delay = Math.min(idx * 12, 180);
           idx++;
-          setTimeout(() => flashEl(tile, 'flash-on'), delay);
+          setTimeout(() => flashEl(el, 'flash-on'), delay);
         }
       });
     }
 
-    function clearPubSelection() {
+    function clearPubSelection(fromServices) {
       if (selectedPubMods.size === 0) {
-        applyBundlePreset('all-compact');
+        applyBundlePreset('all-compact', fromServices);
         return;
       }
       selectedPubMods.clear();
+      wizardEdition = 'custom';
       builderModePref = 'auto';
-      dockInServices = true;
-      syncDockVisibility();
+      if (fromServices) {
+        dockInServices = true;
+        syncDockVisibility();
+      }
       renderBuilder(false);
     }
 
     function setBuilderMode(mode) {
       if (mode !== 'compact' && mode !== 'direct') return;
       builderModePref = mode;
+      if (selectedPubMods.size === PUB_SERVICES.length) {
+        wizardEdition = mode === 'compact' ? 'compact' : 'full';
+      }
       renderBuilder('force');
     }
 
@@ -5811,28 +6456,7 @@ ${pubTilesHtml}
       return list.find(cl => cl.id === activeClientKey) || list[0] || null;
     }
 
-    function renderClientSetup() {
-      const dict = COPY[LANG];
-      const list = (dict && dict.clients) || [];
-      if (!list.length) return;
-      const client = getActiveClient();
-      if (!client) return;
-      activeClientKey = client.id;
-
-      list.forEach((cl) => {
-        document.querySelectorAll('.client-strip [data-client-pill="' + cl.id + '"]').forEach((pill) => {
-          pill.textContent = cl.name;
-        });
-        const tab = document.querySelector('[data-client-tab="' + cl.id + '"]');
-        if (tab) {
-          tab.textContent = cl.name;
-          const isActive = cl.id === activeClientKey;
-          tab.classList.toggle('active', isActive);
-          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
-        }
-      });
-
-      const panel = document.getElementById('clientSetupPanel');
+    function populateClientPanel(panel, client, dict) {
       if (!panel) return;
       panel.textContent = '';
 
@@ -5862,8 +6486,8 @@ ${pubTilesHtml}
         const btn = document.createElement('button');
         btn.className = 'btn ghost';
         btn.type = 'button';
+        btn.setAttribute('data-copy-snippet', String(idx));
         btn.textContent = dict.copyShort;
-        btn.onclick = () => copyClientSnippet(idx, btn);
         row.appendChild(btn);
 
         block.appendChild(row);
@@ -5871,9 +6495,34 @@ ${pubTilesHtml}
       });
     }
 
-    function selectClientTab(id) {
+    function renderClientSetup(animateSwap) {
+      const dict = COPY[LANG];
+      const list = (dict && dict.clients) || [];
+      if (!list.length) return;
+      const client = getActiveClient();
+      if (!client) return;
+      activeClientKey = client.id;
+
+      list.forEach((cl) => {
+        const isActive = cl.id === activeClientKey;
+        document.querySelectorAll('.wiz-client-tabs [data-client-pill="' + cl.id + '"], [data-client-tab="' + cl.id + '"]').forEach((tab) => {
+          tab.textContent = cl.name;
+          tab.classList.toggle('active', isActive);
+          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+      });
+
+      const wizPanel = document.getElementById('wizGuidePanel');
+      populateClientPanel(wizPanel, client, dict);
+      if (animateSwap && wizPanel) flashEl(wizPanel, 'swap');
+
+      const techPanel = document.getElementById('clientSetupPanel');
+      populateClientPanel(techPanel, client, dict);
+    }
+
+    function selectClientTab(id, animateSwap) {
       activeClientKey = id;
-      renderClientSetup();
+      renderClientSetup(animateSwap !== false);
     }
 
     function copyClientSnippet(idx, btn) {
@@ -5883,12 +6532,12 @@ ${pubTilesHtml}
       copyText(resolveSnippetCode(sn.code), sn.toast || COPY[LANG].copiedGeneric, btn);
     }
 
-    function openClientSetup(id) {
-      selectClientTab(id);
-      const det = document.getElementById('techDetails');
-      if (det) {
-        det.open = true;
-        det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    function openClientSetup(id, fromDock) {
+      selectClientTab(id, true);
+      if (fromDock) {
+        goToWizardSlide('connect', 'next');
+        const wiz = document.getElementById('connectWizard');
+        if (wiz) wiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
 
@@ -7072,16 +7721,50 @@ ${pubTilesHtml}
           return;
         }
 
+        const wizEdBtn = target.closest('[data-wiz-edition]');
+        if (wizEdBtn) {
+          chooseWizardEdition(wizEdBtn.getAttribute('data-wiz-edition'));
+          return;
+        }
+
+        if (target.closest('#wizBackBtn')) {
+          wizardGoBack();
+          return;
+        }
+
+        const wizGoto = target.closest('[data-wiz-goto]');
+        if (wizGoto && wizGoto.classList.contains('done')) {
+          goToWizardSlide(wizGoto.getAttribute('data-wiz-goto'), 'prev');
+          return;
+        }
+
+        if (target.closest('#wizEditModsBtn')) {
+          goToWizardSlide('custom', 'prev');
+          return;
+        }
+
+        if (target.closest('#wizCustomNextBtn')) {
+          if (selectedPubMods.size > 0) goToWizardSlide('connect', 'next');
+          return;
+        }
+
+        const wizModChip = target.closest('[data-wiz-mod]');
+        if (wizModChip) {
+          togglePubMod(wizModChip.getAttribute('data-wiz-mod'), false, false);
+          return;
+        }
+
         const pillBtn = target.closest('[data-client-pill]');
         if (pillBtn) {
-          setDockPopoverOpen(false, false);
-          openClientSetup(pillBtn.getAttribute('data-client-pill'));
+          const fromDock = Boolean(pillBtn.closest('#urlDock'));
+          if (fromDock) setDockPopoverOpen(false, false);
+          openClientSetup(pillBtn.getAttribute('data-client-pill'), fromDock);
           return;
         }
 
         const tabBtn = target.closest('[data-client-tab]');
         if (tabBtn) {
-          selectClientTab(tabBtn.getAttribute('data-client-tab'));
+          selectClientTab(tabBtn.getAttribute('data-client-tab'), true);
           return;
         }
 
@@ -7104,12 +7787,13 @@ ${pubTilesHtml}
 
         const presetBtn = target.closest('[data-bundle-preset]');
         if (presetBtn) {
-          applyBundlePreset(presetBtn.getAttribute('data-bundle-preset'));
+          applyBundlePreset(presetBtn.getAttribute('data-bundle-preset'), Boolean(presetBtn.closest('#services')));
           return;
         }
 
-        if (target.closest('#builderClearBtn')) {
-          clearPubSelection();
+        const clearBtn = target.closest('#builderClearBtn, [data-clear-mods]');
+        if (clearBtn) {
+          clearPubSelection(Boolean(clearBtn.closest('#services')));
           return;
         }
 
@@ -7145,7 +7829,7 @@ ${pubTilesHtml}
 
         const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
         if (pubPickTile) {
-          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
+          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false, true);
           return;
         }
 
@@ -7217,7 +7901,7 @@ ${pubTilesHtml}
         const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
         if (pubPickTile) {
           ev.preventDefault();
-          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
+          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false, true);
         }
       });
 
