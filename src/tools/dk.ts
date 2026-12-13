@@ -9,13 +9,18 @@ import { loadBankVault } from '../modules/bank/store.js';
 import { checkLatestPublicVersion, compareSemver } from '../update.js';
 import { VERSION } from '../version.js';
 
-export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, env: NodeJS.ProcessEnv = process.env): void {
+export function registerDkTools(
+  server: McpServer,
+  enabled: Set<ServiceName>,
+  env: NodeJS.ProcessEnv = process.env,
+  skippedPersonal: ReadonlySet<string> = new Set(),
+): void {
   server.registerTool(
     'dk_status',
     {
       title: 'DK-MCP status across all Danish services',
       description:
-        'Overview of which Danish services are enabled in DK-MCP (all 24 Danish modules), which ones have credentials/sessions configured locally, and which have write tools enabled.',
+        'Overview of which Danish services are enabled in DK-MCP (all 24 Danish modules), which personal accounts have credentials configured locally (unconfigured personal tools are auto-skipped to save AI context tokens), and which have write tools enabled.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -28,11 +33,16 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
         }
         for (const svc of ALL_SERVICES) {
           const on = enabled.has(svc);
-          const write = on && isWriteEnabled(svc, env);
+          const skipped = skippedPersonal.has(svc);
+          const write = on && !skipped && isWriteEnabled(svc, env);
           let auth = 'public (no login needed)';
           if (svc === 'dba') {
             const s = await loadDbaSession().catch(() => undefined);
-            auth = s ? 'session saved (encrypted locally)' : 'not logged in (run `dk-mcp login dba` or call dba_login)';
+            auth = s
+              ? 'session saved (encrypted locally)'
+              : skipped
+                ? 'public search active; personal ads/messages auto-skipped until login (`dk-mcp login dba`)'
+                : 'not logged in (run `dk-mcp login dba` or call dba_login)';
           } else if (svc === 'bank') {
             const v = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
             auth = v.sessions.length
@@ -48,7 +58,18 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
             const has = Boolean((env.NEMLIG_USERNAME || env.NEMLIG_USER) && env.NEMLIG_PASSWORD);
             auth = has ? `configured (${env.NEMLIG_USERNAME || env.NEMLIG_USER})` : 'not configured (set NEMLIG_USERNAME + NEMLIG_PASSWORD)';
           }
-          lines.push(`- ${svc}: ${on ? 'ENABLED' : 'disabled'}${on ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : ''}`);
+          const state = !on
+            ? 'disabled'
+            : skipped && svc !== 'dba'
+              ? 'auto-skipped (connect to load tools)'
+              : 'ENABLED';
+          lines.push(`- ${svc}: ${state}${on ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : ''}`);
+        }
+        if (skippedPersonal.size > 0) {
+          lines.push(
+            '',
+            'Tip: Unconfigured personal modules are auto-skipped to keep your AI context window lean. After connecting a service, restart your MCP client (or set DK_INCLUDE_UNCONFIGURED=1). Use DK_MODE=compact for a 2-tool router.',
+          );
         }
         return ok(lines.join('\n'));
       } catch (e) {

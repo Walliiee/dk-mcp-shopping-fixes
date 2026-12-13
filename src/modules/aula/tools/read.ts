@@ -203,18 +203,23 @@ export function registerReadTools(server: McpServer, app: App): void {
     server,
     'aula_messages',
     {
-      title: 'Aula message threads',
+      title: 'Aula message threads & reading',
       description:
-        'List message threads (beskeder), newest first, with sender, subject, preview and unread flag. unreadOnly scans several pages (Aula shows 20 per page) so older unread threads are found too. query filters on subject, sender and preview. Read a thread with aula_thread.',
+        'List message threads (beskeder), newest first, with sender, subject, preview and unread flag — or pass threadId to read all messages in one thread as plain text with attachment ids (reading does not mark the thread read).',
       input: {
+        threadId: z.number().int().positive().optional().describe('Read one thread in full (the #number from a listing) instead of listing threads.'),
         unreadOnly: z.boolean().optional().describe('Only unread threads (default false).'),
         query: z.string().min(2).optional().describe('Case-insensitive text to match in subject, sender, preview or child.'),
-        page: z.number().int().min(0).optional().describe('Start page (20 threads per page), default 0.'),
+        page: z.number().int().min(0).optional().describe('Page (0 = newest), default 0.'),
         maxPages: z.number().int().min(1).max(20).optional().describe('Pages to scan when filtering, default 5.'),
         limit: z.number().int().min(1).max(100).optional().describe('Max threads to return, default 30.'),
       },
     },
-    async ({ unreadOnly, query, page, maxPages, limit }) => {
+    async ({ threadId, unreadOnly, query, page, maxPages, limit }) => {
+      if (threadId !== undefined) {
+        const t = await threadMessages(app.client, threadId, page ?? 0);
+        return formatMessages(t.subject, t.messages, t.more, threadId, 6000, BUDGET);
+      }
       const res = await listThreads(app.client, {
         unreadOnly: !!unreadOnly,
         ...(query ? { query } : {}),
@@ -232,56 +237,33 @@ export function registerReadTools(server: McpServer, app: App): void {
 
   addTool(
     server,
-    'aula_thread',
-    {
-      title: 'Read an Aula message thread',
-      description:
-        'All messages in one thread as plain text, oldest first, with attachment ids (download with aula_download source="message"). Reading does not mark the thread read in Aula. Sensitive threads may need a fresh MitID login.',
-      input: {
-        threadId: z.number().int().positive().describe('Thread id (the #number from aula_messages).'),
-        page: z.number().int().min(0).optional().describe('0 = newest messages; higher pages go back in time.'),
-      },
-    },
-    async ({ threadId, page }) => {
-      const t = await threadMessages(app.client, threadId, page ?? 0);
-      return formatMessages(t.subject, t.messages, t.more, threadId, 6000, BUDGET);
-    },
-  );
-
-  addTool(
-    server,
     'aula_posts',
     {
-      title: 'Aula posts',
-      description: 'News feed posts (opslag) from school, daycare and groups, newest first, as text with attachment ids (download with aula_download source="post").',
+      title: 'Aula posts & notifications',
+      description:
+        'News feed posts (opslag, default) or the notification feed (kind="notifications": new messages, posts, events, photos, replies needed), newest first, with ids to follow up on.',
       input: {
-        unreadOnly: z.boolean().optional().describe('Only posts not seen yet (default false).'),
-        page: z.number().int().min(0).optional().describe('Page, default 0.'),
-        limit: z.number().int().min(1).max(30).optional().describe('Posts per page, default 10.'),
+        kind: z.enum(['posts', 'notifications']).optional().describe('"posts" (default) or "notifications".'),
+        unreadOnly: z.boolean().optional().describe('For posts: only posts not seen yet (default false).'),
+        page: z.number().int().min(0).optional().describe('For posts: page, default 0.'),
+        limit: z.number().int().min(1).max(100).optional().describe('Max items (default 10 for posts, 30 for notifications).'),
       },
     },
-    async ({ unreadOnly, page, limit }) => {
+    async ({ kind, unreadOnly, page, limit }) => {
       const { family } = await app.children();
-      const { posts, more } = await fetchPosts(app.client, family, { page: page ?? 0, limit: limit ?? 10, unreadOnly: !!unreadOnly });
+      if (kind === 'notifications') {
+        const list = await fetchNotifications(app.client, family);
+        if (list.length === 0) return 'No notifications.';
+        return list.slice(0, limit ?? 30).map(formatNotification).join('\n');
+      }
+      const { posts, more } = await fetchPosts(app.client, family, {
+        page: page ?? 0,
+        limit: Math.min(limit ?? 10, 30),
+        unreadOnly: !!unreadOnly,
+      });
       if (posts.length === 0) return unreadOnly ? 'No unread posts.' : 'No posts.';
       const blocks = posts.map((p) => formatPost(p, 3000));
       return `${withinBudget(blocks, BUDGET, 'posts')}${more ? `\n[More posts: page=${(page ?? 0) + 1}]` : ''}`;
-    },
-  );
-
-  addTool(
-    server,
-    'aula_notifications',
-    {
-      title: 'Aula notifications',
-      description: 'The notification feed (new messages, posts, events, photos, replies needed), newest first, with the ids to follow up on.',
-      input: { limit: z.number().int().min(1).max(100).optional().describe('Max notifications, default 30.') },
-    },
-    async ({ limit }) => {
-      const { family } = await app.children();
-      const list = await fetchNotifications(app.client, family);
-      if (list.length === 0) return 'No notifications.';
-      return list.slice(0, limit ?? 30).map(formatNotification).join('\n');
     },
   );
 

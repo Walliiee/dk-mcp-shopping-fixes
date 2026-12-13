@@ -1,19 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ALL_SERVICES, parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
+import {
+  ALL_SERVICES,
+  isWriteEnabled,
+  parseEnabledServices,
+  parsePublicSelection,
+  parseServerMode,
+  PUBLIC_BUNDLES,
+} from '../src/core/config.js';
 import { safeJsonForScript, sha256CspHash } from '../src/core/http-guard.js';
 import { prefersJson, prefersMarkdown } from '../src/discovery.js';
 import { createPublicHttpApp, extractClientIp, RateLimiter, runPublicHttp } from '../src/http-server.js';
 import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
-import { createServer } from '../src/server.js';
+import { createPublicServer, createServer } from '../src/server.js';
 import { compareSemver } from '../src/update.js';
 import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
@@ -290,7 +297,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
   }
 });
 
-test('public HTTP server exposes all 40 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 39 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -486,6 +493,8 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
     const discovery = (await discoveryRes.json()) as {
       title: string;
       serverCardEndpoint: string;
+      compactEndpoint: string;
+      bundles: string[];
       tools: string[];
       prompts: string[];
       statusEndpoint: string;
@@ -495,7 +504,9 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
     assert.equal(discovery.serverCardEndpoint, '/mcp/server-card');
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 40);
+    assert.equal(discovery.tools.length, 39);
+    assert.equal(discovery.compactEndpoint, '/mcp/compact');
+    assert.deepEqual(discovery.bundles, Object.keys(PUBLIC_BUNDLES));
     assert.equal(discovery.prompts.length, 11);
     assert.ok(discovery.prompts.includes('home_check'));
     assert.ok(discovery.prompts.includes('used_car_check'));
@@ -594,7 +605,7 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }
     assert.match(body, /bolig_rentals/);
-    assert.match(body, /bolig_rental_details/);
+    assert.doesNotMatch(body, /bolig_rental_details/);
     assert.match(body, /bolig_mortgage_rates/);
     assert.match(body, /svoemmehal_search/);
     assert.match(body, /svoemmehal_info/);
@@ -638,7 +649,7 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
 
 test('health probes cover all 20 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 40);
+  assert.equal(publicTools.size, 39);
   const publicPrompts = await listPublicPromptNames();
   assert.equal(publicPrompts.length, 11);
   assert.equal(PUBLIC_PROBES.length, 20);
@@ -1230,7 +1241,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const llmsFullRes = await fetch(`${base}/llms-full.txt`);
     assert.equal(llmsFullRes.status, 200);
     const llmsFullText = await llmsFullRes.text();
-    assert.match(llmsFullText, /All Public Tools \(40 tools/);
+    assert.match(llmsFullText, /All Public Tools \(39 tools/);
     assert.match(llmsFullText, /`elpriser_today`/);
     assert.match(llmsFullText, /`bolig_mortgage_rates`/);
     assert.match(llmsFullText, /`priser_search`/);
@@ -2081,5 +2092,274 @@ test('PriserClient searches all 4 Danish sources, handles partial failures, retr
   assert.equal(partial.items[0]?.source, 'prisjagt');
   assert.match(partial.sourceErrors.power ?? '', /503/);
 });
+
+test('context-polite tool budget: public stays under 40 tools, heavy modules are consolidated, and local auto-skips unconfigured personal accounts', async () => {
+  async function listFromServer(server: McpServer) {
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: 'budget-test', version: '0.0.0' });
+    await client.connect(clientTransport);
+    try {
+      const { tools } = await client.listTools();
+      return tools;
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  }
+
+  // 1. Public server tool budget: strictly <= 40 tools, <= 4 per module
+  const pubTools = await listFromServer(createPublicServer());
+  assert.ok(pubTools.length <= 40, `expected <= 40 public tools, got ${pubTools.length}`);
+  assert.equal(pubTools.length, 39);
+  const perMod = new Map<string, number>();
+  for (const t of pubTools) {
+    const mod = PUBLIC_TOOL_TO_MODULE[t.name];
+    assert.ok(mod, `public tool ${t.name} missing from PUBLIC_TOOL_TO_MODULE`);
+    perMod.set(mod, (perMod.get(mod) ?? 0) + 1);
+  }
+  for (const [mod, count] of perMod) {
+    assert.ok(count <= 4, `public module ${mod} exceeds 4-tool cap (${count})`);
+  }
+
+  // 2. Consolidated bank (4 tools) & aula read (10 tools)
+  const bankTools = await listFromServer(createServer({ services: new Set(['bank']), env: {} }));
+  const bankNames = bankTools.map((t) => t.name).filter((n) => n.startsWith('bank_'));
+  assert.deepEqual(bankNames.sort(), ['bank_accounts', 'bank_balances', 'bank_spending_summary', 'bank_transactions']);
+
+  const aulaTools = await listFromServer(createServer({ services: new Set(['aula']), env: {} }));
+  const aulaNames = aulaTools.map((t) => t.name).filter((n) => n.startsWith('aula_'));
+  assert.equal(aulaNames.length, 10, `expected 10 consolidated aula read tools, got ${aulaNames.length}`);
+  assert.ok(!aulaNames.includes('aula_thread'));
+  assert.ok(!aulaNames.includes('aula_notifications'));
+
+  // 3. Auto-skip unconfigured personal modules locally
+  const cleanHome = mkdtempSync(join(tmpdir(), 'dk-mcp-autoskip-'));
+  try {
+    const emptyEnv: NodeJS.ProcessEnv = {
+      HOME: cleanHome,
+      DK_MCP_DIR: join(cleanHome, '.config', 'dk-mcp'),
+      DBA_MCP_DIR: join(cleanHome, '.config', 'dba-mcp'),
+      AULA_MCP_DIR: join(cleanHome, '.config', 'aula-mcp'),
+      DK_NO_UPDATE_CHECK: '1',
+    };
+    const leanTools = await listFromServer(createServer({ env: emptyEnv }));
+    assert.equal(leanTools.length, 40, `expected 39 public + dk_status = 40 tools when unconfigured, got ${leanTools.length}`);
+    const leanNames = new Set(leanTools.map((t) => t.name));
+    assert.ok(leanNames.has('dk_status'));
+    assert.ok(leanNames.has('dba_search'));
+    assert.ok(!leanNames.has('bank_accounts'));
+    assert.ok(!leanNames.has('aula_today'));
+    assert.ok(!leanNames.has('holdsport_overview'));
+    assert.ok(!leanNames.has('nemlig_search'));
+    assert.ok(!leanNames.has('dba_my_ads'));
+
+    // dk_status clearly mentions auto-skipped modules
+    const statusServer = createServer({ env: emptyEnv });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await statusServer.connect(st);
+    const sc = new Client({ name: 'status-check', version: '0.0.0' });
+    await sc.connect(ct);
+    const statusRes = await sc.callTool({ name: 'dk_status', arguments: {} });
+    const statusText = (statusRes.content as { text: string }[]).map((x) => x.text).join('\n');
+    await sc.close();
+    await statusServer.close();
+    assert.match(statusText, /auto-skipped/);
+    assert.match(statusText, /DK_MODE=compact/);
+
+    // Configuring a personal service automatically loads ONLY that service's tools
+    mkdirSync(join(cleanHome, '.config', 'dk-mcp'), { recursive: true });
+    writeFileSync(join(cleanHome, '.config', 'dk-mcp', 'bank.enc'), Buffer.from('placeholder'));
+    const withBankAndHs = await listFromServer(
+      createServer({
+        env: { ...emptyEnv, HOLDSPORT_USER: 'u', HOLDSPORT_PASSWORD: 'p' },
+      }),
+    );
+    const withNames = new Set(withBankAndHs.map((t) => t.name));
+    assert.ok(withNames.has('bank_accounts'));
+    assert.ok(withNames.has('holdsport_overview'));
+    assert.ok(!withNames.has('aula_today'));
+    assert.ok(!withNames.has('nemlig_search'));
+
+    // DK_INCLUDE_UNCONFIGURED=1 registers all personal modules even without credentials
+    const allUnconfigured = await listFromServer(
+      createServer({ env: { ...emptyEnv, DK_INCLUDE_UNCONFIGURED: '1' } }),
+    );
+    const allNames = new Set(allUnconfigured.map((t) => t.name));
+    assert.ok(allNames.has('aula_today'));
+    assert.ok(allNames.has('nemlig_search'));
+    assert.ok(allNames.has('dba_my_ads'));
+  } finally {
+    rmSync(cleanHome, { recursive: true, force: true });
+  }
+});
+
+test('public HTTP URL filtering, topic bundles, compact 2-tool router, and EN/DA technical details copy', async () => {
+  assert.equal(parseServerMode('compact'), 'compact');
+  assert.equal(parseServerMode('full'), 'full');
+  assert.equal(parseServerMode('bogus'), undefined);
+  assert.equal(parsePublicSelection({ servicesRaw: 'bank' }).ok, false);
+  assert.equal(parsePublicSelection({ bundleRaw: 'nonexistent' }).ok, false);
+  const daBundle = parsePublicSelection({ bundleRaw: 'hverdag' });
+  assert.equal(daBundle.ok, true);
+  if (daBundle.ok) assert.equal(daBundle.bundle, 'everyday');
+
+  const stats = new PublicStatsStore({ statsFile: null });
+  const app = createPublicHttpApp({
+    stats,
+    pulse: false,
+    enableStatusProbe: false,
+    log: () => undefined,
+  });
+  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+  const { port } = app.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  async function mcpPost(path: string, payload: unknown) {
+    const res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    return { status: res.status, text };
+  }
+
+  function extractJsonRpc(sseOrJson: string): Record<string, unknown> {
+    const trimmed = sseOrJson.trim();
+    if (trimmed.startsWith('{')) return JSON.parse(trimmed) as Record<string, unknown>;
+    const dataLine = trimmed
+      .split(/\r?\n/)
+      .reverse()
+      .find((l) => l.startsWith('data: '));
+    assert.ok(dataLine, `expected JSON-RPC data line in: ${sseOrJson}`);
+    return JSON.parse(dataLine.slice(6)) as Record<string, unknown>;
+  }
+
+  try {
+    // 1. Topic bundle path route (/mcp/everyday -> 10 tools)
+    const everydayRes = await mcpPost('/mcp/everyday', { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+    assert.equal(everydayRes.status, 200);
+    const everydayJson = extractJsonRpc(everydayRes.text) as { result: { tools: { name: string }[] } };
+    const everydayNames = everydayJson.result.tools.map((t) => t.name);
+    assert.equal(everydayNames.length, 10);
+    assert.ok(everydayNames.includes('elpriser_today'));
+    assert.ok(everydayNames.includes('dk_weather'));
+    assert.ok(!everydayNames.includes('bolig_search'));
+    assert.ok(!everydayNames.includes('cvr_lookup'));
+
+    // 2. Custom ?services= filter
+    const filteredRes = await mcpPost('/mcp?services=elpriser,kalender', {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/list',
+      params: {},
+    });
+    assert.equal(filteredRes.status, 200);
+    const filteredJson = extractJsonRpc(filteredRes.text) as { result: { tools: { name: string }[] } };
+    assert.deepEqual(
+      filteredJson.result.tools.map((t) => t.name).sort(),
+      ['dk_holidays', 'elpriser_cheapest', 'elpriser_greenest', 'elpriser_today'],
+    );
+
+    // 3. Invalid personal service / invalid bundle / invalid mode rejected with 400
+    assert.equal((await mcpPost('/mcp?services=bank', { jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} })).status, 400);
+    assert.equal((await mcpPost('/mcp?bundle=nope', { jsonrpc: '2.0', id: 4, method: 'tools/list', params: {} })).status, 400);
+    assert.equal((await mcpPost('/mcp?mode=evil', { jsonrpc: '2.0', id: 5, method: 'tools/list', params: {} })).status, 400);
+
+    // 4. Compact 2-tool router (/mcp/compact)
+    const compactListRes = await mcpPost('/mcp/compact', { jsonrpc: '2.0', id: 6, method: 'tools/list', params: {} });
+    assert.equal(compactListRes.status, 200);
+    const compactListJson = extractJsonRpc(compactListRes.text) as {
+      result: { tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] };
+    };
+    assert.deepEqual(
+      compactListJson.result.tools.map((t) => t.name).sort(),
+      ['dk_call', 'dk_find_tool'],
+    );
+    // Public HTTP compact dk_call advertises readOnlyHint: true
+    const dkCallDef = compactListJson.result.tools.find((t) => t.name === 'dk_call');
+    assert.equal(dkCallDef?.annotations?.readOnlyHint, true);
+
+    // dk_find_tool finds dk_holidays by Danish keyword
+    const findRes = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'dk_find_tool', arguments: { query: 'helligdag' } },
+    });
+    assert.equal(findRes.status, 200);
+    assert.match(findRes.text, /dk_holidays/);
+
+    // dk_call invokes dk_holidays and records anonymous stat once
+    const callRes = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'dk_holidays', arguments: { year: 2026 } } },
+    });
+    assert.equal(callRes.status, 200);
+    assert.match(callRes.text, /Grundlovsdag|2026/);
+    assert.equal(stats.snapshot().counters.byTool.dk_holidays, 1);
+
+    // dk_call blocks personal tools, recursion, and out-of-bundle tools
+    const blockedPersonal = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'bank_balances', arguments: {} } },
+    });
+    assert.match(blockedPersonal.text, /not enabled on this endpoint/);
+
+    const blockedRecurse = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 10,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'dk_call', arguments: {} } },
+    });
+    assert.match(blockedRecurse.text, /Recursive call/);
+
+    const blockedOutOfBundle = await mcpPost('/mcp/everyday?mode=compact', {
+      jsonrpc: '2.0',
+      id: 11,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'cvr_lookup', arguments: { cvr: '24256790' } } },
+    });
+    assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
+
+    // 5. Landing page Technical Details shows context-polite note in BOTH EN and DA
+    const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
+    assert.match(enHtml, /data-i18n="techBudgetNote"/);
+    assert.match(enHtml, /Context-polite by design: public \/mcp stays under 40 tools \(39 total\)/);
+    assert.match(enHtml, /\/mcp\/compact/);
+
+    const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
+    assert.match(daHtml, /Høflig mod din AI’s kontekst: offentlig \/mcp holdes under 40 værktøjer \(39 i alt\)/);
+    assert.match(daHtml, /DK_MODE=compact/);
+  } finally {
+    await new Promise<void>((resolve) => app.close(() => resolve()));
+  }
+
+  // 6. Local stdio compact mode via DK_MODE=compact
+  const localCompact = createServer({ env: { DK_MODE: 'compact', DK_SERVICES: 'kalender' } });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  await localCompact.connect(st);
+  const lc = new Client({ name: 'local-compact-test', version: '0.0.0' });
+  await lc.connect(ct);
+  try {
+    const { tools } = await lc.listTools();
+    assert.deepEqual(
+      tools.map((t) => t.name).sort(),
+      ['dk_call', 'dk_find_tool'],
+    );
+    const res = await lc.callTool({ name: 'dk_call', arguments: { tool: 'dk_holidays', arguments: { year: 2026 } } });
+    const text = (res.content as { text: string }[]).map((x) => x.text).join('\n');
+    assert.match(text, /2026/);
+  } finally {
+    await lc.close();
+    await localCompact.close();
+  }
+});
+
 
 

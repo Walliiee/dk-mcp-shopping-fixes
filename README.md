@@ -4,8 +4,9 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **20 public Danish modules (40 tools)** — DBA & GulogGratis search, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
-- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
+- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **20 public Danish modules (39 tools)** — DBA & GulogGratis search, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
+  Need an even smaller AI context footprint? Connect `https://dkmcp.dk/mcp/compact` (**2-tool router**, ~600 tokens), a lean topic bundle (`/mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/civic` — 10–13 tools each), or filter with `?services=elpriser,bolig,cvr`.
+- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM), automatic skipping of unconfigured personal modules to keep AI context lean, and human-in-the-loop previews on every write action.
 
 ---
 
@@ -16,7 +17,7 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
 | **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
 | **`priser`** | **Danske Priser**: live Danish retail & electronics price comparison across **Prisjagt.dk** (100+ shops incl. **Proshop**, CompuMail, Føniks, CDON), **Komplett.dk** (official UCP catalog), **Elgiganten.dk**, and **Power.dk** | Full (3 tools) | Full (3 tools) |
-| **`bolig`** | **Boligsiden.dk, Byggegrunde, BBR, Lejebolig.dk & Realkredit**: search homes & building plots (`helårsgrund`/`fritidsgrund`, `lotAreaMin/Max`), BBR facts, past sales, postcode rent medians (`kr./m²`), & live Danish mortgage rates (Fastforrentet, F-kort, F3, F5 + monthly payment estimates) | Full (5 tools) | Full (5 tools) |
+| **`bolig`** | **Boligsiden.dk, Byggegrunde, BBR, Lejebolig.dk & Realkredit**: search homes & building plots (`helårsgrund`/`fritidsgrund`, `lotAreaMin/Max`), BBR facts, past sales, postcode rent medians & listing details (`kr./m²`), & live Danish mortgage rates (Fastforrentet, F-kort, F3, F5 + monthly payment estimates) | Full (4 tools) | Full (4 tools) |
 | **`bil`** | **Motorregister (DMR)** via license plate (`nummerplade`): vehicle specs, trailer weight, full periodic inspection (`syn`) & odometer history, insurance & debt check | Full (1 tool) | Full (1 tool) |
 | **`tilbud`** | **Tilbudsaviser (eTilbudsavis)**: live weekly supermarket & retail flyers across Netto, Føtex, Bilka, REMA 1000, Lidl, Meny, SuperBrugsen, Kvickly, jem & fix, Bauhaus… | Full (2 tools) | Full (2 tools) |
 | **`love`** | **Retsinformation.dk**: search official Danish legislation and read exact statutory paragraphs (`§`) straight from XML (`Lejeloven`, `Ferieloven`, `Funktionærloven`…) | Full (2 tools) | Full (2 tools) |
@@ -33,8 +34,8 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 | **`dst`** | **Danmarks Statistik** (`api.statbank.dk/v1`): search tables, inspect variables & query live official statistical data | Full (3 tools) | Full (3 tools) |
 | **`kalender`** | Official Danish public holidays, today's ISO week (`uge X`) & school break calendar | Full (1 tool) | Full (1 tool) |
 | **`valuta`** | Live ECB exchange rates & DKK currency converter | Full (1 tool) | Full (1 tool) |
-| **`bank`** | Read-only Danish/EU banking via **Enable Banking (PSD2)**: live balances, transactions, Danish spending breakdown & recurring subscription detection | — | Read-only (7 tools) |
-| **`aula`** | Danish school & daycare (MitID without browser): today's digest, merged weekplans (EasyIQ, Meebook, Min Uddannelse), calendar, invitations, messages, sick/pickup | — | Full (16 tools) |
+| **`bank`** | Read-only Danish/EU banking via **Enable Banking (PSD2)**: connected accounts & status, live balances, transactions, Danish spending breakdown & recurring subscription detection | — | Read-only (4 tools) |
+| **`aula`** | Danish school & daycare (MitID without browser): today's digest, merged weekplans (EasyIQ, Meebook, Min Uddannelse), calendar, invitations, messages & threads, posts & notifications, sick/pickup | — | Full (14 tools) |
 | **`holdsport`** | Danish sports clubs: teams, activities, RSVPs (Tilmeld / Afmeld), message center & team chat (never marks read) | — | Full (6 tools) |
 | **`nemlig`** | Nemlig.com grocery search (with organic filter) & basket management — checkout always stays with you on nemlig.com | — | Full (5 tools) |
 
@@ -156,7 +157,9 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (20 public zero-PII modules, 40 tools, 10 cross-service workflow prompts)
+- `POST /mcp` — Stateless Streamable HTTP MCP (20 public zero-PII modules, 39 tools, 10 cross-service workflow prompts)
+- `POST /mcp/compact` (or `/mcp?mode=compact`) — Context-polite **2-tool router** (`dk_find_tool` + `dk_call`, ~600 tokens upfront) with on-demand discovery across all 39 public tools
+- `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr`) — Curated lean topic bundles (10–13 tools each) and custom module filtering
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
 - `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 14 portable playbooks)
@@ -188,7 +191,9 @@ All 20 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal` |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal` (by default, unconfigured personal modules are auto-skipped locally to keep AI context lean) |
+| `DK_MODE` | `full` | Set `compact` to expose only the 2-tool router (`dk_find_tool` + `dk_call`, ~600 tokens) locally |
+| `DK_INCLUDE_UNCONFIGURED` | off | `1` registers personal module tools locally even before credentials/sessions are configured |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
 | `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |
 | `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` | | Holdsport login (local only) |

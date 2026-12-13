@@ -3,7 +3,7 @@
  *   - Calm editorial light canvas (#f8f8f5) with anchored, gently morphing grey shards
  *   - Restrained Skarnlabs craft: official shattered SL mark, chamfered plate accents, Schibsted Grotesk + JetBrains Mono
  *   - Bilingual EN + DA following browser language with instant DA / EN switcher
- *   - All 24 Danish modules (20 public / 40 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
+ *   - All 24 Danish modules (20 public / 39 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
  *     quiet prompt-first live test, and interactive module guides
  */
 
@@ -172,6 +172,7 @@ interface LandingCopy {
   techEndpointLabel: string;
   techCliLabel: string;
   techJsonLabel: string;
+  techBudgetNote: string;
   techProtoNote: string;
   clients: ClientGuide[];
   svcDbaPubName: string;
@@ -493,7 +494,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 20 modules · 40 tools · 10 flows',
+      pubTag: 'Hosted · 20 modules · 39 tools · 10 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -536,6 +537,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techEndpointLabel: 'Streamable HTTP endpoint',
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
+      techBudgetNote:
+        'Context-polite by design: public /mcp stays under 40 tools (39 total). For an even smaller footprint, connect the 2-tool compact router (/mcp/compact, ~600 tokens), topic bundles (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/civic), or ?services=elpriser,bolig,cvr. Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
       clients: buildClientGuides(mcpUrl, 'en'),
       svcDbaPubName: 'DBA.dk',
@@ -606,7 +609,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Post copied — paste it into a Theta group or message',
       shareCopiedMeningspunktet: 'Post copied — paste it on Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Everyday Denmark, connected. 20 public Danish MCP modules (40 tools) + 100% local personal mode.',
+        'DK-MCP — Everyday Denmark, connected. 20 public Danish MCP modules (39 tools) + 100% local personal mode.',
       seoKeywords:
         'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hosted · GDPR',
@@ -764,7 +767,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Compare buy vs. rent', 'Ask: "Hvad koster 4 mio. kr. om måneden med dagens realkreditrenter sammenlignet med huslejemedianen i 2100?"'],
           ],
           code: mcpUrl,
-          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details', 'bolig_mortgage_rates'],
+          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_mortgage_rates'],
         },
         bil: {
           badge: 'Hosted · Motorregister (DMR)',
@@ -872,7 +875,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Authorize with MitID', 'Keys stay AES-256-GCM encrypted in your local Keychain.'],
           ],
           code: 'curl -fsSL https://dkmcp.dk/install.sh | sh',
-          tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect'],
+          tools: ['bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary'],
         },
         dba_local: {
           badge: 'Local · Human-in-the-loop',
@@ -1242,7 +1245,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 20 moduler · 40 værktøjer · 10 flows',
+      pubTag: 'Hostet · 20 moduler · 39 værktøjer · 10 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -1285,6 +1288,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techEndpointLabel: 'Streamable HTTP-endpoint',
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
+      techBudgetNote:
+        'Høflig mod din AI’s kontekst: offentlig /mcp holdes under 40 værktøjer (39 i alt). For endnu lettere kontekst: brug 2-værktøjs kompakt-routeren (/mcp/compact, ~600 tokens), temapakker (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/civic) eller ?services=elpriser,bolig,cvr. Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
       clients: buildClientGuides(mcpUrl, 'da'),
       svcDbaPubName: 'DBA.dk',
@@ -1355,7 +1360,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Tekst og link kopieret — indsæt i en gruppe eller besked på Theta',
       shareCopiedMeningspunktet: 'Tekst og link kopieret — indsæt på Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Hverdagens Danmark, forbundet. 20 åbne danske MCP-moduler (40 værktøjer) + 100 % lokal privat tilstand.',
+        'DK-MCP — Hverdagens Danmark, forbundet. 20 åbne danske MCP-moduler (39 værktøjer) + 100 % lokal privat tilstand.',
       seoKeywords:
         'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hostet · GDPR',
@@ -1513,7 +1518,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Sammenlign køb vs. leje', 'Spørg: "Hvad koster 4 mio. kr. om måneden med dagens realkreditrenter sammenlignet med huslejemedianen i 2100?"'],
           ],
           code: mcpUrl,
-          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details', 'bolig_mortgage_rates'],
+          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_mortgage_rates'],
         },
         bil: {
           badge: 'Hostet · Motorregister (DMR)',
@@ -1621,7 +1626,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Godkend med MitID', 'Nøgler krypteres med AES-256-GCM lokalt i din Nøglering.'],
           ],
           code: 'curl -fsSL https://dkmcp.dk/install.sh | sh',
-          tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect'],
+          tools: ['bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary'],
         },
         dba_local: {
           badge: 'Lokalt · Manuel godkendelse',
@@ -2135,7 +2140,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       ? [
           {
             q: 'Hvad er DK-MCP?',
-            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 20 offentlige danske datakilder (40 værktøjer) som elpriser, Boligsiden/BBR, Motorregister, Danske Priser (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI vejr, Retsinformation og DBA.',
+            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 20 offentlige danske datakilder (39 værktøjer) som elpriser, Boligsiden/BBR, Motorregister, Danske Priser (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI vejr, Retsinformation og DBA.',
           },
           {
             q: 'Gemmer dkmcp.dk persondata eller cookies?',
@@ -2149,7 +2154,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       : [
           {
             q: 'What is DK-MCP?',
-            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 20 public Danish data sources (40 tools), including electricity prices, Boligsiden/BBR, Motorregister, Danish Prices (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI weather, Retsinformation, and DBA.',
+            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 20 public Danish data sources (39 tools), including electricity prices, Boligsiden/BBR, Motorregister, Danish Prices (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI weather, Retsinformation, and DBA.',
           },
           {
             q: 'Does dkmcp.dk store personal data or use cookies?',
@@ -2214,7 +2219,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         documentation: `${canonicalOrigin}/llms.txt`,
         termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
         description:
-          'Public stateless read-only Model Context Protocol server exposing 20 Danish public data modules (40 tools) with zero login, zero cookies, and zero user tracking.',
+          'Public stateless read-only Model Context Protocol server exposing 20 Danish public data modules (39 tools) with zero login, zero cookies, and zero user tracking.',
         provider: { '@id': 'https://skarnlabs.dk/#organization' },
       },
       {
@@ -4158,6 +4163,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           <div class="client-panel" id="clientSetupPanel" role="tabpanel">
             ${initialClientPanelHtml}
           </div>
+          <p class="tech-note" data-i18n="techBudgetNote">${c.techBudgetNote}</p>
           <p class="tech-note" data-i18n="techProtoNote">${c.techProtoNote}</p>
         </div>
       </details>

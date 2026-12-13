@@ -1,7 +1,9 @@
 /**
  * Public, stateless, read-only Streamable HTTP MCP server (`dk-mcp serve-http`).
  * Built for hosting on https://dkmcp.dk/mcp with zero privacy risk:
- *   - Exposes ONLY public Danish tools (20 modules, 40 tools).
+ *   - Exposes ONLY public Danish tools (20 modules, 39 tools) with URL filtering (`?services=`),
+ *     topic bundles (`/mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/civic`), and a 2-tool
+ *     compact router (`/mcp/compact` or `?mode=compact`).
  *   - Zero login, zero cookies, zero MitID, zero personal data stored or processed.
  *   - Proxy-safe per-IP sliding-window rate limiting, batch & concurrency caps,
  *     strict security headers + SHA-256 CSP, shared polite upstream caches,
@@ -12,6 +14,13 @@
 
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import {
+  parsePublicSelection,
+  parseServerMode,
+  PUBLIC_BUNDLES,
+  resolvePublicBundle,
+  ServerMode,
+} from './core/config.js';
 import {
   buildAgentSkillsIndex,
   buildApiCatalog,
@@ -920,6 +929,8 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           mode: 'public-read-only',
           origin: publicOrigin,
           mcpEndpoint: '/mcp',
+          compactEndpoint: '/mcp/compact',
+          bundles: Object.keys(PUBLIC_BUNDLES),
           serverCardEndpoint: '/mcp/server-card',
           wellKnownServerCard: '/.well-known/mcp/server-card.json',
           aiCatalog: '/.well-known/ai-catalog.json',
@@ -945,7 +956,12 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       return;
     }
 
-    if (url.pathname === '/mcp') {
+    const mcpPathMatch = url.pathname === '/mcp' || url.pathname.startsWith('/mcp/');
+    const mcpSubpath = url.pathname.startsWith('/mcp/') ? url.pathname.slice(5).replace(/\/+$/, '') : '';
+    const isKnownMcpSubpath =
+      !mcpSubpath || mcpSubpath === 'compact' || resolvePublicBundle(mcpSubpath) !== undefined;
+
+    if (mcpPathMatch && isKnownMcpSubpath) {
       setBaseSecurityHeaders(res, req, 'api');
       setCors(res, req, corsOrigin, allowedOrigins);
       res.setHeader('cache-control', 'no-store');
@@ -976,6 +992,32 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           undefined,
           headOnly,
         );
+        return;
+      }
+
+      const modeParam = url.searchParams.get('mode') ?? undefined;
+      const parsedMode: ServerMode | undefined =
+        mcpSubpath === 'compact' ? (modeParam ? parseServerMode(modeParam) : 'compact') : parseServerMode(modeParam);
+      if (!parsedMode) {
+        sendJson(res, 400, {
+          jsonrpc: '2.0',
+          error: { code: -32602, message: `Invalid mode "${modeParam}". Valid modes: full, compact.` },
+          id: null,
+        });
+        return;
+      }
+
+      const pathBundle = mcpSubpath && mcpSubpath !== 'compact' ? mcpSubpath : undefined;
+      const selection = parsePublicSelection({
+        servicesRaw: url.searchParams.get('services') ?? url.searchParams.get('modules') ?? undefined,
+        bundleRaw: url.searchParams.get('bundle') ?? pathBundle,
+      });
+      if (!selection.ok) {
+        sendJson(res, 400, {
+          jsonrpc: '2.0',
+          error: { code: -32602, message: selection.error },
+          id: null,
+        });
         return;
       }
 
@@ -1022,12 +1064,19 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
         return;
       }
 
-      if (req.headers['x-dk-mcp-bg'] !== '1') {
+      const isBg = req.headers['x-dk-mcp-bg'] === '1';
+      if (!isBg) {
         stats.recordFromJsonRpcBody(parsed.value);
       }
 
       inflightMcp += 1;
-      const mcpServer = createPublicServer({ ...publicClients, websiteUrl: publicOrigin });
+      const mcpServer = createPublicServer({
+        ...publicClients,
+        websiteUrl: publicOrigin,
+        services: selection.services,
+        mode: parsedMode,
+        onToolCall: isBg ? undefined : (toolName) => { stats.recordToolCall(toolName); },
+      });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       let cleanedUp = false;
       const cleanup = () => {

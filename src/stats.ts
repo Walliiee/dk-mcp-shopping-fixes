@@ -43,7 +43,7 @@ export type PublicModuleId =
   | 'svoemmehal'
   | 'priser';
 
-/** Explicit allowlist mapping all 40 public tools to their 20 modules. Arbitrary names are ignored. */
+/** Explicit allowlist mapping all 39 public tools to their 20 modules. Arbitrary names are ignored. */
 export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = Object.freeze({
   dba_search: 'dba',
   dba_get_listing: 'dba',
@@ -73,7 +73,6 @@ export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = O
   bolig_search: 'bolig',
   bolig_bbr: 'bolig',
   bolig_rentals: 'bolig',
-  bolig_rental_details: 'bolig',
   bolig_mortgage_rates: 'bolig',
   bil_lookup: 'bil',
   tilbud_search: 'tilbud',
