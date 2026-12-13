@@ -4,7 +4,7 @@
 import { ALL_SERVICES, parseEnabledServices } from './core/config.js';
 import { runStdio } from './server.js';
 
-const HELP = `dk-mcp: One MCP server for everyday life in Denmark (24 Danish modules)
+const HELP = `dk-mcp: One MCP server for everyday life in Denmark (37 Danish modules)
 
   dk-mcp                            run the local MCP server on stdio
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
@@ -14,7 +14,7 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (24 Danish mod
   dk-mcp logout <dba|aula|bank>     delete saved encrypted session/tokens
   dk-mcp status                     show local login & configuration status for all services
   dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
-  dk-mcp check-live [--modules a,b] run live smoke checks across all 20 public Danish modules
+  dk-mcp check-live [--modules a,b] run live smoke checks across all 33 public Danish modules
                     [--url URL] [--json] [--timeout MS]
   dk-mcp serve-http [--port N]      run the public read-only Streamable HTTP server (zero PII)
 `;

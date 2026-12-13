@@ -3,7 +3,7 @@
  *   - Calm editorial light canvas (#f8f8f5) with anchored, gently morphing grey shards
  *   - Restrained Skarnlabs craft: official shattered SL mark, chamfered plate accents, Schibsted Grotesk + JetBrains Mono
  *   - Bilingual EN + DA following browser language with instant DA / EN switcher
- *   - All 24 Danish modules (20 public / 40 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
+ *   - All 37 Danish modules (33 public / 62 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
  *     quiet prompt-first live test, and interactive module guides
  */
 
@@ -210,6 +210,32 @@ interface LandingCopy {
   svcSvoemDesc: string;
   svcPriserName: string;
   svcPriserDesc: string;
+  svcUdinaturenName: string;
+  svcUdinaturenDesc: string;
+  svcArterName: string;
+  svcArterDesc: string;
+  svcHavneName: string;
+  svcHavneDesc: string;
+  svcBroerName: string;
+  svcBroerDesc: string;
+  svcFindSmileyName: string;
+  svcFindSmileyDesc: string;
+  svcDommeName: string;
+  svcDommeDesc: string;
+  svcStatstidendeName: string;
+  svcStatstidendeDesc: string;
+  svcEnergiName: string;
+  svcEnergiDesc: string;
+  svcMedicinName: string;
+  svcMedicinDesc: string;
+  svcBibliotekName: string;
+  svcBibliotekDesc: string;
+  svcUdbudName: string;
+  svcUdbudDesc: string;
+  svcAuktionerName: string;
+  svcAuktionerDesc: string;
+  svcAffaldName: string;
+  svcAffaldDesc: string;
   svcBankName: string;
   svcBankDesc: string;
   svcDbaLocName: string;
@@ -436,9 +462,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Built-in MCP prompts & portable agent skills',
       flowsH2: 'Ready-made Danish flows',
       flowsSub:
-        'The real value isn’t 40 isolated tools — it’s chaining them together. All 10 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
+        'The real value isn’t 62 isolated tools — it’s chaining them together. All 15 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
       flowsFooterHtml:
-        'Using Claude Code, Cursor, or Antigravity? Browse all 14 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
+        'Using Claude Code, Cursor, or Antigravity? Browse all 19 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       copiedPrompt: 'Copied example prompt',
       moduleNames: {
         dba: 'DBA.dk',
@@ -461,6 +487,19 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         love: 'Danish Law',
         svoemmehal: 'Swimming Pools',
         priser: 'Danish Prices',
+        udinaturen: 'Udinaturen',
+        arter: 'Arter & Fungi',
+        havne: 'Harbours',
+        broer: 'Bridges & Ferries',
+        findsmiley: 'FindSmiley',
+        domme: 'Court Rulings',
+        statstidende: 'Statstidende',
+        energi: 'Grid & Heating',
+        medicin: 'Medicin.dk',
+        bibliotek: 'Bibliotek.dk',
+        udbud: 'Public Tenders',
+        auktioner: 'Auctions',
+        affald: 'Recycling',
       },
       copyUrl: 'Copy URL',
       copyShort: 'Copy',
@@ -480,7 +519,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 20 modules · 40 tools · 10 flows',
+      pubTag: 'Hosted · 33 modules · 62 tools · 15 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -488,7 +527,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       catShop: 'Shopping & prices',
       catHome: 'Home, car & law',
       catSociety: 'Society & data',
-      svcShowAll: 'Show all 20 modules',
+      svcShowAll: 'Show all 33 modules',
       svcShowLess: 'Show fewer',
       svcSuggestName: 'Missing a Danish source?',
       svcSuggestDesc: 'Suggest a module or open a PR on GitHub (MIT)',
@@ -507,7 +546,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p3Title: 'Private stays on your machine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
       p4Title: 'Continuously verified',
-      p4Body: 'All 20 public Danish sources (13 official open APIs + 7 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
+      p4Body: 'All 33 public Danish sources (23 official open APIs + 10 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
       verifyChecking: 'Automated source verification active · /status.json',
       verifyAllOk: 'public sources verified',
       verifyPartial: 'public sources live',
@@ -565,6 +604,32 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSvoemDesc: '104+ Danish pools, facilities, prices & live SvømKBH hours',
       svcPriserName: 'Danske Priser',
       svcPriserDesc: 'Prisjagt (incl. Proshop), Komplett, Elgiganten & Power in DKK',
+      svcUdinaturenName: 'Udinaturen & Shelters',
+      svcUdinaturenDesc: '1,850+ shelters, campfires, tent sites, Blue Flag beaches & outdoor spots',
+      svcArterName: 'Arter & Svampeatlas',
+      svcArterDesc: 'Recent Danish wildlife, bird & mushroom sightings via Arter.dk & GBIF',
+      svcHavneName: 'Danske Havne',
+      svcHavneDesc: '392 Danish marinas & harbours: depth, coordinates & guest facilities',
+      svcBroerName: 'Broer & Færger',
+      svcBroerDesc: 'Live Storebælt & Øresund bridge traffic + 9 Danish island ferries',
+      svcFindSmileyName: 'FindSmiley',
+      svcFindSmileyDesc: 'Official Fødevarestyrelsen food-hygiene smiley reports for restaurants & cafes',
+      svcDommeName: 'Domsdatabasen',
+      svcDommeDesc: 'Search & read published rulings from Danish courts (Højesteret, landsretter)',
+      svcStatstidendeName: 'Statstidende',
+      svcStatstidendeDesc: 'Official Danish legal gazette: bankruptcies, probate & company notices',
+      svcEnergiName: 'Nettarif & Fjernvarme',
+      svcEnergiDesc: 'Hourly grid delivery tariffs (Datahub) & ~380 district heating prices',
+      svcMedicinName: 'Min.Medicin.dk',
+      svcMedicinDesc: 'Danish medicine lookup: active ingredients, dosing & side effects',
+      svcBibliotekName: 'Bibliotek.dk & eReolen',
+      svcBibliotekDesc: 'Search Danish public library books, audiobooks & digital loans',
+      svcUdbudName: 'Offentlige Udbud',
+      svcUdbudDesc: 'Active Danish public procurement tenders via EU TED',
+      svcAuktionerName: 'Bruun Rasmussen',
+      svcAuktionerDesc: 'Search Danish design, art & antique auction lots and estimates',
+      svcAffaldName: 'Affald & Genbrug',
+      svcAffaldDesc: 'Official 10-fraction Danish waste sorting & nearby recycling centres',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only balances, spending & subscriptions',
       svcDbaLocName: 'DBA.dk Seller',
@@ -585,7 +650,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareHeading: 'Pass it on to a Danish group or colleague',
       shareSub: 'Zero tracking pixels. Danish & open networks first.',
       sharePostText:
-        'DK-MCP — one free, EU-hosted open-source MCP link connecting ChatGPT, Claude, Gemini & Cursor to live Danish data (Elpriser, Boligsiden/BBR, Motorregister, CVR, DMI, Retsinformation & more).',
+        'DK-MCP — one free, EU-hosted open-source MCP link connecting ChatGPT, Claude, Gemini & Cursor to live Danish data (Elpriser, Boligsiden/BBR, Motorregister, Udinaturen, FindSmiley, Domsdatabasen, CVR, DMI, Retsinformation & more).',
       sharePostTitle: 'DK-MCP — Everyday Denmark, connected (free EU-hosted MCP server)',
       shareCopyLink: 'Copy link',
       shareNative: 'Share…',
@@ -593,9 +658,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Post copied — paste it into a Theta group or message',
       shareCopiedMeningspunktet: 'Post copied — paste it on Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Everyday Denmark, connected. 20 public Danish MCP modules (40 tools) + 100% local personal mode.',
+        'DK-MCP — Everyday Denmark, connected. 33 public Danish MCP modules (62 tools) + 100% local personal mode.',
       seoKeywords:
-        'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
+        'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Medicin.dk, Bibliotek.dk, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hosted · GDPR',
       euSealTitle: 'GDPR by design · EU',
       euSealBody: 'Stateless, zero cookies, hosted on European infrastructure. Built in Copenhagen.',
@@ -604,7 +669,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       euMadeBody: 'Built in Copenhagen. Hosted in Europe. Open-source (MIT).',
       footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
       footerRight:
-        'Independent open-source project. Not affiliated with or endorsed by DBA, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000, or any listed public or commercial Danish service. Weather, marine & air data via Open-Meteo.com (CC BY 4.0) & DMI.',
+        'Independent open-source project. Not affiliated with or endorsed by DBA, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Havneguide, Bruun Rasmussen, Medicin.dk, Aula, Holdsport, Nemlig, REMA 1000, or any listed public or commercial Danish service. Public data includes Fødevarestyrelsen (FindSmiley), GeoFA/GeoDanmark, GBIF/Arter.dk, Domsdatabasen, Statstidende, Energinet, Forsyningstilsynet, DBC/Bibliotek.dk, EU TED, OpenStreetMap contributors, and weather/marine/air data via Open-Meteo.com (CC BY 4.0) & DMI.',
       modalCopy: 'Copy',
       modalDone: 'Close',
       modalToolsLabel: 'Tools',
@@ -849,6 +914,162 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           code: mcpUrl,
           tools: ['dk_weather'],
         },
+        udinaturen: {
+          badge: 'Hosted · GeoFA / Udinaturen',
+          title: 'Udinaturen & Danish Shelters',
+          sub: 'Search 1,850+ Danish shelters, 1,130+ campfire sites, 560+ tent pitches, 540+ bathing beaches, 144 Blue Flag beaches, playgrounds & kayak launches via official GeoFA PostGIS.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Find shelters & beaches', 'Ask: "Find en shelter med bålplads i nærheden af Silkeborg eller Gribskov."'],
+            ['Nearby outdoor spots', 'Resolves any Danish city or address automatically and sorts spots by distance.'],
+          ],
+          code: mcpUrl,
+          tools: ['udinaturen_search', 'udinaturen_nearby'],
+        },
+        arter: {
+          badge: 'Hosted · Arter.dk & Svampeatlas (GBIF)',
+          title: 'Danish Wildlife, Birds & Mushrooms',
+          sub: 'Query recent verified Danish species observations from Arter.dk and Danmarks Svampeatlas via GBIF, with built-in Danish common-name shortcuts.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Search sightings nearby', 'Ask: "Er der fundet kantareller eller havørn nær Tisvilde Hegn for nylig?"'],
+            ['Species taxonomy lookup', 'Look up Danish and scientific names across birds, plants, insects, mammals & fungi.'],
+          ],
+          code: mcpUrl,
+          tools: ['arter_observations', 'arter_species'],
+        },
+        havne: {
+          badge: 'Hosted · 392 Danish Harbours',
+          title: 'Danish Harbours & Marinas (Havneguide)',
+          sub: 'Browse 392 Danish marinas and guest harbours with water depth, coordinates, region, and shore facilities (fuel, electricity, slipway, Wi-Fi, sauna).',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Filter by region or depth', 'Ask: "Find gæstehavne i Det Sydfynske Øhav med mindst 2,5 m dybde."'],
+            ['Pair with sea & weather', 'Combine with dk_sea_temp and dk_weather for weekend sailing plans.'],
+          ],
+          code: mcpUrl,
+          tools: ['havne_search', 'havne_info'],
+        },
+        broer: {
+          badge: 'Hosted · Storebælt, Øresund & Ferries',
+          title: 'Bridges & Island Ferries',
+          sub: 'Check live traffic and wind alerts for Storebæltsbroen and Øresundsbron plus links and guidance for 9 Danish island ferry operators (Molslinjen, Bornholmslinjen, Samsø, Ærø & more).',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Check bridge status live', 'Ask: "Er der vindvarsel eller kø på Storebæltsbroen eller Øresundsbron lige nu?"'],
+            ['Island ferry quick check', 'Lists active crossings and status links for Samsø, Bornholm, Fanø, Læsø, Ærø & Alslinjen.'],
+          ],
+          code: mcpUrl,
+          tools: ['broer_status'],
+        },
+        findsmiley: {
+          badge: 'Hosted · Fødevarestyrelsen',
+          title: 'FindSmiley Food Hygiene Reports',
+          sub: 'Look up official Fødevarestyrelsen smiley grades, elite status, recent inspection dates, and full control report links for Danish restaurants, cafes, bakeries & supermarkets.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Check before booking', 'Ask: "Tjek FindSmiley-rapporten for Noma eller en café på Nørrebro."'],
+            ['Official daily dataset', 'Streams Fødevarestyrelsen’s official daily Smileydata.xml with direct links to kontrolrapporter.'],
+          ],
+          code: mcpUrl,
+          tools: ['smiley_search', 'smiley_lookup'],
+        },
+        domme: {
+          badge: 'Hosted · Domsdatabasen',
+          title: 'Danish Court Rulings (Domsdatabasen)',
+          sub: 'Search and read published Danish court judgments from Højesteret, Østre & Vestre Landsret, Sø- og Handelsretten, and byretter directly from Domsdatabasen.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Search case law', 'Ask: "Find danske domme om depositum og fraflytning i Domsdatabasen."'],
+            ['Read full summaries', 'Pair with Retsinformation (love_read) to match statutory § text with real rulings.'],
+          ],
+          code: mcpUrl,
+          tools: ['domme_search', 'domme_get'],
+        },
+        statstidende: {
+          badge: 'Hosted · Official Legal Gazette',
+          title: 'Statstidende (Bankruptcies & Notices)',
+          sub: 'Read the latest official Statstidende edition and section directory covering bankruptcies (konkursboer), probate (proklama), compulsory dissolution, and official public notices.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Check today’s gazette', 'Ask: "Vis seneste udgivelse og sektioner i Statstidende."'],
+            ['Combine with CVR', 'Pair with cvr_lookup when verifying suppliers, contractors, or landlords.'],
+          ],
+          code: mcpUrl,
+          tools: ['statstidende_latest', 'statstidende_sections'],
+        },
+        energi: {
+          badge: 'Hosted · Energinet & Forsyningstilsynet',
+          title: 'Grid Tariffs (Nettarif) & District Heating',
+          sub: 'Look up 24-hour residential electricity grid delivery tariffs (Nettarif C for Radius, Cerius, N1, Dinel, TREFOR, etc.) and compare ~380 Danish district heating utilities from Forsyningstilsynet.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['See full power cost', 'Ask: "Hvad er Radius’ nettarif time for time i dag, især i spidsbelastning kl. 17–21?"'],
+            ['Compare fjernvarme', 'Ask: "Sammenlign fjernvarmepriser i København (HOFOR), Aarhus og Odense."'],
+          ],
+          code: mcpUrl,
+          tools: ['nettarif_lookup', 'fjernvarme_priser'],
+        },
+        medicin: {
+          badge: 'Hosted · Min.Medicin.dk',
+          title: 'Min.Medicin.dk (Danish Medicine)',
+          sub: 'Look up Danish prescription & OTC medicines by brand name or active ingredient: dosing, usage notes, pregnancy/breastfeeding warnings, and side effects.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Look up any medicine', 'Ask: "Slå Panodil eller Ibuprofen op på Min.Medicin.dk — virkning og bivirkninger."'],
+            ['Patient-friendly Danish info', 'Informational reference directly from Min.Medicin.dk (always consult a doctor/pharmacist).'],
+          ],
+          code: mcpUrl,
+          tools: ['medicin_search', 'medicin_info'],
+        },
+        bibliotek: {
+          badge: 'Hosted · DBC / Bibliotek.dk & eReolen',
+          title: 'Bibliotek.dk & eReolen',
+          sub: 'Search Danish public library holdings across physical books, e-books, and audiobooks via DBC OpenSearch before buying.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Search books & audio', 'Ask: "Find bøger og lydbøger af Tove Ditlevsen på Bibliotek.dk og eReolen."'],
+            ['Check free library loans', 'Shows author, year, format (bog/e-bog/lydbog), and direct Bibliotek.dk links.'],
+          ],
+          code: mcpUrl,
+          tools: ['bibliotek_search'],
+        },
+        udbud: {
+          badge: 'Hosted · EU TED (Denmark)',
+          title: 'Danish Public Tenders (Offentlige Udbud)',
+          sub: 'Search active Danish public procurement notices from municipalities, regions, and state agencies via the official EU TED v3 API.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Find active tenders', 'Ask: "Find aktive danske offentlige udbud inden for software eller byggeri."'],
+            ['Filter & track deadlines', 'Shows contracting authority, publication date, deadline, and direct TED notice link.'],
+          ],
+          code: mcpUrl,
+          tools: ['udbud_search'],
+        },
+        auktioner: {
+          badge: 'Hosted · Bruun Rasmussen',
+          title: 'Bruun Rasmussen Auctions',
+          sub: 'Search live Danish design, furniture, art, silver, watches & antique auction lots with valuation estimates and current bids.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Search Danish design', 'Ask: "Søg efter Hans J. Wegner eller Poul Henningsen på Bruun Rasmussen."'],
+            ['Compare with DBA', 'Benchmark auction estimates alongside DBA.dk second-hand asking prices.'],
+          ],
+          code: mcpUrl,
+          tools: ['auktion_search'],
+        },
+        affald: {
+          badge: 'Hosted · Miljøstyrelsen & OpenStreetMap',
+          title: 'Danish Waste Sorting & Recycling Centres',
+          sub: 'Sort everyday household items into Denmark’s official 10 national waste fractions (piktogramsystemet) and locate nearby genbrugspladser.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Sort any tricky item', 'Ask: "Hvor skal pizzabakker, stegepander eller mælkekartoner sorteres i Danmark?"'],
+            ['Find nearest genbrugsplads', 'Ask: "Find nærmeste genbrugsplads ved Amager eller Aarhus."'],
+          ],
+          code: mcpUrl,
+          tools: ['affald_sort', 'genbrugsplads_search'],
+        },
         bank: {
           badge: 'Local · Read-Only PSD2',
           title: 'Bank (Enable Banking PSD2)',
@@ -1079,17 +1300,107 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           promptName: 'law_and_policy_brief',
           skillSlug: 'lovtjek',
           badge: 'Hosted MCP Prompt · /law_and_policy_brief',
-          title: 'Law & Folketinget brief (Lovtjek)',
-          shortDesc: 'Current Retsinformation § text paired with pending Folketinget bills & DST figures.',
-          chain: 'love_search → love_read → ft_search_cases → dst_search_tables',
-          sub: 'Separates what Danish law says today from new bills currently moving through Parliament.',
+          title: 'Law, court rulings & Folketinget (Lovtjek)',
+          shortDesc: 'Current Retsinformation § text paired with Domsdatabasen rulings & Folketinget bills.',
+          chain: 'love_search → love_read → domme_search → ft_search_cases → dst',
+          sub: 'Separates what Danish law says today, how Danish courts interpret it, and which new bills are moving through Parliament.',
           steps: [
             ['Current statute (§)', 'Finds the governing Lovbekendtgørelse/Bekendtgørelse and quotes exact paragraphs from Retsinformation XML.'],
-            ['Pending bills in Folketinget', 'Checks active Lovforslag (L) and Beslutningsforslag (B) on oda.ft.dk.'],
+            ['Case law & pending bills', 'Checks published court rulings in Domsdatabasen and active Lovforslag (L) in Folketinget.'],
             ['Official statistics', 'Surfaces relevant Statistics Denmark tables when quantitative context helps.'],
           ],
           examplePrompt: 'Run a Lovtjek on asbestos rules in Danish buildings (asbest bygninger) and check Folketinget.',
-          tools: ['love_search', 'love_read', 'ft_search_cases', 'dst_search_tables'],
+          tools: ['love_search', 'love_read', 'domme_search', 'ft_search_cases', 'dst_search_tables'],
+        },
+        {
+          key: 'shelter_trip',
+          scope: 'hosted',
+          promptName: 'shelter_trip',
+          skillSlug: 'sheltertur',
+          badge: 'Hosted MCP Prompt · /shelter_trip',
+          title: 'Shelter & nature trip (Sheltertur)',
+          shortDesc: 'GeoFA shelters & campfires, DMI rain/wind, daylight, recent wildlife/mushrooms & sea temp.',
+          chain: 'udinaturen_nearby → dk_weather → dk_pollen_aqi → arter_observations → dk_sea_temp',
+          sub: 'Plans a Danish shelter, campfire, or outdoor weekend trip with coordinates, packing checklist, and recent nearby wildlife sightings.',
+          steps: [
+            ['Pick shelters & campfires', 'Searches 1,850+ official GeoFA shelters, bålpladser, tent sites, and Blue Flag beaches near your target area.'],
+            ['Weather, wind & daylight', 'Checks DMI Harmonie rain/wind, sunrise/sunset, and pollen so you pack the right gear.'],
+            ['Local wildlife & mushrooms', 'Queries recent Arter.dk & Svampeatlas sightings nearby plus coastal sea temp if relevant.'],
+          ],
+          examplePrompt: 'Plan a Sheltertur near Silkeborg this weekend: shelter with campfire, DMI weather, and recent mushroom/wildlife sightings.',
+          tools: ['udinaturen_nearby', 'udinaturen_search', 'dk_weather', 'dk_pollen_aqi', 'arter_observations', 'dk_sea_temp'],
+        },
+        {
+          key: 'restaurant_check',
+          scope: 'hosted',
+          promptName: 'restaurant_check',
+          skillSlug: 'restauranttjek',
+          badge: 'Hosted MCP Prompt · /restaurant_check',
+          title: 'Restaurant hygiene & CVR check (Restauranttjek)',
+          shortDesc: 'Official Fødevarestyrelsen FindSmiley history paired with CVR ownership & status.',
+          chain: 'smiley_search → smiley_lookup → cvr_search → cvr_lookup',
+          sub: 'Checks official food-inspection smileys, remarks, elite status, and company health before booking a Danish restaurant, café, or caterer.',
+          steps: [
+            ['FindSmiley inspection history', 'Pulls latest smiley score, inspection dates, elite status, and link to Fødevarestyrelsen’s official report.'],
+            ['Company & owner check', 'Verifies the operating entity in CVR to catch bankruptcies, brand-new ApS shells, or rapid owner turnover.'],
+            ['Clear dining verdict', 'Summarizes hygiene record and company stability cleanly (attributing Fødevarestyrelsen).'],
+          ],
+          examplePrompt: 'Run a Restauranttjek on a restaurant in Copenhagen: check its FindSmiley history and CVR status.',
+          tools: ['smiley_search', 'smiley_lookup', 'cvr_search', 'cvr_lookup'],
+        },
+        {
+          key: 'sail_harbour_plan',
+          scope: 'hosted',
+          promptName: 'sail_harbour_plan',
+          skillSlug: 'sejltur',
+          badge: 'Hosted MCP Prompt · /sail_harbour_plan',
+          title: 'Sailing & island trip (Sejltur)',
+          shortDesc: 'Guest harbours by depth & facilities, DMI wind, wave heights, bridges & island ferries.',
+          chain: 'havne_search → havne_info → dk_weather → dk_sea_temp → broer_status',
+          sub: 'Plans a Danish coastal sailing hop or island getaway with harbour depths, wave heights, wind forecasts, and bridge/ferry alerts.',
+          steps: [
+            ['Match harbours to draft', 'Filters 392 Danish marinas by region, minimum depth, and shore facilities (fuel, electricity, slipway, Wi-Fi).'],
+            ['Wind, waves & sea temp', 'Checks DMI Harmonie wind speeds (m/s) and marine wave heights along the route.'],
+            ['Bridges & ferries', 'Checks live Storebælt/Øresund wind advisories and island ferry links for crew or shore transfers.'],
+          ],
+          examplePrompt: 'Plan a Sejltur in Det Sydfynske Øhav: guest harbours with ≥2.2 m depth, wind forecast, wave height, and bridge status.',
+          tools: ['havne_search', 'havne_info', 'dk_weather', 'dk_sea_temp', 'broer_status'],
+        },
+        {
+          key: 'tender_radar',
+          scope: 'hosted',
+          promptName: 'tender_radar',
+          skillSlug: 'udbudstjek',
+          badge: 'Hosted MCP Prompt · /tender_radar',
+          title: 'Public tenders & buyer radar (Udbudstjek)',
+          shortDesc: 'Active Danish public tenders via EU TED paired with buyer CVR & Statstidende notices.',
+          chain: 'udbud_search → cvr_search → statstidende_latest',
+          sub: 'Scans live Danish municipal, regional, and state procurement tenders and enriches buyers or consortium partners with CVR and Statstidende checks.',
+          steps: [
+            ['Find active Danish tenders', 'Queries EU TED v3 for live Danish procurement notices matching your industry or keyword.'],
+            ['Deadlines & authority info', 'Highlights submission deadlines, contracting authority, and direct TED publication links.'],
+            ['Partner & gazette check', 'Verifies bidding partners or buyers in CVR and checks Statstidende for official notices.'],
+          ],
+          examplePrompt: 'Run an Udbudstjek for active Danish public tenders in cloud software or IT consulting.',
+          tools: ['udbud_search', 'cvr_search', 'cvr_lookup', 'statstidende_latest'],
+        },
+        {
+          key: 'everyday_dk_helper',
+          scope: 'hosted',
+          promptName: 'everyday_dk_helper',
+          skillSlug: 'hverdagstjek',
+          badge: 'Hosted MCP Prompt · /everyday_dk_helper',
+          title: 'Everyday Denmark helper (Hverdagstjek)',
+          shortDesc: 'Waste sorting & recycling centres, medicine lookup, library loans & grid/heating tariffs.',
+          chain: 'affald_sort → genbrugsplads_search → medicin_search → bibliotek_search → nettarif_lookup',
+          sub: 'One practical flow for the Danish everyday questions that pop up at home: sorting waste, checking medicine, borrowing books, and comparing energy tariffs.',
+          steps: [
+            ['Waste & recycling', 'Maps items to Denmark’s official 10 waste fractions and finds the nearest genbrugsplads.'],
+            ['Medicine & library loans', 'Checks Min.Medicin.dk for dosing/side effects and Bibliotek.dk/eReolen before buying books.'],
+            ['True energy cost', 'Adds hourly grid delivery tariffs (Nettarif C) and district heating prices to your household picture.'],
+          ],
+          examplePrompt: 'Hverdagstjek: where do greasy pizza boxes go in Denmark, nearest genbrugsplads in Valby, and today’s Radius grid tariff?',
+          tools: ['affald_sort', 'genbrugsplads_search', 'medicin_search', 'bibliotek_search', 'nettarif_lookup', 'fjernvarme_priser'],
         },
         {
           key: 'family_dinner_shop',
@@ -1176,9 +1487,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Indbyggede MCP-prompts & bærbare agent-skills',
       flowsH2: 'Færdige danske flows',
       flowsSub:
-        'Den virkelige værdi er ikke 40 enkelte værktøjer — det er at kæde dem sammen. Alle 10 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
+        'Den virkelige værdi er ikke 62 enkelte værktøjer — det er at kæde dem sammen. Alle 15 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
       flowsFooterHtml:
-        'Bruger du Claude Code, Cursor eller Antigravity? Se alle 14 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
+        'Bruger du Claude Code, Cursor eller Antigravity? Se alle 19 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       copiedPrompt: 'Eksempelprompt kopieret',
       moduleNames: {
         dba: 'DBA.dk',
@@ -1201,6 +1512,19 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
         love: 'Danske Love',
         svoemmehal: 'Svømmehaller',
         priser: 'Danske Priser',
+        udinaturen: 'Udinaturen',
+        arter: 'Arter & svampe',
+        havne: 'Havne',
+        broer: 'Broer & færger',
+        findsmiley: 'FindSmiley',
+        domme: 'Domsdatabasen',
+        statstidende: 'Statstidende',
+        energi: 'Nettarif & varme',
+        medicin: 'Medicin.dk',
+        bibliotek: 'Bibliotek.dk',
+        udbud: 'Offentlige udbud',
+        auktioner: 'Auktioner',
+        affald: 'Affald & genbrug',
       },
       copyUrl: 'Kopiér URL',
       copyShort: 'Kopiér',
@@ -1220,7 +1544,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 20 moduler · 40 værktøjer · 10 flows',
+      pubTag: 'Hostet · 33 moduler · 62 værktøjer · 15 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -1228,7 +1552,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       catShop: 'Indkøb & priser',
       catHome: 'Bolig, bil & love',
       catSociety: 'Samfund & data',
-      svcShowAll: 'Vis alle 20 moduler',
+      svcShowAll: 'Vis alle 33 moduler',
       svcShowLess: 'Vis færre',
       svcSuggestName: 'Mangler en dansk kilde?',
       svcSuggestDesc: 'Foreslå et modul eller åbn en PR på GitHub (MIT)',
@@ -1247,7 +1571,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p3Title: 'Privat bliver på din maskine',
       p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
       p4Title: 'Løbende verificeret',
-      p4Body: 'Alle 20 offentlige danske datakilder (13 officielle åbne API’er + 7 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
+      p4Body: 'Alle 33 offentlige danske datakilder (23 officielle åbne API’er + 10 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
       verifyChecking: 'Automatisk kildeverificering aktiv · /status.json',
       verifyAllOk: 'offentlige kilder verificeret',
       verifyPartial: 'offentlige kilder live',
@@ -1305,6 +1629,32 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSvoemDesc: '104+ danske svømmehaller, bassiner, priser & live SvømKBH-tider',
       svcPriserName: 'Danske Priser',
       svcPriserDesc: 'Prisjagt (inkl. Proshop), Komplett, Elgiganten & Power i DKK',
+      svcUdinaturenName: 'Udinaturen & shelters',
+      svcUdinaturenDesc: '1.850+ shelters, bålpladser, teltpladser, Blå Flag-strande & friluftsliv',
+      svcArterName: 'Arter & Svampeatlas',
+      svcArterDesc: 'Seneste danske fund af dyr, fugle og svampe via Arter.dk & GBIF',
+      svcHavneName: 'Danske havne',
+      svcHavneDesc: '392 danske lystbådehavne: dybde, koordinater & gæstefaciliteter',
+      svcBroerName: 'Broer & færger',
+      svcBroerDesc: 'Live Storebælts- & Øresundsbro-status + 9 danske ø-færger',
+      svcFindSmileyName: 'FindSmiley',
+      svcFindSmileyDesc: 'Officielle Fødevarestyrelsen-smiley-rapporter for restauranter & caféer',
+      svcDommeName: 'Domsdatabasen',
+      svcDommeDesc: 'Søg og læs offentliggjorte domme fra danske domstole',
+      svcStatstidendeName: 'Statstidende',
+      svcStatstidendeDesc: 'Officielle kundgørelser: konkursboer, proklama & tvangsopløsninger',
+      svcEnergiName: 'Nettarif & fjernvarme',
+      svcEnergiDesc: 'El-nettariffer time for time (Datahub) & ca. 380 fjernvarmeværker',
+      svcMedicinName: 'Min.Medicin.dk',
+      svcMedicinDesc: 'Dansk medicinopslag: indholdsstoffer, dosering & bivirkninger',
+      svcBibliotekName: 'Bibliotek.dk & eReolen',
+      svcBibliotekDesc: 'Søg danske biblioteksbøger, lydbøger og digitale lån',
+      svcUdbudName: 'Offentlige udbud',
+      svcUdbudDesc: 'Aktive danske offentlige udbud direkte fra EU TED',
+      svcAuktionerName: 'Bruun Rasmussen',
+      svcAuktionerDesc: 'Søg dansk design, kunst & antikviteter på auktion med vurderinger',
+      svcAffaldName: 'Affald & genbrug',
+      svcAffaldDesc: 'Officiel dansk 10-fraktions sortering & nærmeste genbrugsplads',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Læseadgang til saldi, forbrug og abonnementer',
       svcDbaLocName: 'DBA.dk Sælger',
@@ -1325,7 +1675,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareHeading: 'Del med en dansk gruppe eller kollega',
       shareSub: 'Ingen tracking-pixels. Danske og åbne netværk først.',
       sharePostText:
-        'DK-MCP — ét gratis, EU-hostet open-source MCP-link, der kobler ChatGPT, Claude, Gemini og Cursor på live danske data (Elpriser, Boligsiden/BBR, Motorregister, CVR, DMI, Retsinformation m.m.).',
+        'DK-MCP — ét gratis, EU-hostet open-source MCP-link, der kobler ChatGPT, Claude, Gemini og Cursor på live danske data (Elpriser, Boligsiden/BBR, Motorregister, Udinaturen, FindSmiley, Domsdatabasen, CVR, DMI, Retsinformation m.m.).',
       sharePostTitle: 'DK-MCP — Hverdagens Danmark, forbundet (gratis EU-hostet MCP-server)',
       shareCopyLink: 'Kopiér link',
       shareNative: 'Del…',
@@ -1333,9 +1683,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Tekst og link kopieret — indsæt i en gruppe eller besked på Theta',
       shareCopiedMeningspunktet: 'Tekst og link kopieret — indsæt på Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Hverdagens Danmark, forbundet. 20 åbne danske MCP-moduler (40 værktøjer) + 100 % lokal privat tilstand.',
+        'DK-MCP — Hverdagens Danmark, forbundet. 33 åbne danske MCP-moduler (62 værktøjer) + 100 % lokal privat tilstand.',
       seoKeywords:
-        'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
+        'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Medicin.dk, Bibliotek.dk, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hostet · GDPR',
       euSealTitle: 'GDPR fra start · EU',
       euSealBody: 'Stateless, ingen cookies, hostet på europæisk infrastruktur. Bygget i København.',
@@ -1344,7 +1694,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       euMadeBody: 'Bygget i København. Hostet i Europa. Open-source (MIT).',
       footerLeftHtml: `© 2026 <a href="${SKARNLABS_UTM_BASE}&amp;utm_content=footer">Skarnlabs</a> · MIT · v${version}`,
       footerRight:
-        'Uafhængigt open-source-projekt. Ikke tilknyttet eller godkendt af DBA, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, Holdsport, Nemlig, REMA 1000 eller andre listede offentlige eller kommercielle danske tjenester. Vejr-, hav- og luftdata via Open-Meteo.com (CC BY 4.0) & DMI.',
+        'Uafhængigt open-source-projekt. Ikke tilknyttet eller godkendt af DBA, GulogGratis, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Havneguide, Bruun Rasmussen, Medicin.dk, Aula, Holdsport, Nemlig, REMA 1000 eller andre listede offentlige eller kommercielle danske tjenester. Offentlige data omfatter bl.a. Fødevarestyrelsen (FindSmiley), GeoFA/GeoDanmark, GBIF/Arter.dk, Domsdatabasen, Statstidende, Energinet, Forsyningstilsynet, DBC/Bibliotek.dk, EU TED, OpenStreetMap-bidragydere samt vejr-, hav- og luftdata via Open-Meteo.com (CC BY 4.0) & DMI.',
       modalCopy: 'Kopiér',
       modalDone: 'Luk',
       modalToolsLabel: 'Værktøjer',
@@ -1589,6 +1939,162 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           code: mcpUrl,
           tools: ['dk_weather'],
         },
+        udinaturen: {
+          badge: 'Hostet · GeoFA / Udinaturen',
+          title: 'Udinaturen & danske shelters',
+          sub: 'Søg 1.850+ danske shelters, 1.130+ bålpladser, 560+ teltpladser, 540+ badestrande, 144 Blå Flag-strande, naturlegepladser og kajaksteder via officiel GeoFA PostGIS.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Find shelters & strande', 'Spørg: "Find en shelter med bålplads i nærheden af Silkeborg eller Gribskov."'],
+            ['Friluftsliv i nærheden', 'Slår enhver dansk by eller adresse op og sorterer efter afstand.'],
+          ],
+          code: mcpUrl,
+          tools: ['udinaturen_search', 'udinaturen_nearby'],
+        },
+        arter: {
+          badge: 'Hostet · Arter.dk & Svampeatlas (GBIF)',
+          title: 'Danske dyr, fugle & svampe',
+          sub: 'Hent seneste verificerede danske artsfund fra Arter.dk og Danmarks Svampeatlas via GBIF med indbyggede danske artsnavne.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Søg fund i nærheden', 'Spørg: "Er der fundet kantareller eller havørn nær Tisvilde Hegn for nylig?"'],
+            ['Opslag på artsnavn', 'Slå danske og videnskabelige navne op for fugle, planter, insekter, pattedyr og svampe.'],
+          ],
+          code: mcpUrl,
+          tools: ['arter_observations', 'arter_species'],
+        },
+        havne: {
+          badge: 'Hostet · 392 danske havne',
+          title: 'Danske havne & marinaer (Havneguide)',
+          sub: 'Gennemse 392 danske lystbåde- og gæstehavne med vanddybde, koordinater, farvand og faciliteter (brændstof, el, slæbested, wi-fi, sauna).',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Filtrér på farvand & dybde', 'Spørg: "Find gæstehavne i Det Sydfynske Øhav med mindst 2,5 m dybde."'],
+            ['Kombinér med hav & vejr', 'Kæd sammen med dk_sea_temp og dk_weather til weekendens sejltur.'],
+          ],
+          code: mcpUrl,
+          tools: ['havne_search', 'havne_info'],
+        },
+        broer: {
+          badge: 'Hostet · Storebælt, Øresund & færger',
+          title: 'Broer & danske ø-færger',
+          sub: 'Tjek live trafik- og vindvarsler på Storebæltsbroen og Øresundsbron samt driftslinks til 9 danske ø-færger (Molslinjen, Bornholmslinjen, Samsø, Ærø m.fl.).',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Tjek brostatus live', 'Spørg: "Er der vindvarsel eller kø på Storebæltsbroen eller Øresundsbron lige nu?"'],
+            ['Hurtigt overblik til ø-færger', 'Viser relevante overfarter og statussider for Samsø, Bornholm, Fanø, Læsø, Ærø og Alslinjen.'],
+          ],
+          code: mcpUrl,
+          tools: ['broer_status'],
+        },
+        findsmiley: {
+          badge: 'Hostet · Fødevarestyrelsen',
+          title: 'FindSmiley kontrolrapporter',
+          sub: 'Slå officielle Fødevarestyrelsen-smileys, elite-status, seneste kontroldatoer og direkte kontrolrapport-links op for restauranter, caféer, bagere og supermarkeder.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Tjek før du booker bord', 'Spørg: "Tjek FindSmiley-rapporten for Noma eller en café på Nørrebro."'],
+            ['Officielt dagligt datasæt', 'Streamer Fødevarestyrelsens officielle Smileydata.xml med direkte link til kontrolrapporter.'],
+          ],
+          code: mcpUrl,
+          tools: ['smiley_search', 'smiley_lookup'],
+        },
+        domme: {
+          badge: 'Hostet · Domsdatabasen',
+          title: 'Danske domme (Domsdatabasen)',
+          sub: 'Søg og læs offentliggjorte domme fra Højesteret, Østre & Vestre Landsret, Sø- og Handelsretten samt byretterne direkte fra Domsdatabasen.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Søg retspraksis', 'Spørg: "Find danske domme om depositum og fraflytning i Domsdatabasen."'],
+            ['Læs resumé og afgørelse', 'Kombinér med Retsinformation (love_read) for både lovtekst og praksis.'],
+          ],
+          code: mcpUrl,
+          tools: ['domme_search', 'domme_get'],
+        },
+        statstidende: {
+          badge: 'Hostet · Officiel kundgørelse',
+          title: 'Statstidende (konkurs & proklama)',
+          sub: 'Læs seneste udgivelse og sektionsoversigt i Statstidende om konkursboer, proklama, tvangsopløsninger og officielle kundgørelser.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Tjek dagens udgivelse', 'Spørg: "Vis seneste udgivelse og sektioner i Statstidende."'],
+            ['Kombinér med CVR', 'Brug sammen med cvr_lookup ved tjek af leverandører, håndværkere eller udlejere.'],
+          ],
+          code: mcpUrl,
+          tools: ['statstidende_latest', 'statstidende_sections'],
+        },
+        energi: {
+          badge: 'Hostet · Energinet & Forsyningstilsynet',
+          title: 'El-nettarif & fjernvarmepriser',
+          sub: 'Slå 24-timers el-nettariffer op (Nettarif C for Radius, Cerius, N1, Dinel, TREFOR m.fl.) og sammenlign ca. 380 danske fjernvarmeværker fra Forsyningstilsynet.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Se hele elprisen', 'Spørg: "Hvad er Radius’ nettarif time for time i dag, især i kogespidsen kl. 17–21?"'],
+            ['Sammenlign fjernvarme', 'Spørg: "Sammenlign fjernvarmepriser i København (HOFOR), Aarhus og Odense."'],
+          ],
+          code: mcpUrl,
+          tools: ['nettarif_lookup', 'fjernvarme_priser'],
+        },
+        medicin: {
+          badge: 'Hostet · Min.Medicin.dk',
+          title: 'Min.Medicin.dk (Dansk medicinopslag)',
+          sub: 'Slå dansk recept- og håndkøbsmedicin op efter produktnavn eller indholdsstof: anvendelse, dosering, graviditet/amning og bivirkninger.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Slå et præparat op', 'Spørg: "Slå Panodil eller Ibuprofen op på Min.Medicin.dk — virkning og bivirkninger."'],
+            ['Dansk patientinformation', 'Udelukkende til orientering direkte fra Min.Medicin.dk (spørg altid læge eller apotek).'],
+          ],
+          code: mcpUrl,
+          tools: ['medicin_search', 'medicin_info'],
+        },
+        bibliotek: {
+          badge: 'Hostet · DBC / Bibliotek.dk & eReolen',
+          title: 'Bibliotek.dk & eReolen',
+          sub: 'Søg danske folkebibliotekers bøger, e-bøger og lydbøger via DBC OpenSearch før du køber nyt.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Søg bøger & lydbøger', 'Spørg: "Find bøger og lydbøger af Tove Ditlevsen på Bibliotek.dk og eReolen."'],
+            ['Tjek gratis udlån', 'Viser forfatter, udgivelsesår, format (bog/e-bog/lydbog) og direkte Bibliotek.dk-link.'],
+          ],
+          code: mcpUrl,
+          tools: ['bibliotek_search'],
+        },
+        udbud: {
+          badge: 'Hostet · EU TED (Danmark)',
+          title: 'Offentlige udbud i Danmark',
+          sub: 'Søg aktive danske offentlige udbud fra kommuner, regioner og staten direkte via EU’s officielle TED v3 API.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Find aktuelle udbud', 'Spørg: "Find aktive danske offentlige udbud inden for software eller byggeri."'],
+            ['Frist & ordregiver', 'Viser ordregiver, offentliggørelsesdato, tilbudsfrist og direkte link til TED.'],
+          ],
+          code: mcpUrl,
+          tools: ['udbud_search'],
+        },
+        auktioner: {
+          badge: 'Hostet · Bruun Rasmussen',
+          title: 'Bruun Rasmussen auktioner',
+          sub: 'Søg aktuelle danske auktioner inden for design, møbler, kunst, sølv, ure og antikviteter med vurderinger og højeste bud.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Søg dansk design', 'Spørg: "Søg efter Hans J. Wegner eller Poul Henningsen på Bruun Rasmussen."'],
+            ['Sammenlign med DBA', 'Hold auktionsvurderinger op mod brugtpriserne på DBA.dk.'],
+          ],
+          code: mcpUrl,
+          tools: ['auktion_search'],
+        },
+        affald: {
+          badge: 'Hostet · Miljøstyrelsen & OpenStreetMap',
+          title: 'Affaldssortering & genbrugspladser',
+          sub: 'Sortér hverdagens affald efter Danmarks 10 officielle affaldsfraktioner (piktogramsystemet) og find nærmeste genbrugsplads.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Sortér tvivlstilfælde', 'Spørg: "Hvor skal pizzabakker, stegepander eller mælkekartoner sorteres i Danmark?"'],
+            ['Find genbrugsplads', 'Spørg: "Find nærmeste genbrugsplads ved Amager eller Aarhus."'],
+          ],
+          code: mcpUrl,
+          tools: ['affald_sort', 'genbrugsplads_search'],
+        },
         bank: {
           badge: 'Lokalt · Read-only PSD2',
           title: 'Bank (Enable Banking PSD2)',
@@ -1819,17 +2325,107 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           promptName: 'law_and_policy_brief',
           skillSlug: 'lovtjek',
           badge: 'Hostet MCP-prompt · /law_and_policy_brief',
-          title: 'Lov- & Folketingstjek',
-          shortDesc: 'Gældende §-lovtekst fra Retsinformation kombineret med nye lovforslag i Folketinget.',
-          chain: 'love_search → love_read → ft_search_cases → dst_search_tables',
-          sub: 'Adskiller skarpt hvad dansk lov siger i dag, og hvilke nye forslag Folketinget behandler lige nu.',
+          title: 'Lov-, doms- & Folketingstjek',
+          shortDesc: 'Gældende §-lovtekst fra Retsinformation kombineret med Domsdatabasen og nye lovforslag.',
+          chain: 'love_search → love_read → domme_search → ft_search_cases → dst',
+          sub: 'Adskiller skarpt hvad dansk lov siger i dag, hvordan domstolene fortolker den, og hvilke nye lovforslag Folketinget behandler.',
           steps: [
             ['Gældende lovtekst (§)', 'Finder den relevante lovbekendtgørelse/bekendtgørelse og citerer præcise paragraffer fra Retsinformation.'],
-            ['Nye lovforslag', 'Tjekker aktuelle lovforslag (L) og beslutningsforslag (B) i Folketinget.'],
+            ['Retspraksis & nye lovforslag', 'Tjekker offentliggjorte domme i Domsdatabasen og aktuelle lovforslag (L) i Folketinget.'],
             ['Officiel statistik', 'Finder relevante tabeller hos Danmarks Statistik når tal underbygger emnet.'],
           ],
           examplePrompt: 'Lav et Lovtjek om asbest i bygninger og tjek om der er nye lovforslag i Folketinget.',
-          tools: ['love_search', 'love_read', 'ft_search_cases', 'dst_search_tables'],
+          tools: ['love_search', 'love_read', 'domme_search', 'ft_search_cases', 'dst_search_tables'],
+        },
+        {
+          key: 'shelter_trip',
+          scope: 'hosted',
+          promptName: 'shelter_trip',
+          skillSlug: 'sheltertur',
+          badge: 'Hostet MCP-prompt · /shelter_trip',
+          title: 'Shelter- & naturtur',
+          shortDesc: 'GeoFA-shelters & bålpladser, DMI-regn/vind, dagslys, artsfund/svampe & havtemperatur.',
+          chain: 'udinaturen_nearby → dk_weather → dk_pollen_aqi → arter_observations → dk_sea_temp',
+          sub: 'Planlægger en dansk shelter-, bål- eller naturweekend med koordinater, pakkeliste og seneste fund af dyr og svampe i nærheden.',
+          steps: [
+            ['Find shelters & bålpladser', 'Søger blandt 1.850+ officielle GeoFA-shelters, bålpladser, teltpladser og Blå Flag-strande i området.'],
+            ['Vejr, vind & dagslys', 'Tjekker DMI Harmonie for regn og vind, solopgang/solnedgang og pollen, så pakkelisten sidder i skabet.'],
+            ['Lokale dyr & svampe', 'Henter seneste fund fra Arter.dk og Danmarks Svampeatlas samt badevandstemperatur ved kysten.'],
+          ],
+          examplePrompt: 'Planlæg en Sheltertur ved Silkeborg i weekenden: shelter med bålplads, DMI-vejr og seneste svampe-/artsfund.',
+          tools: ['udinaturen_nearby', 'udinaturen_search', 'dk_weather', 'dk_pollen_aqi', 'arter_observations', 'dk_sea_temp'],
+        },
+        {
+          key: 'restaurant_check',
+          scope: 'hosted',
+          promptName: 'restaurant_check',
+          skillSlug: 'restauranttjek',
+          badge: 'Hostet MCP-prompt · /restaurant_check',
+          title: 'Restaurant- & smileytjek',
+          shortDesc: 'Officiel Fødevarestyrelsen FindSmiley-historik kombineret med CVR-ejerskab og status.',
+          chain: 'smiley_search → smiley_lookup → cvr_search → cvr_lookup',
+          sub: 'Tjekker officielle kontrol-smileys, anmærkninger, elite-status og virksomhedens historik før du booker bord eller catering.',
+          steps: [
+            ['FindSmiley-historik', 'Henter seneste smiley, kontroldatoer, elite-status og link til Fødevarestyrelsens kontrolrapport.'],
+            ['Virksomheds- & ejertjek', 'Slår selskabet op i CVR for at fange konkurser, helt nye ApS’er eller hyppige ejerskift.'],
+            ['Klar anbefaling', 'Samler hygiejnehistorik og selskabsstatus overskueligt (med kildeangivelse til Fødevarestyrelsen).'],
+          ],
+          examplePrompt: 'Lav et Restauranttjek på en restaurant i København: tjek FindSmiley-historik og CVR-status.',
+          tools: ['smiley_search', 'smiley_lookup', 'cvr_search', 'cvr_lookup'],
+        },
+        {
+          key: 'sail_harbour_plan',
+          scope: 'hosted',
+          promptName: 'sail_harbour_plan',
+          skillSlug: 'sejltur',
+          badge: 'Hostet MCP-prompt · /sail_harbour_plan',
+          title: 'Sejl- & ø-tur (Sejltur)',
+          shortDesc: 'Gæstehavne efter dybde & faciliteter, DMI-vind, bølgehøjde, broer & ø-færger.',
+          chain: 'havne_search → havne_info → dk_weather → dk_sea_temp → broer_status',
+          sub: 'Planlægger weekendens sejlads eller ø-tur i Danmark med havnedybder, bølger, vindprognose og live bro-/færgestatus.',
+          steps: [
+            ['Match havne til dybgang', 'Filtrerer 392 danske havne efter farvand, mindstedybde og faciliteter (el, brændstof, slæbested, wi-fi).'],
+            ['Vind, bølger & vandtemperatur', 'Tjekker DMI Harmonie-vind (m/s) og bølgehøjde langs ruten.'],
+            ['Broer & ø-færger', 'Tjekker live vindvarsler på Storebælt/Øresund og ø-færger til gæster eller afhentning.'],
+          ],
+          examplePrompt: 'Planlæg en Sejltur i Det Sydfynske Øhav: gæstehavne med mindst 2,2 m dybde, vindudsigt, bølger og brostatus.',
+          tools: ['havne_search', 'havne_info', 'dk_weather', 'dk_sea_temp', 'broer_status'],
+        },
+        {
+          key: 'tender_radar',
+          scope: 'hosted',
+          promptName: 'tender_radar',
+          skillSlug: 'udbudstjek',
+          badge: 'Hostet MCP-prompt · /tender_radar',
+          title: 'Offentlige udbud & radar (Udbudstjek)',
+          shortDesc: 'Aktive danske udbud via EU TED koblet med ordregivers CVR & Statstidende.',
+          chain: 'udbud_search → cvr_search → statstidende_latest',
+          sub: 'Scanner aktuelle danske offentlige udbud fra kommuner, regioner og stat og beriger ordregivere eller partnere med CVR og Statstidende.',
+          steps: [
+            ['Find aktive danske udbud', 'Søger direkte i EU TED v3 efter åbne danske udbud inden for din branche eller nøgleord.'],
+            ['Frister & ordregiver', 'Fremhæver tilbudsfrist, ordregivende myndighed og direkte link til TED-bekendtgørelsen.'],
+            ['Partner- & kundgørelsestjek', 'Verificerer samarbejdspartnere i CVR og tjekker Statstidende for relevante kundgørelser.'],
+          ],
+          examplePrompt: 'Lav et Udbudstjek efter aktive danske offentlige udbud inden for cloud-software eller IT-rådgivning.',
+          tools: ['udbud_search', 'cvr_search', 'cvr_lookup', 'statstidende_latest'],
+        },
+        {
+          key: 'everyday_dk_helper',
+          scope: 'hosted',
+          promptName: 'everyday_dk_helper',
+          skillSlug: 'hverdagstjek',
+          badge: 'Hostet MCP-prompt · /everyday_dk_helper',
+          title: 'Hverdags-Danmark (Hverdagstjek)',
+          shortDesc: 'Affaldssortering & genbrugsplads, medicinopslag, biblioteksbøger & el-nettarif/fjernvarme.',
+          chain: 'affald_sort → genbrugsplads_search → medicin_search → bibliotek_search → nettarif_lookup',
+          sub: 'Ét samlet flow til de danske hverdagsspørgsmål derhjemme: affald, medicin, gratis boglån og den fulde energipris.',
+          steps: [
+            ['Affald & genbrugsplads', 'Matcher ting til Danmarks 10 officielle affaldsfraktioner og finder nærmeste genbrugsplads.'],
+            ['Medicin & bibliotek', 'Slår præparater op på Min.Medicin.dk og tjekker Bibliotek.dk/eReolen før du køber bøger.'],
+            ['Nettarif & fjernvarme', 'Viser dit netselskabs 24-timers nettarif (inkl. 17–21 spids) og fjernvarmepriser.'],
+          ],
+          examplePrompt: 'Hverdagstjek: hvor skal fedtede pizzabakker sorteres, nærmeste genbrugsplads i Valby, og Radius’ nettarif i dag?',
+          tools: ['affald_sort', 'genbrugsplads_search', 'medicin_search', 'bibliotek_search', 'nettarif_lookup', 'fjernvarme_priser'],
         },
         {
           key: 'family_dinner_shop',
@@ -2070,7 +2666,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       ? [
           {
             q: 'Hvad er DK-MCP?',
-            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 20 offentlige danske datakilder (40 værktøjer) som elpriser, Boligsiden/BBR, Motorregister, Danske Priser (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI vejr, Retsinformation og DBA.',
+            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 33 offentlige danske datakilder (62 værktøjer) som elpriser, nettariffer & fjernvarme, Boligsiden/BBR, Motorregister, Udinaturen & shelters, FindSmiley, Domsdatabasen, Statstidende, Danske Priser, CVR, DMI vejr, Retsinformation og DBA.',
           },
           {
             q: 'Gemmer dkmcp.dk persondata eller cookies?',
@@ -2084,7 +2680,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       : [
           {
             q: 'What is DK-MCP?',
-            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 20 public Danish data sources (40 tools), including electricity prices, Boligsiden/BBR, Motorregister, Danish Prices (Prisjagt, Komplett, Elgiganten & Power), CVR, DMI weather, Retsinformation, and DBA.',
+            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 33 public Danish data sources (62 tools), including electricity prices, grid tariffs & district heating, Boligsiden/BBR, Motorregister, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Danish Prices, CVR, DMI weather, Retsinformation, and DBA.',
           },
           {
             q: 'Does dkmcp.dk store personal data or use cookies?',
@@ -2128,14 +2724,15 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         inLanguage: ['da', 'en'],
         description: c.description,
         featureList: [
-          'Elpriser & CO2 (Energinet DK1/DK2)',
+          'Elpriser, CO2, Nettariffer (Energinet) & Fjernvarmepriser (Forsyningstilsynet)',
           'Boligsiden, BBR, Lejebolig & Realkredit',
-          'DBA.dk & GulogGratis.dk',
+          'DBA.dk, GulogGratis.dk & Bruun Rasmussen Auctions',
           'Danske Priser (Prisjagt incl. Proshop, Komplett UCP, Elgiganten & Power)',
-          'Motorregister (DMR nummerplade)',
-          'CVR Register & Adressevælger (DAR)',
+          'Udinaturen Shelters, Arter.dk/Svampeatlas, 392 Danish Harbours & Bridges/Ferries',
+          'FindSmiley (Fødevarestyrelsen), Min.Medicin.dk, Bibliotek.dk & Waste Sorting',
+          'Motorregister (DMR nummerplade), CVR Register & Adressevælger (DAR)',
           'DMI Harmonie Weather, Sea Temp & Pollen/AQI',
-          'Retsinformation (Danske Love), Folketinget & Danmarks Statistik',
+          'Retsinformation (Danske Love), Domsdatabasen, Statstidende, EU TED Tenders, Folketinget & Danmarks Statistik',
           'Local encrypted mode for Bank (PSD2), Aula (MitID), Holdsport & Nemlig',
         ],
         isAccessibleForFree: true,
@@ -2149,7 +2746,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         documentation: `${canonicalOrigin}/llms.txt`,
         termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
         description:
-          'Public stateless read-only Model Context Protocol server exposing 20 Danish public data modules (40 tools) with zero login, zero cookies, and zero user tracking.',
+          'Public stateless read-only Model Context Protocol server exposing 33 Danish public data modules (62 tools) with zero login, zero cookies, and zero user tracking.',
         provider: { '@id': 'https://skarnlabs.dk/#organization' },
       },
       {
@@ -3033,6 +3630,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .svc-btn.svc-meta-tile:hover { background: var(--surface-soft); }
     .card.soft .svc-btn.svc-meta-tile:hover { background: rgba(255, 255, 255, 0.72); }
     .svc-btn.svc-span-2 { grid-column: span 2; }
+    .svc-btn.svc-span-full { grid-column: 1 / -1; }
 
     .svc-mobile-toggle {
       display: none;
@@ -3626,7 +4224,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
     @media (max-width: 820px) {
       .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .svc-btn.svc-span-2 { grid-column: span 1; }
+      .svc-btn.svc-span-2, .svc-btn.svc-span-full { grid-column: span 1; }
     }
     @media (max-width: 760px) {
       .privacy-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
@@ -3830,11 +4428,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
             </a>
           </div>
           <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
-            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">20</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">6</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">6</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">4</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">4</span></button>
+            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">33</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">12</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">8</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">7</span></button>
+            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">6</span></button>
           </div>
           <div class="svc-grid-wrap">
             <div class="svc-grid mobile-collapsed" id="pubGrid">
@@ -3918,7 +4516,59 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
                 <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="valuta"></span><span data-i18n="svcValName">${c.svcValName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span>
               </button>
-              <a class="svc-btn svc-meta-tile svc-span-2" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
+              <button class="svc-btn" type="button" data-cat="daily" data-service="udinaturen">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="udinaturen"></span><span data-i18n="svcUdinaturenName">${c.svcUdinaturenName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcUdinaturenDesc">${c.svcUdinaturenDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" data-service="arter">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="arter"></span><span data-i18n="svcArterName">${c.svcArterName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcArterDesc">${c.svcArterDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" data-service="havne">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="havne"></span><span data-i18n="svcHavneName">${c.svcHavneName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcHavneDesc">${c.svcHavneDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" data-service="broer">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="broer"></span><span data-i18n="svcBroerName">${c.svcBroerName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcBroerDesc">${c.svcBroerDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="society" data-service="findsmiley">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="findsmiley"></span><span data-i18n="svcFindSmileyName">${c.svcFindSmileyName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcFindSmileyDesc">${c.svcFindSmileyDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" data-service="domme">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="domme"></span><span data-i18n="svcDommeName">${c.svcDommeName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcDommeDesc">${c.svcDommeDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" data-service="statstidende">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="statstidende"></span><span data-i18n="svcStatstidendeName">${c.svcStatstidendeName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcStatstidendeDesc">${c.svcStatstidendeDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="home" data-service="energi">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="energi"></span><span data-i18n="svcEnergiName">${c.svcEnergiName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcEnergiDesc">${c.svcEnergiDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" data-service="medicin">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="medicin"></span><span data-i18n="svcMedicinName">${c.svcMedicinName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcMedicinDesc">${c.svcMedicinDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" data-service="bibliotek">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bibliotek"></span><span data-i18n="svcBibliotekName">${c.svcBibliotekName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcBibliotekDesc">${c.svcBibliotekDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="society" data-service="udbud">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="udbud"></span><span data-i18n="svcUdbudName">${c.svcUdbudName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcUdbudDesc">${c.svcUdbudDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="shop" data-service="auktioner">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="auktioner"></span><span data-i18n="svcAuktionerName">${c.svcAuktionerName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcAuktionerDesc">${c.svcAuktionerDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-cat="daily" data-service="affald">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="affald"></span><span data-i18n="svcAffaldName">${c.svcAffaldName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcAffaldDesc">${c.svcAffaldDesc}</span>
+              </button>
+              <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
                 <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
               </a>

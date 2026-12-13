@@ -1,7 +1,7 @@
 /**
  * Public, stateless, read-only Streamable HTTP MCP server (`dk-mcp serve-http`).
  * Built for hosting on https://dkmcp.dk/mcp with zero privacy risk:
- *   - Exposes ONLY public Danish tools (20 modules, 40 tools).
+ *   - Exposes ONLY public Danish tools (33 modules, 62 tools).
  *   - Zero login, zero cookies, zero MitID, zero personal data stored or processed.
  *   - Proxy-safe per-IP sliding-window rate limiting, batch & concurrency caps,
  *     strict security headers + SHA-256 CSP, shared polite upstream caches,
@@ -1135,6 +1135,6 @@ export async function runPublicHttp(opts: HttpServerOptions = {}): Promise<Serve
   }
   const displayHost = boundHost.includes(':') ? `[${boundHost}]` : boundHost;
   log(`dk-mcp (public read-only Streamable HTTP) listening on http://${displayHost}:${port}/mcp`);
-  log('Privacy mode: 20 public Danish modules (zero login, zero cookies, zero user tracking; anonymous integer counters at /stats).');
+  log('Privacy mode: 33 public Danish modules (zero login, zero cookies, zero user tracking; anonymous integer counters at /stats).');
   return server;
 }

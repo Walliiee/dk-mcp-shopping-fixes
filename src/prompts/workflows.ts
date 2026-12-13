@@ -223,13 +223,86 @@ export function budgetAuditPromptText(days = 90): string {
     'Follow this cross-service chain (100% local personal bank data + official Danish macro benchmarks):',
     '1. **Check bank status**: Call `bank_status` and `bank_accounts` + `bank_balances` to see connected Danish accounts.',
     `2. **Spending & subscriptions**: Call \`bank_spending_summary\` (last ${days} days) to group Danish merchants by category and detect recurring subscriptions.`,
-    '3. **Macro & financing context**: Call `bolig_mortgage_rates` (live Danish fastforrentet/F-kort/F3/F5 rates) and optionally `dst_search_tables` (`"inflation"`) + `elpriser_today` so the user can compare fixed housing/energy costs against current Danish market rates.',
+    '3. **Macro & financing context**: Call `bolig_mortgage_rates` (live Danish fastforrentet/F-kort/F3/F5 rates) and optionally `dst_search_tables` (`"inflation"`) + `elpriser_today` + `fjernvarme_priser` so the user can compare fixed housing/energy costs against current Danish market rates.',
     '4. **Actionable summary**: Highlight top 3 spending categories, recurring subscriptions worth reviewing, and any potential savings (power shifting, grocery flyers, or mortgage rate context). Never give regulated financial advice.',
     'Respond in the language the user writes in.',
   ].join('\n');
 }
 
-/** Register 10 public cross-service workflow prompts (exposed on both dkmcp.dk and local stdio). */
+export function shelterTripPromptText(area = 'Silkeborg', bookableOnly = false): string {
+  return [
+    `Plan a Danish shelter & outdoor trip ("Sheltertur") around: ${area}.`,
+    '',
+    'Follow this exact cross-service chain:',
+    `1. **Shelters & campfires (Udinaturen / GeoFA)**: Call \`udinaturen_nearby\` with \`place="${area}"\`, \`type="shelter"\`, \`bookableOnly=${bookableOnly}\`, plus optionally check nearby \`bålplads\` or \`vandpost\`.`,
+    `2. **DMI Harmonie weather**: Call \`dk_weather\` for \`place="${area}"\` (\`days=3\`) — highlight overnight low °C, rain risk, and wind m/s.`,
+    `3. **Daylight & pollen**: Call \`dk_pollen_aqi\` for \`place="${area}"\` to note sunset/sunrise times and pollen/UV.`,
+    `4. **Nature & foraging nearby (Arter.dk & Svampeatlas)**: Call \`arter_observations\` near \`place="${area}"\` to surface recent wildlife, bird, or mushroom sightings (always warn never to eat wild mushrooms without certain identification).`,
+    '5. **Bridge & ferry status**: If crossing Storebælt, Øresund, or heading to a Danish island, call `broer_status`.',
+    '',
+    'Deliver a practical shelter brief: top 2–3 shelters (booking link, capacity, water/facilities), weather & sleeping-bag verdict, sunset time, and nearby nature highlights.',
+    'Respond in the language the user writes in.',
+  ].join('\n');
+}
+
+export function restaurantCheckPromptText(name: string, cityOrPostcode?: string): string {
+  return [
+    `Vet this Danish restaurant, café, bakery, or food business ("Restaurant- & smileytjek"): ${name}${cityOrPostcode ? ` (${cityOrPostcode})` : ''}.`,
+    '',
+    'Follow this exact cross-service chain:',
+    `1. **FindSmiley (Fødevarestyrelsen)**: Call \`smiley_search\` with \`query="${name}"\`${cityOrPostcode ? ` and \`cityOrPostcode="${cityOrPostcode}"\`` : ''}. Inspect the latest Smiley rating (1–4), Elite status, and 4-inspection history. Always attribute Fødevarestyrelsen and link the official FindSmiley control report.`,
+    '2. **CVR company check**: Using the CVR number from FindSmiley (or `cvr_search`), call `cvr_lookup` to verify company status (`NORMAL` vs. `UNDER KONKURS` / `UNDER TVANGSOPLØSNING`), age, owners, and management.',
+    '3. **Statstidende context (if red flags or catering deposit)**: Call `statstidende_latest` with `queryHint` for direct official gazette verification.',
+    '',
+    'Deliver a concise verdict: Smiley rating & inspection trend, CVR ownership/health, and practical takeaway.',
+    'Respond in the language the user writes in.',
+  ].join('\n');
+}
+
+export function sailHarbourPlanPromptText(regionOrArea = 'Sydjylland og Fyn', minDepthM?: number, facility?: string): string {
+  return [
+    `Plan a Danish sailing & guest-harbour leg ("Sejl- & havneplan") around: ${regionOrArea}.`,
+    '',
+    'Follow this exact cross-service chain:',
+    `1. **Guest harbours (Havneguide.dk)**: Call \`havne_search\` for "${regionOrArea}"${minDepthM ? ` with \`minDepthM=${minDepthM}\`` : ''}${facility ? ` and \`facility="${facility}"\`` : ''}. Call \`havne_info\` on the top 2–3 harbours for full depths, coordinates, and facilities (sauna, shore power, diesel, bath).`,
+    '2. **Sea temp & waves**: Call `dk_sea_temp` for the closest Danish coastal spot for water temperature and wave height.',
+    '3. **DMI wind & weather**: Call `dk_weather` (`days=3`) for wind speed (m/s) and precipitation.',
+    '4. **Bridges, ferries & beaches**: Call `broer_status` for Storebælt/Øresund wind advisories, and optionally `udinaturen_search` (`type="blå flag"` or `"badebro"`).',
+    '',
+    'Deliver a crisp harbour & sea brief (always remind the skipper to verify official nautical charts & DMI farvandsudsigter before departing).',
+    'Respond in the language the user writes in.',
+  ].join('\n');
+}
+
+export function tenderRadarPromptText(sector: string, buyer?: string): string {
+  return [
+    `Scan active Danish public sector tenders ("Offentlig udbudsradar") for: ${sector}${buyer ? ` (buyer: ${buyer})` : ''}.`,
+    '',
+    'Follow this exact cross-service chain:',
+    `1. **Active Danish tenders (EU TED / udbud.dk)**: Call \`udbud_search\` with \`query="${sector}"\`${buyer ? `, \`buyer="${buyer}"\`` : ''}, \`activeOnly=true\`.`,
+    '2. **Buyer / partner check**: If a key contracting authority or consortium partner is mentioned, call `cvr_search` / `cvr_lookup` to confirm legal entity details.',
+    '3. **Procurement rules (if asked)**: Call `love_search` (`"udbudsloven"`) and `love_read` on relevant `§` thresholds or deadlines.',
+    '',
+    'Deliver a prioritized bid/no-bid table with tender title, contracting authority, city, deadline, CPV codes, and direct TED/udbud.dk links.',
+    'Respond in the language the user writes in.',
+  ].join('\n');
+}
+
+export function everydayDkHelperPromptText(question: string): string {
+  return [
+    `Answer this everyday Danish household question ("Hverdagstjek"): ${question}.`,
+    '',
+    'Use whichever public Danish tools apply:',
+    '1. **Borrow free before buying (Bibliotek.dk & eReolen)**: If it involves a book, e-book, audiobook, film, or board game, call `bibliotek_search` first — and optionally compare against `priser_search` or `dba_search`.',
+    '2. **Danish medicine lookup (Min.Medicin.dk)**: If it involves a Danish medicine, call `medicin_search` and `medicin_info` (always clarify this is general consumer info, not medical advice).',
+    '3. **Waste sorting & recycling (Affald & Genbrugspladser)**: If it involves sorting waste or finding a recycling center, call `affald_sort` (Miljøstyrelsen’s 10 national fractions) and/or `genbrugsplads_search`.',
+    '',
+    'Give a concise, practical answer with direct official Danish links.',
+    'Respond in the language the user writes in.',
+  ].join('\n');
+}
+
+/** Register 15 public cross-service workflow prompts (exposed on both dkmcp.dk and local stdio). */
 export function registerWorkflowPrompts(server: McpServer): void {
   server.registerPrompt(
     'home_check',
@@ -376,15 +449,95 @@ export function registerWorkflowPrompts(server: McpServer): void {
   server.registerPrompt(
     'law_and_policy_brief',
     {
-      title: 'Danish law & parliament brief (Lovtjek)',
+      title: 'Danish law, court rulings & parliament brief (Lovtjek)',
       description:
-        'Combine current statutory text from Retsinformation (§ citations), pending Folketinget bills, and official Statistics Denmark context.',
+        'Combine current statutory text from Retsinformation (§ citations), published Danish court rulings (Domsdatabasen), pending Folketinget bills, and official Statistics Denmark context.',
       argsSchema: {
         topic: z.string().min(2).describe('Danish legal or policy topic, e.g. "barselsorlov", "asbest bygninger", "ejendomsskat"'),
       },
     },
     ({ topic }) => ({
       messages: [{ role: 'user', content: { type: 'text', text: lawAndPolicyBriefPromptText(topic) } }],
+    }),
+  );
+
+  server.registerPrompt(
+    'shelter_trip',
+    {
+      title: 'Danish shelter & outdoor trip planner (Sheltertur)',
+      description:
+        'Find shelters & campfires on Udinaturen/GeoFA, check DMI weather & sunset, surface nearby Arter.dk & Svampeatlas sightings, and verify Storebælt/Øresund bridge status.',
+      argsSchema: {
+        area: z.string().optional().describe('Danish area, forest, or city, e.g. "Silkeborg", "Gribskov", "Bornholm"'),
+        bookableOnly: z.boolean().optional().describe('Only show bookable shelters (default false)'),
+      },
+    },
+    ({ area, bookableOnly }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: shelterTripPromptText(area, bookableOnly) } }],
+    }),
+  );
+
+  server.registerPrompt(
+    'restaurant_check',
+    {
+      title: 'Danish restaurant & Smiley vet (Restaurant- & smileytjek)',
+      description:
+        'Check Fødevarestyrelsen official Smiley inspection ratings & history, CVR company ownership/status, and Statstidende insolvency context.',
+      argsSchema: {
+        name: z.string().min(2).describe('Restaurant, café, bakery, or food business name'),
+        cityOrPostcode: z.string().optional().describe('Optional Danish city or 4-digit postcode'),
+      },
+    },
+    ({ name, cityOrPostcode }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: restaurantCheckPromptText(name, cityOrPostcode) } }],
+    }),
+  );
+
+  server.registerPrompt(
+    'sail_harbour_plan',
+    {
+      title: 'Danish sailing & guest-harbour plan (Sejl- & havneplan)',
+      description:
+        'Search 390+ Danish guest harbours on Havneguide.dk by depth and facilities, paired with marine sea temp/waves, DMI wind forecast, and bridge/ferry status.',
+      argsSchema: {
+        regionOrArea: z.string().optional().describe('Danish region or waters, e.g. "Sydjylland og Fyn", "Småøerne", "Bornholm"'),
+        minDepthM: z.number().min(0).max(20).optional().describe('Optional minimum water depth in meters'),
+        facility: z.string().optional().describe('Optional facility, e.g. "sauna", "diesel", "el", "bad"'),
+      },
+    },
+    ({ regionOrArea, minDepthM, facility }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: sailHarbourPlanPromptText(regionOrArea, minDepthM, facility) } }],
+    }),
+  );
+
+  server.registerPrompt(
+    'tender_radar',
+    {
+      title: 'Danish public tender scanner (Offentlig udbudsradar)',
+      description:
+        'Scan active Danish municipal, regional, and state procurement tenders via EU TED / udbud.dk, verify buyers via CVR, and check Udbudsloven rules.',
+      argsSchema: {
+        sector: z.string().min(2).describe('Keyword or sector, e.g. "software", "AI", "konsulent", "byggeri"'),
+        buyer: z.string().optional().describe('Optional contracting authority, e.g. "Københavns Kommune"'),
+      },
+    },
+    ({ sector, buyer }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: tenderRadarPromptText(sector, buyer) } }],
+    }),
+  );
+
+  server.registerPrompt(
+    'everyday_dk_helper',
+    {
+      title: 'Danish library, medicine & waste helper (Hverdagstjek)',
+      description:
+        'Check Bibliotek.dk/eReolen before buying, look up Danish medicines on Min.Medicin.dk, or sort household waste across Denmark’s 10 national fractions + local Genbrugspladser.',
+      argsSchema: {
+        question: z.string().min(2).describe('Your everyday Danish question, e.g. "Hvor skal Pringles-rør sorteres?" or "Kan jeg låne bogen på biblioteket?"'),
+      },
+    },
+    ({ question }) => ({
+      messages: [{ role: 'user', content: { type: 'text', text: everydayDkHelperPromptText(question) } }],
     }),
   );
 }

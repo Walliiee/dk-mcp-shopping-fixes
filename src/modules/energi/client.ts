@@ -1,0 +1,258 @@
+/**
+ * Danish grid tariffs (Energinet DatahubPricelist — Nettarif C) and
+ * official district heating utility prices (Forsyningstilsynet Fjernvarmepriser CSV).
+ * Zero API key, zero login, zero PII.
+ */
+
+import { copenhagenYmd } from '../../core/format.js';
+import { setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
+
+const DATAHUB_URL = 'https://api.energidataservice.dk/dataset/DatahubPricelist';
+const FJERNVARME_INDEX_URL = 'https://forsyningstilsynet.dk/analyser-og-tal/forbrugerpriser/fjernvarmepriser';
+const FJERNVARME_FALLBACK_CSV =
+  'https://forsyningstilsynet.dk/Media/639298244210271194/statistik-om-fjernvarmepriser-august-2026-priser.csv';
+const UA = 'dk-mcp/0.2 (+https://dkmcp.dk)';
+const CACHE_TTL_MS = 60 * 60_000;
+
+/** Common Danish electricity DSO (netselskab) aliases -> official Energinet ChargeOwner names. */
+export const DSO_ALIASES: Record<string, string> = {
+  radius: 'Radius Elnet A/S',
+  koebenhavn: 'Radius Elnet A/S',
+  københavn: 'Radius Elnet A/S',
+  copenhagen: 'Radius Elnet A/S',
+  cerius: 'Cerius A/S',
+  sjaelland: 'Cerius A/S',
+  sjælland: 'Cerius A/S',
+  n1: 'N1 A/S',
+  jylland: 'N1 A/S',
+  trefor: 'TREFOR El-net A/S',
+  trekantomraadet: 'TREFOR El-net A/S',
+  konstant: 'KONSTANT Net A/S',
+  aarhus: 'KONSTANT Net A/S',
+  dinel: 'Dinel A/S',
+  vores: 'Vores Elnet A/S',
+  fyn: 'Vores Elnet A/S',
+  odense: 'Vores Elnet A/S',
+  bornholm: 'TREFOR El-net Øst A/S',
+  flow: 'Flow Elnet A/S',
+  nord: 'Nord Energi Net A/S',
+  nordjylland: 'Nord Energi Net A/S',
+  aalborg: 'N1 A/S',
+  ravdex: 'RAVDEX A/S',
+  elnet: 'Elektrus A/S',
+};
+
+export interface GridTariffSchedule {
+  chargeOwner: string;
+  chargeTypeCode: string;
+  note: string;
+  description?: string;
+  validFrom: string;
+  validTo?: string;
+  hourlyExclVat: number[]; // 24 elements, index 0 = 00:00–01:00
+  hourlyInclVat: number[]; // +25% Danish moms
+  lowDkkInclVat: number;
+  highDkkInclVat: number;
+  peakDkkInclVat: number;
+}
+
+export interface FjernvarmeUtility {
+  pNummer: string;
+  name: string;
+  postcode: string;
+  mwhPriceInclVat?: number;
+  annualApartmentDkk?: number;
+  annualHouseDkk?: number;
+  change1yDkk?: number;
+  change1yPct?: string;
+  change3yDkk?: number;
+  change3yPct?: string;
+}
+
+interface RawDatahubRecord {
+  ChargeOwner?: string;
+  ChargeTypeCode?: string;
+  Note?: string;
+  Description?: string;
+  ValidFrom?: string;
+  ValidTo?: string | null;
+  [k: string]: unknown;
+}
+
+function parseDanishNumber(raw?: string): number | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw.trim().replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
+  if (!cleaned) return undefined;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+export function parseFjernvarmeCsv(csv: string): FjernvarmeUtility[] {
+  const lines = csv.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const out: FjernvarmeUtility[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i]!.split(';').map((c) => c.trim());
+    if (cols.length < 6 || !cols[1]) continue;
+    out.push({
+      pNummer: cols[0] ?? '',
+      name: cols[1]!,
+      postcode: cols[2] ?? '',
+      mwhPriceInclVat: parseDanishNumber(cols[3]),
+      annualApartmentDkk: parseDanishNumber(cols[4]),
+      annualHouseDkk: parseDanishNumber(cols[5]),
+      change3yDkk: parseDanishNumber(cols[6]),
+      change3yPct: cols[7] || undefined,
+      change1yDkk: parseDanishNumber(cols[8]),
+      change1yPct: cols[9] || undefined,
+    });
+  }
+  return out;
+}
+
+export function resolveDsoName(raw: string): string {
+  const key = raw.trim().toLowerCase();
+  for (const [alias, owner] of Object.entries(DSO_ALIASES)) {
+    if (key === alias || key.includes(alias)) return owner;
+  }
+  return raw.trim();
+}
+
+export class EnergiClient {
+  private tariffCache = new Map<string, { at: number; schedule?: GridTariffSchedule }>();
+  private varmeCache?: { at: number; sourceUrl: string; utilities: FjernvarmeUtility[] };
+
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+
+  async lookupNettarif(dsoOrCity: string, now: Date = new Date()): Promise<GridTariffSchedule | undefined> {
+    const owner = resolveDsoName(dsoOrCity);
+    const today = copenhagenYmd(now);
+    const key = `${owner}:${today}`;
+    const hit = this.tariffCache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.schedule;
+
+    const filter = JSON.stringify({ ChargeOwner: [owner], ChargeType: ['D03'] });
+    const url = `${DATAHUB_URL}?filter=${encodeURIComponent(filter)}&sort=ValidFrom%20DESC&limit=80`;
+    const res = await this.fetchImpl(
+      url,
+      withTimeoutInit({ headers: { 'user-agent': UA, accept: 'application/json' } }),
+    );
+    if (!res.ok) throw new Error(`Energinet DatahubPricelist answered HTTP ${res.status}`);
+    const body = (await res.json()) as { records?: RawDatahubRecord[] };
+    const records = body.records ?? [];
+
+    // Prefer residential Nettarif C (DT_C_01 / "Nettarif C" / "C-kunde") currently active today
+    const isResidential = (r: RawDatahubRecord) =>
+      /DT_C_01|NETTARIF_C|C_01/i.test(r.ChargeTypeCode ?? '') ||
+      /nettarif\s*c\b|c-kunde|privat|0,4\s*kv/i.test(`${r.Note ?? ''} ${r.Description ?? ''}`);
+    const isActiveToday = (r: RawDatahubRecord) => {
+      const from = (r.ValidFrom ?? '').slice(0, 10);
+      const to = r.ValidTo ? r.ValidTo.slice(0, 10) : '9999-12-31';
+      return from <= today && today < to;
+    };
+
+    const chosen =
+      records.find((r) => isResidential(r) && isActiveToday(r) && typeof r.Price1 === 'number') ??
+      records.find((r) => isResidential(r) && typeof r.Price1 === 'number') ??
+      records.find((r) => isActiveToday(r) && typeof r.Price1 === 'number') ??
+      records.find((r) => typeof r.Price1 === 'number');
+
+    if (!chosen) {
+      setBoundedCache(this.tariffCache, key, { at: Date.now(), schedule: undefined }, 64);
+      return undefined;
+    }
+
+    const hourlyExclVat: number[] = [];
+    for (let h = 1; h <= 24; h++) {
+      const v = chosen[`Price${h}`];
+      const num = typeof v === 'number' && Number.isFinite(v) ? v : hourlyExclVat[hourlyExclVat.length - 1] ?? 0;
+      hourlyExclVat.push(Math.round(num * 10000) / 10000);
+    }
+    const hourlyInclVat = hourlyExclVat.map((v) => Math.round(v * 1.25 * 1000) / 1000);
+    const lowDkkInclVat = Math.min(...hourlyInclVat);
+    const peakDkkInclVat = Math.max(...hourlyInclVat);
+    const distinct = [...new Set(hourlyInclVat)].sort((a, b) => a - b);
+    const highDkkInclVat = distinct.length >= 3 ? distinct[1]! : peakDkkInclVat;
+
+    const schedule: GridTariffSchedule = {
+      chargeOwner: chosen.ChargeOwner ?? owner,
+      chargeTypeCode: chosen.ChargeTypeCode ?? 'D03',
+      note: chosen.Note ?? 'Nettarif C',
+      description: chosen.Description,
+      validFrom: (chosen.ValidFrom ?? '').slice(0, 10),
+      validTo: chosen.ValidTo ? chosen.ValidTo.slice(0, 10) : undefined,
+      hourlyExclVat,
+      hourlyInclVat,
+      lowDkkInclVat,
+      highDkkInclVat,
+      peakDkkInclVat,
+    };
+    setBoundedCache(this.tariffCache, key, { at: Date.now(), schedule }, 64);
+    return schedule;
+  }
+
+  async loadFjernvarme(): Promise<{ sourceUrl: string; utilities: FjernvarmeUtility[] }> {
+    if (this.varmeCache && Date.now() - this.varmeCache.at < CACHE_TTL_MS) {
+      return { sourceUrl: this.varmeCache.sourceUrl, utilities: this.varmeCache.utilities };
+    }
+
+    let csvUrl = FJERNVARME_FALLBACK_CSV;
+    try {
+      const idxRes = await this.fetchImpl(
+        FJERNVARME_INDEX_URL,
+        withTimeoutInit({ headers: { 'user-agent': UA, accept: 'text/html' } }, 8000),
+      );
+      if (idxRes.ok) {
+        const html = await idxRes.text();
+        const m = html.match(/href="([^"]*fjernvarmepriser[^"]*-priser\.csv)"/i);
+        if (m?.[1]) {
+          csvUrl = m[1].startsWith('http') ? m[1] : `https://forsyningstilsynet.dk${m[1]}`;
+        }
+      }
+    } catch {
+      // Fall back to known latest CSV URL
+    }
+
+    const csvRes = await this.fetchImpl(
+      csvUrl,
+      withTimeoutInit({ headers: { 'user-agent': UA, accept: 'text/csv,text/plain' } }),
+    );
+    if (!csvRes.ok) throw new Error(`Forsyningstilsynet Fjernvarmepriser CSV answered HTTP ${csvRes.status}`);
+    const utilities = parseFjernvarmeCsv(await csvRes.text());
+    this.varmeCache = { at: Date.now(), sourceUrl: csvUrl, utilities };
+    return { sourceUrl: csvUrl, utilities };
+  }
+
+  async searchFjernvarme(opts: {
+    query?: string;
+    postcode?: string;
+    sort?: 'match' | 'cheapest' | 'most_expensive';
+    limit?: number;
+  }): Promise<{ totalUtilities: number; medianHouseDkk?: number; sourceUrl: string; items: FjernvarmeUtility[] }> {
+    const { sourceUrl, utilities } = await this.loadFjernvarme();
+    const limit = Math.min(Math.max(opts.limit ?? 10, 1), 25);
+
+    const housePrices = utilities
+      .map((u) => u.annualHouseDkk)
+      .filter((n): n is number => typeof n === 'number' && n > 0)
+      .sort((a, b) => a - b);
+    const medianHouseDkk = housePrices.length ? housePrices[Math.floor(housePrices.length / 2)] : undefined;
+
+    const q = opts.query?.trim().toLowerCase() ?? '';
+    const pc = opts.postcode?.replace(/\D/g, '').slice(0, 4) ?? '';
+
+    let filtered = utilities.filter((u) => {
+      if (pc && u.postcode !== pc) return false;
+      if (q && !`${u.name} ${u.postcode}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (opts.sort === 'cheapest') {
+      filtered = [...filtered].sort((a, b) => (a.annualHouseDkk ?? 9e9) - (b.annualHouseDkk ?? 9e9));
+    } else if (opts.sort === 'most_expensive') {
+      filtered = [...filtered].sort((a, b) => (b.annualHouseDkk ?? 0) - (a.annualHouseDkk ?? 0));
+    }
+
+    return { totalUtilities: utilities.length, medianHouseDkk, sourceUrl, items: filtered.slice(0, limit) };
+  }
+}

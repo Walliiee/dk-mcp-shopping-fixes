@@ -36,9 +36,22 @@ export type PublicModuleId =
   | 'tilbud'
   | 'love'
   | 'svoemmehal'
-  | 'priser';
+  | 'priser'
+  | 'udinaturen'
+  | 'arter'
+  | 'havne'
+  | 'broer'
+  | 'findsmiley'
+  | 'domme'
+  | 'statstidende'
+  | 'energi'
+  | 'medicin'
+  | 'bibliotek'
+  | 'udbud'
+  | 'auktioner'
+  | 'affald';
 
-/** Explicit allowlist mapping all 40 public tools to their 20 modules. Arbitrary names are ignored. */
+/** Explicit allowlist mapping all 62 public tools to their 33 modules. Arbitrary names are ignored. */
 export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = Object.freeze({
   dba_search: 'dba',
   dba_get_listing: 'dba',
@@ -80,6 +93,28 @@ export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = O
   priser_search: 'priser',
   priser_offers: 'priser',
   priser_product: 'priser',
+  udinaturen_search: 'udinaturen',
+  udinaturen_nearby: 'udinaturen',
+  arter_observations: 'arter',
+  arter_species: 'arter',
+  havne_search: 'havne',
+  havne_info: 'havne',
+  broer_status: 'broer',
+  smiley_search: 'findsmiley',
+  smiley_lookup: 'findsmiley',
+  domme_search: 'domme',
+  domme_get: 'domme',
+  statstidende_latest: 'statstidende',
+  statstidende_sections: 'statstidende',
+  nettarif_lookup: 'energi',
+  fjernvarme_priser: 'energi',
+  medicin_search: 'medicin',
+  medicin_info: 'medicin',
+  bibliotek_search: 'bibliotek',
+  udbud_search: 'udbud',
+  auktion_search: 'auktioner',
+  affald_sort: 'affald',
+  genbrugsplads_search: 'affald',
 });
 
 export interface PersistedCounters {

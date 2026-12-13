@@ -49,14 +49,29 @@ import { registerPriserTools } from '../src/modules/priser/tools.js';
 import { decodeNuxtData, parseSvoemKbhHours } from '../src/modules/svoemmehal/client.js';
 import { registerValutaTools, ValutaClient } from '../src/modules/valuta/tools.js';
 import { VejrClient } from '../src/modules/vejr/client.js';
+import { AffaldClient, sortDanishWaste } from '../src/modules/affald/client.js';
+import { ArterClient, resolveDanishSpeciesName } from '../src/modules/arter/client.js';
+import { AuktionerClient, parseBruunRasmussenLots } from '../src/modules/auktioner/client.js';
+import { BibliotekClient, buildCqlQuery } from '../src/modules/bibliotek/client.js';
+import { BroerClient, parseOresundHtml, parseStorebaeltHtml } from '../src/modules/broer/client.js';
+import { DommeClient } from '../src/modules/domme/client.js';
+import { EnergiClient, parseFjernvarmeCsv, resolveDsoName } from '../src/modules/energi/client.js';
+import { FindSmileyClient, parseSmileyXmlText } from '../src/modules/findsmiley/client.js';
+import { HavneClient, parseHavneguideHtml } from '../src/modules/havne/client.js';
+import { MedicinClient, parseMedicinDetailHtml } from '../src/modules/medicin/client.js';
+import { StatstidendeClient } from '../src/modules/statstidende/client.js';
+import { UdbudClient } from '../src/modules/udbud/client.js';
+import { UdinaturenClient } from '../src/modules/udinaturen/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
 import { DenmarkPulseService, PUBLIC_TOOL_TO_MODULE, PublicStatsStore } from '../src/stats.js';
 import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 24);
-  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal, priser');
+  assert.equal(all.size, 37);
+  const sub = parseEnabledServices(
+    'dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal, priser, udinaturen, findsmiley, affald',
+  );
   assert.deepEqual(Array.from(sub), [
     'dba',
     'bank',
@@ -70,6 +85,9 @@ test('config parses enabled services and write flags', () => {
     'love',
     'svoemmehal',
     'priser',
+    'udinaturen',
+    'findsmiley',
+    'affald',
   ]);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
@@ -80,6 +98,10 @@ test('config parses enabled services and write flags', () => {
   assert.equal(isWriteEnabled('love', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('svoemmehal', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('priser', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('udinaturen', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('findsmiley', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('domme', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('affald', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('dr', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('dba', {}), false);
@@ -249,7 +271,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const enText = await html.text();
     assert.match(enText, /Skarnlabs · DK-MCP Local Setup/);
-    assert.match(enText, /all 24 DK-MCP modules/);
+    assert.match(enText, /all 37 DK-MCP modules/);
     assert.match(enText, /03 \/ Connect Your AI Client/);
     assert.match(enText, /Copy MCP JSON/);
     assert.match(enText, /#EAFF00/);
@@ -263,7 +285,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(daHtml.status, 200);
     const localDaText = await daHtml.text();
     assert.match(localDaText, /Styr dine danske AI-værktøjer\./);
-    assert.match(localDaText, /alle 24 DK-MCP-moduler/);
+    assert.match(localDaText, /alle 37 DK-MCP-moduler/);
     assert.match(localDaText, /03 \/ Forbind din AI-klient/);
     assert.match(localDaText, /Kopiér MCP JSON/);
 
@@ -277,6 +299,8 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     );
     assert.match(data.services.find((s) => s.name === 'svoemmehal')!.detail, /Public · 104\+ swimming pools/);
     assert.match(data.services.find((s) => s.name === 'priser')!.detail, /Public · Prisjagt \(incl\. Proshop\)/);
+    assert.match(data.services.find((s) => s.name === 'udinaturen')!.detail, /Public · Shelters, campfires/);
+    assert.match(data.services.find((s) => s.name === 'findsmiley')!.detail, /Public · Danish Food Safety Smiley/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
     assert.equal(stDa.status, 200);
@@ -284,12 +308,14 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(dataDa.services.length, ALL_SERVICES.length);
     assert.match(dataDa.services.find((s) => s.name === 'svoemmehal')!.detail, /Offentlig · 104\+ svømmehaller/);
     assert.match(dataDa.services.find((s) => s.name === 'priser')!.detail, /Offentlig · Prisjagt \(inkl\. Proshop\)/);
+    assert.match(dataDa.services.find((s) => s.name === 'udinaturen')!.detail, /Offentlig · Shelters, bålpladser/);
+    assert.match(dataDa.services.find((s) => s.name === 'findsmiley')!.detail, /Offentlig · Fødevarestyrelsen/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 
-test('public HTTP server exposes all 40 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 62 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -329,13 +355,18 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
     assert.match(htmlText, /data-mod-dot="priser"/);
+    assert.match(htmlText, /data-mod-dot="udinaturen"/);
+    assert.match(htmlText, /data-mod-dot="findsmiley"/);
+    assert.match(htmlText, /data-mod-dot="domme"/);
+    assert.match(htmlText, /data-mod-dot="affald"/);
     assert.match(htmlText, /href="#workflows"/);
     assert.match(htmlText, /Ready-made Danish flows/);
     assert.match(htmlText, /Home buyer check \(Boligtjek\)/);
+    assert.match(htmlText, /Shelter &amp; nature trip \(Sheltertur\)|Shelter & nature trip \(Sheltertur\)/);
     assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
     assert.match(htmlText, /data-filter="daily"/);
     assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
-    assert.match(htmlText, /Show all 20 modules/);
+    assert.match(htmlText, /Show all 33 modules/);
     assert.match(htmlText, /EU-hosted · GDPR/);
     assert.match(htmlText, /Made in Europe/);
     assert.match(htmlText, /class="eu-seal-svg"/);
@@ -459,6 +490,8 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
     assert.match(daText, /Hverdagens Danmark, forbundet/);
     assert.match(daText, /Færdige danske flows/);
     assert.match(daText, /Boligtjek før køb/);
+    assert.match(daText, /Shelter- &amp; naturtur|Shelter- & naturtur/);
+    assert.match(daText, /Restaurant- &amp; smileytjek|Restaurant- & smileytjek/);
     assert.match(daText, /Lejer- &amp; depositumstjek|Lejer- & depositumstjek/);
     assert.match(daText, /<meta property="og:site_name" content="DK-MCP" \/>/);
     assert.match(daText, /property="og:image" content="https:\/\/dkmcp\.dk\/og-image-da\.png"/);
@@ -470,13 +503,15 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
     assert.match(daText, /EU-hostet · GDPR/);
     assert.match(daText, /Bygget i Europa/);
     assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
-    assert.match(daText, /Vis alle 20 moduler/);
+    assert.match(daText, /Vis alle 33 moduler/);
     assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
     assert.match(daText, /Svømmehaller/);
     assert.match(daText, /Danske Priser/);
+    assert.match(daText, /Udinaturen &amp; shelters|Udinaturen & shelters/);
+    assert.match(daText, /Affald &amp; genbrug|Affald & genbrug/);
     assert.match(daText, /Opsætningsguides:/);
     assert.match(daText, /Anden MCP/);
 
@@ -494,11 +529,16 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
     assert.equal(discovery.serverCardEndpoint, '/mcp/server-card');
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 40);
-    assert.equal(discovery.prompts.length, 11);
+    assert.equal(discovery.tools.length, 62);
+    assert.equal(discovery.prompts.length, 16);
     assert.ok(discovery.prompts.includes('home_check'));
     assert.ok(discovery.prompts.includes('used_car_check'));
     assert.ok(discovery.prompts.includes('tenant_rights_check'));
+    assert.ok(discovery.prompts.includes('shelter_trip'));
+    assert.ok(discovery.prompts.includes('restaurant_check'));
+    assert.ok(discovery.prompts.includes('sail_harbour_plan'));
+    assert.ok(discovery.prompts.includes('tender_radar'));
+    assert.ok(discovery.prompts.includes('everyday_dk_helper'));
     assert.ok(discovery.prompts.includes('sell_item'));
     assert.ok(!discovery.prompts.includes('family_dinner_shop'));
     assert.ok(!discovery.prompts.includes('budget_audit'));
@@ -537,9 +577,9 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
       tiers: { official: { total: number }; commercial: { total: number } };
     };
     assert.equal(statusJson.status, 'pending');
-    assert.equal(statusJson.summary.total, 20);
-    assert.equal(statusJson.tiers.official.total, 13);
-    assert.equal(statusJson.tiers.commercial.total, 7);
+    assert.equal(statusJson.summary.total, 33);
+    assert.equal(statusJson.tiers.official.total, 23);
+    assert.equal(statusJson.tiers.commercial.total, 10);
 
     assert.match(htmlText, /Open-Meteo\.com \(CC BY 4\.0\)/);
     assert.match(daText, /Open-Meteo\.com \(CC BY 4\.0\)/);
@@ -635,14 +675,14 @@ test('public HTTP server exposes all 40 zero-PII Danish tools and blocks persona
   }
 });
 
-test('health probes cover all 20 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
+test('health probes cover all 33 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 40);
+  assert.equal(publicTools.size, 62);
   const publicPrompts = await listPublicPromptNames();
-  assert.equal(publicPrompts.length, 11);
-  assert.equal(PUBLIC_PROBES.length, 20);
-  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 13);
-  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 7);
+  assert.equal(publicPrompts.length, 16);
+  assert.equal(PUBLIC_PROBES.length, 33);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 23);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 10);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
   for (const p of PUBLIC_PROBES) {
@@ -658,13 +698,13 @@ test('health probes cover all 20 public modules with valid registered tools and 
       calls++;
       return {
         status: 'ok',
-        version: '0.1.0',
+        version: '0.2.0',
         checkedAt: '2026-12-12T01:00:00.000Z',
         durationMs: 120,
-        summary: { total: 20, ok: 20, failed: 0 },
+        summary: { total: 33, ok: 33, failed: 0 },
         tiers: {
-          official: { total: 13, ok: 13, failed: 0 },
-          commercial: { total: 7, ok: 7, failed: 0 },
+          official: { total: 23, ok: 23, failed: 0 },
+          commercial: { total: 10, ok: 10, failed: 0 },
         },
         modules: {
           elpriser: { module: 'elpriser', label: 'Elpriser', tier: 'official', tool: 'elpriser_today', ok: true, latencyMs: 42 },
@@ -673,15 +713,15 @@ test('health probes cover all 20 public modules with valid registered tools and 
     },
   });
   assert.equal(monitor.getSnapshot().status, 'pending');
-  assert.equal(monitor.getSnapshot().tiers.official.total, 13);
-  assert.equal(monitor.getSnapshot().tiers.commercial.total, 7);
+  assert.equal(monitor.getSnapshot().tiers.official.total, 23);
+  assert.equal(monitor.getSnapshot().tiers.commercial.total, 10);
   await Promise.all([monitor.refreshNow(), monitor.refreshNow()]);
   assert.equal(calls, 1, 'concurrent refreshNow calls should be deduplicated');
   const snap = monitor.getSnapshot();
   assert.equal(snap.status, 'ok');
-  assert.equal(snap.summary.ok, 20);
-  assert.equal(snap.tiers.official.ok, 13);
-  assert.equal(snap.tiers.commercial.ok, 7);
+  assert.equal(snap.summary.ok, 33);
+  assert.equal(snap.tiers.official.ok, 23);
+  assert.equal(snap.tiers.commercial.ok, 10);
   assert.equal(snap.modules.elpriser?.tier, 'official');
   assert.equal(snap.modules.elpriser?.latencyMs, 42);
 });
@@ -1034,7 +1074,7 @@ test('BoligClient parses postcode rental medians and fetches live mortgage rates
   assert.equal(est.totalWithExpenseNetDkk, est.netMonthlyDkk + 3500);
 });
 
-test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
+test('all 19 portable SKILL.md files exist with valid YAML frontmatter', () => {
   const slugs = [
     'boligtjek',
     'biltjek',
@@ -1046,6 +1086,11 @@ test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
     'brugtfund',
     'morgenbrief',
     'lovtjek',
+    'sheltertur',
+    'restauranttjek',
+    'sejltur',
+    'udbudstjek',
+    'hverdagstjek',
     'madplan-indkoeb',
     'oekonomitjek',
     'dk-ugeplan',
@@ -1096,6 +1141,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/llms\.txt<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/dk-tjek\/SKILL\.md<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/sheltertur\/SKILL\.md<\/loc>/);
 
     // AI Catalog & ARD alias
     for (const path of ['/.well-known/ai-catalog.json', '/.well-known/ard.json']) {
@@ -1121,7 +1167,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const skillsIdx = (await skillsIdxRes.json()) as {
       skills: { name: string; type: string; url: string; digest: string; description: string }[];
     };
-    assert.equal(skillsIdx.skills.length, 14, 'should publish all 14 bundled skills');
+    assert.equal(skillsIdx.skills.length, 19, 'should publish all 19 bundled skills');
     for (const s of skillsIdx.skills) {
       assert.equal(s.type, 'skill-md');
       assert.match(s.url, /^https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/[a-z0-9-]+\/SKILL\.md$/);
@@ -1150,10 +1196,13 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const llmsFullRes = await fetch(`${base}/llms-full.txt`);
     assert.equal(llmsFullRes.status, 200);
     const llmsFullText = await llmsFullRes.text();
-    assert.match(llmsFullText, /All Public Tools \(40 tools/);
+    assert.match(llmsFullText, /All Public Tools \(62 tools/);
     assert.match(llmsFullText, /`elpriser_today`/);
     assert.match(llmsFullText, /`bolig_mortgage_rates`/);
     assert.match(llmsFullText, /`priser_search`/);
+    assert.match(llmsFullText, /`udinaturen_nearby`/);
+    assert.match(llmsFullText, /`smiley_search`/);
+    assert.match(llmsFullText, /`affald_sort`/);
 
     const mdRootRes = await fetch(`${base}/`, { headers: { accept: 'text/markdown, text/html;q=0.9' } });
     assert.equal(mdRootRes.status, 200);
@@ -2001,5 +2050,340 @@ test('PriserClient searches all 4 Danish sources, handles partial failures, retr
   assert.equal(partial.items[0]?.source, 'prisjagt');
   assert.match(partial.sourceErrors.power ?? '', /503/);
 });
+
+test('UdinaturenClient and ArterClient query GeoFA & GBIF with Danish shortcuts and geocoding', async () => {
+  const mockVejr = {
+    resolvePlace: async () => ({ name: 'Silkeborg', lat: 56.17, lon: 9.55 }),
+  } as unknown as VejrClient;
+
+  const geofaFetch = (async () =>
+    new Response(
+      JSON.stringify({
+        features: [
+          {
+            properties: {
+              navn: 'Himmelbjerget Shelter',
+              facil_ty: 'Shelter',
+              beskrivels: 'Flot shelter ved søen med bålplads',
+              link: 'https://udinaturen.dk/shelter/1',
+              lat: 56.105,
+              lon: 9.685,
+              dist_km: 10.2,
+            },
+          },
+        ],
+      }),
+      { status: 200 },
+    )) as unknown as typeof fetch;
+
+  const udi = new UdinaturenClient(geofaFetch, mockVejr);
+  const nearby = await udi.nearby({ place: 'Silkeborg', type: 'shelter', radiusKm: 15, limit: 5 });
+  assert.equal(nearby.centerLabel, 'Silkeborg');
+  assert.equal(nearby.spots.length, 1);
+  assert.equal(nearby.spots[0]?.name, 'Himmelbjerget Shelter');
+
+  assert.equal(resolveDanishSpeciesName('kantarel'), 'Cantharellus cibarius');
+  assert.equal(resolveDanishSpeciesName('havørn'), 'Haliaeetus albicilla');
+
+  const gbifFetch = (async (input: string | URL) => {
+    const u = String(input);
+    if (u.includes('/species/match')) {
+      return new Response(JSON.stringify({ usageKey: 5249504, scientificName: 'Cantharellus cibarius' }), { status: 200 });
+    }
+    if (u.includes('/occurrence/search')) {
+      return new Response(
+        JSON.stringify({
+          count: 1,
+          results: [
+            {
+              key: 999,
+              species: 'Cantharellus cibarius',
+              vernacularName: 'Almindelig kantarel',
+              eventDate: '2026-09-12',
+              locality: 'Gribskov',
+              decimalLatitude: 55.98,
+              decimalLongitude: 12.31,
+              recordedBy: 'Test Finder',
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response(JSON.stringify({ results: [{ key: 5249504, scientificName: 'Cantharellus cibarius', rank: 'SPECIES' }] }), {
+      status: 200,
+    });
+  }) as unknown as typeof fetch;
+
+  const arter = new ArterClient(gbifFetch, mockVejr);
+  const obs = await arter.searchObservations({ species: 'kantarel', source: 'svampe', limit: 5 });
+  assert.equal(obs.total, 1);
+  assert.equal(obs.items[0]?.locality, 'Gribskov');
+  const sp = await arter.lookupSpecies('kantarel');
+  assert.equal(sp[0]?.scientificName, 'Cantharellus cibarius');
+});
+
+test('HavneClient, BroerClient, and FindSmileyClient parse live catalog HTML and FVST XML', async () => {
+  const havneHtml = `<html><script type="application/json" data-drupal-selector="drupal-settings-json">${JSON.stringify({
+    havneguide: {
+      filters: {
+        data: {
+          regioner: [{ id: 1, name: 'Det Sydfynske Øhav' }],
+          faciliteter: [{ id: 10, name: 'El' }, { id: 11, name: 'Diesel' }],
+        },
+      },
+      harbors: {
+        data: [
+          {
+            id: 42,
+            name: 'Svendborg Havn',
+            category: 'Lystbådehavn',
+            region_id: 1,
+            depth: 3.2,
+            lat: 55.059,
+            lng: 10.615,
+            facility_type_ids: [10, 11],
+            url: '/havn/svendborg',
+          },
+        ],
+      },
+    },
+  })}</script></html>`;
+
+  const parsedHarbours = parseHavneguideHtml(havneHtml);
+  assert.equal(parsedHarbours.length, 1);
+  assert.equal(parsedHarbours[0]?.region, 'Det Sydfynske Øhav');
+  assert.deepEqual(parsedHarbours[0]?.facilities, ['El', 'Diesel']);
+
+  const havne = new HavneClient((async () => new Response(havneHtml, { status: 200 })) as unknown as typeof fetch);
+  const foundHarbour = await havne.findOne('Svendborg');
+  assert.equal(foundHarbour?.depthM, 3.2);
+
+  const sb = parseStorebaeltHtml('<h1>Trafik og vejr</h1><p>Broen er åben for normal trafik. Vind 7 m/s fra vest.</p>');
+  assert.match(sb.status, /åben|normal|open/i);
+  const os = parseOresundHtml('<h1>Trafikinformation</h1><p>Øresundsbron er åben. Normal trafik.</p>');
+  assert.match(os.status, /åben|normal|open/i);
+
+  const broer = new BroerClient(
+    (async (input: string | URL) =>
+      String(input).includes('storebaelt')
+        ? new Response('<p>Broen er åben for normal trafik</p>', { status: 200 })
+        : new Response('<p>Øresundsbron er åben</p>', { status: 200 })) as unknown as typeof fetch,
+  );
+  const statuses = await broer.getBridgeStatus();
+  assert.equal(statuses.length, 2);
+  assert.ok(broer.filterFerries('samsø').length >= 1);
+
+  const smileyXml = `<?xml version="1.0" encoding="utf-8"?><document><Row>
+    <ID_nummer>123456</ID_nummer>
+    <CVR_nummer>24256790</CVR_nummer>
+    <Virksomhed>Café Test København</Virksomhed>
+    <Adresse>Bredgade 1</Adresse>
+    <Postnummer>1260</Postnummer>
+    <By>København K</By>
+    <Smileybranche>Restauranter</Smileybranche>
+    <Elite_Smiley>1</Elite_Smiley>
+    <Seneste_kontrol>1</Seneste_kontrol>
+    <Seneste_kontrol_dato>10-11-2026 00:00:00</Seneste_kontrol_dato>
+  </Row></document>`;
+
+  const recs = parseSmileyXmlText(smileyXml);
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0]?.elite, true);
+  assert.equal(recs[0]?.latestSmiley, 1);
+
+  const smiley = new FindSmileyClient((async () => new Response(smileyXml, { status: 200 })) as unknown as typeof fetch);
+  const lookup = await smiley.lookup('24256790');
+  assert.equal(lookup.items.length, 1);
+  assert.equal(lookup.items[0]?.name, 'Café Test København');
+});
+
+test('DommeClient, StatstidendeClient, EnergiClient, MedicinClient, BibliotekClient, UdbudClient, AuktionerClient, and AffaldClient work cleanly and enforce SSRF guards', async () => {
+  // DommeClient
+  const domme = new DommeClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('/Case/search')) {
+        return new Response(
+          JSON.stringify({
+            totalCount: 1,
+            items: [{ id: 'c1', courtCaseNumber: 'BS-123/2026', headline: 'Depositum ved fraflytning', officeName: 'Østre Landsret' }],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({ id: 'c1', courtCaseNumber: 'BS-123/2026', headline: 'Depositum ved fraflytning', officeName: 'Østre Landsret' }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch,
+  );
+  const domRes = await domme.search('depositum', 5);
+  assert.equal(domRes.totalCount, 1);
+  assert.equal((await domme.getCase('c1'))?.caseNumber, 'BS-123/2026');
+
+  // StatstidendeClient
+  const stats = new StatstidendeClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('/api/section')) {
+        return new Response(JSON.stringify([{ id: 1, name: 'Konkursboer', messageTypes: [{ id: 10, name: 'Dekret' }] }]), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ date: '2026-12-12T00:00:00', number: 240, sectionCounts: { '1': 18 }, topMessageTypeCounts: [{ name: 'Dekret', count: 18, sectionId: 1 }] }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch,
+  );
+  const edition = await stats.getLatestEdition();
+  assert.equal(edition.totalNotices, 18);
+  assert.equal(edition.sections[0]?.sectionName, 'Konkursboer');
+
+  // EnergiClient
+  assert.equal(resolveDsoName('radius'), 'Radius Elnet A/S');
+  const csvRows = parseFjernvarmeCsv(
+    'P_NR;Selskab;Postnr;MWh;Lejlighed;Hus;Aendr3;Pct3;Aendr1;Pct1\n100;HOFOR Fjernvarme;2300;720,50;11.500;16.200;100;1%;50;0,5%\n',
+  );
+  assert.equal(csvRows.length, 1);
+  assert.equal(csvRows[0]?.name, 'HOFOR Fjernvarme');
+  assert.equal(csvRows[0]?.annualHouseDkk, 16200);
+
+  const energi = new EnergiClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('forsyningstilsynet.dk/analyser')) {
+        return new Response('<a href="/media/fjernvarme.csv">CSV</a>', { status: 200 });
+      }
+      return new Response('P_NR;Selskab;Postnr;MWh;Lejlighed;Hus\n100;HOFOR Fjernvarme;2300;720;11500;16200\n', { status: 200 });
+    }) as unknown as typeof fetch,
+  );
+  const fj = await energi.searchFjernvarme({ query: 'HOFOR' });
+  assert.equal(fj.items.length, 1);
+
+  // MedicinClient
+  const medDetail = parseMedicinDetailHtml(
+    '100',
+    '<h1>Panodil®</h1><p>bruges mod svage smerter og feber i kroppen. Virksomme stoffer: Paracetamol. Graviditet: Kan anvendes.</p>',
+  );
+  assert.equal(medDetail.title, 'Panodil®');
+  assert.match(medDetail.pregnancy ?? '', /Kan anvendes/);
+  const med = new MedicinClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('JSONSearchResult')) {
+        return new Response(JSON.stringify({ results: [{ title: 'Panodil (Præparat)', url: '/Medicin/Praeparater/100' }] }), { status: 200 });
+      }
+      return new Response('<h1>Panodil</h1><p>Graviditet: Kan anvendes.</p>', { status: 200 });
+    }) as unknown as typeof fetch,
+  );
+  assert.equal((await med.search('panodil'))[0]?.id, '100');
+  assert.equal((await med.getPreparation('100'))?.title, 'Panodil');
+
+  // BibliotekClient
+  assert.equal(buildCqlQuery('Tove Ditlevsen', 'lydbog'), '(Tove and Ditlevsen) and term.type="lydbog"');
+  const bib = new BibliotekClient(
+    (async () =>
+      new Response(
+        JSON.stringify({
+          searchResponse: {
+            result: {
+              hitCount: { $: '1' },
+              searchResult: [
+                {
+                  collection: {
+                    object: [
+                      {
+                        record: {
+                          identifier: [{ '@': 'ac', $: '51234567|870970' }],
+                          title: [{ $: 'Barndommens gade' }],
+                          creator: [{ $: 'Tove Ditlevsen' }],
+                          type: [{ $: 'Bog' }],
+                          date: [{ $: '1943' }],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch,
+  );
+  const bibRes = await bib.search({ query: 'Tove Ditlevsen' });
+  assert.equal(bibRes.hitCount, 1);
+  assert.equal(bibRes.items[0]?.title, 'Barndommens gade');
+
+  // UdbudClient
+  const udbud = new UdbudClient(
+    (async () =>
+      new Response(
+        JSON.stringify({
+          totalNoticeCount: 1,
+          notices: [
+            {
+              'publication-number': '12345-2026',
+              'notice-title': { dan: 'Cloud-platform til Københavns Kommune' },
+              'buyer-name': { dan: 'Københavns Kommune' },
+              'publication-date': '2026-12-01',
+              'deadline-receipt-tender-date-lot': ['2027-01-15'],
+            },
+          ],
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch,
+  );
+  const tenders = await udbud.search({ query: 'cloud' });
+  assert.equal(tenders.total, 1);
+  assert.equal(tenders.items[0]?.buyer, 'Københavns Kommune');
+
+  // AuktionerClient: CAS gateway cookie hop + SSRF host block
+  const lotHtml = `<ul><li id="lot_98765"><header>Lot 101</header><a href="/m/lots/98765"><p class="description">Hans J. Wegner Y-stol</p></a><span>Estimate: DKK 4,000–5,000 Current bid: DKK 3,200</span></li></ul>`;
+  assert.equal(parseBruunRasmussenLots(lotHtml)[0]?.title, 'Hans J. Wegner Y-stol');
+
+  let hopCount = 0;
+  let sawCookie = false;
+  const gatewayFetch = (async (_input: string | URL, init?: RequestInit) => {
+    hopCount++;
+    const hdrs = init?.headers as Record<string, string> | undefined;
+    if (hopCount === 1) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: 'https://bruun-rasmussen.dk/m/lots?q=wegner&hop=2', 'set-cookie': '_session_id=anon123; Path=/' },
+      });
+    }
+    if (hdrs?.cookie?.includes('_session_id=anon123')) sawCookie = true;
+    return new Response(lotHtml, { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const auk = new AuktionerClient(gatewayFetch);
+  const lots = await auk.search('wegner');
+  assert.equal(lots.length, 1);
+  assert.equal(sawCookie, true, 'should forward anonymous gateway cookie on same-host redirect');
+
+  const evilRedirectAuk = new AuktionerClient(
+    (async () =>
+      new Response(null, { status: 302, headers: { location: 'https://169.254.169.254/latest/meta-data' } })) as unknown as typeof fetch,
+  );
+  await assert.rejects(() => evilRedirectAuk.search('wegner'), /Refusing to fetch non-Bruun Rasmussen host/);
+
+  // AffaldClient
+  const pizzaRules = sortDanishWaste('fedtet pizzabakke');
+  assert.equal(pizzaRules[0]?.fraction, 'Restaffald');
+  const milkRules = sortDanishWaste('mælkekarton');
+  assert.equal(milkRules[0]?.fraction, 'Mad- og drikkekartoner');
+  const affald = new AffaldClient(
+    (async () =>
+      new Response(
+        JSON.stringify([{ display_name: 'Amager Genbrugsplads, Vermlandsgade, København', lat: '55.66', lon: '12.61' }]),
+        { status: 200 },
+      )) as unknown as typeof fetch,
+  );
+  const centers = await affald.searchRecyclingCenters('Amager');
+  assert.equal(centers.length, 1);
+  assert.match(centers[0]!.name, /Amager Genbrugsplads/);
+});
+
 
 

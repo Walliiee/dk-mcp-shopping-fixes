@@ -15,7 +15,7 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
     {
       title: 'DK-MCP status across all Danish services',
       description:
-        'Overview of which Danish services are enabled in DK-MCP (all 24 Danish modules), which ones have credentials/sessions configured locally, and which have write tools enabled.',
+        'Overview of which Danish services are enabled in DK-MCP (all 37 Danish modules), which ones have credentials/sessions configured locally, and which have write tools enabled.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

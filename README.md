@@ -4,12 +4,12 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **20 public Danish modules (40 tools)** — DBA & GulogGratis search, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser (all Danish supermarkets), Retsinformation (Danish laws), Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, Danish holidays & week numbers, and REMA 1000. **Zero login, zero cookies, zero personal data.**
+- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **33 public Danish modules (62 tools)** — DBA, GulogGratis & Bruun Rasmussen auctions, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser & REMA 1000, Retsinformation (Danish laws), Domsdatabasen (court rulings), Statstidende (bankruptcies & notices), EU TED public tenders, **Udinaturen** (1,850+ shelters, campfires & Blue Flag beaches), **Arter.dk & Svampeatlas** (wildlife & mushrooms), **392 Danish harbours**, **Storebælt/Øresund bridges & island ferries**, **FindSmiley** (Fødevarestyrelsen), **Nettarif & Fjernvarmepriser**, **Min.Medicin.dk**, **Bibliotek.dk & eReolen**, **Affald & Genbrug**, Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, and Danish holidays & week numbers. **Zero login, zero cookies, zero personal data.**
 - **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM) and human-in-the-loop previews on every write action.
 
 ---
 
-## Services included (24 modules)
+## Services included (37 modules)
 
 | Module | What it does | Public Hosted (`dkmcp.dk`) | Local (`dk-mcp`) |
 | --- | --- | :---: | :---: |
@@ -33,6 +33,19 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 | **`dst`** | **Danmarks Statistik** (`api.statbank.dk/v1`): search tables, inspect variables & query live official statistical data | Full (3 tools) | Full (3 tools) |
 | **`kalender`** | Official Danish public holidays, today's ISO week (`uge X`) & school break calendar | Full (1 tool) | Full (1 tool) |
 | **`valuta`** | Live ECB exchange rates & DKK currency converter | Full (1 tool) | Full (1 tool) |
+| **`udinaturen`** | **Udinaturen / GeoFA**: 1,850+ Danish shelters, 1,130+ campfires (`bålpladser`), 560+ tent sites, 540+ bathing beaches, 144 Blue Flag beaches, playgrounds & kayak launches | Full (2 tools) | Full (2 tools) |
+| **`arter`** | **Arter.dk & Danmarks Svampeatlas** (via GBIF): recent Danish wildlife, bird & mushroom observations with Danish common-name shortcuts | Full (2 tools) | Full (2 tools) |
+| **`havne`** | **Danske Havne (Havneguide)**: 392 Danish marinas & guest harbours with water depth, coordinates, region & facilities | Full (2 tools) | Full (2 tools) |
+| **`broer`** | **Broer & Færger**: live Storebæltsbroen & Øresundsbron traffic/wind alerts + 9 Danish island ferry operators | Full (1 tool) | Full (1 tool) |
+| **`findsmiley`** | **FindSmiley (Fødevarestyrelsen)**: official food-hygiene smiley scores, elite status & control report links for Danish restaurants, cafes & shops | Full (2 tools) | Full (2 tools) |
+| **`domme`** | **Domsdatabasen**: search & read published rulings from Højesteret, landsretter, Sø- og Handelsretten & byretter | Full (2 tools) | Full (2 tools) |
+| **`statstidende`** | **Statstidende**: official Danish legal gazette (latest edition & sections for bankruptcies, probate & company notices) | Full (2 tools) | Full (2 tools) |
+| **`energi`** | **Nettarif & Fjernvarme**: 24h residential electricity grid tariffs (`DatahubPricelist` for Radius, Cerius, N1, Dinel, TREFOR…) & ~380 district heating utilities (Forsyningstilsynet) | Full (2 tools) | Full (2 tools) |
+| **`medicin`** | **Min.Medicin.dk**: Danish prescription & OTC medicine lookup (active ingredients, dosing, usage & side effects) | Full (2 tools) | Full (2 tools) |
+| **`bibliotek`** | **Bibliotek.dk & eReolen** (DBC OpenSearch): search Danish public library books, e-books & audiobooks | Full (1 tool) | Full (1 tool) |
+| **`udbud`** | **Offentlige Udbud (EU TED v3)**: search active Danish public procurement tenders with deadlines & contracting authorities | Full (1 tool) | Full (1 tool) |
+| **`auktioner`** | **Bruun Rasmussen**: search Danish design, furniture, art & antique auction lots with valuation estimates | Full (1 tool) | Full (1 tool) |
+| **`affald`** | **Affald & Genbrug**: Miljøstyrelsen's 10 official national waste fractions (`piktogramsystemet`) & nearby Danish recycling centres (`genbrugspladser`) | Full (2 tools) | Full (2 tools) |
 | **`bank`** | Read-only Danish/EU banking via **Enable Banking (PSD2)**: live balances, transactions, Danish spending breakdown & recurring subscription detection | — | Read-only (7 tools) |
 | **`aula`** | Danish school & daycare (MitID without browser): today's digest, merged weekplans (EasyIQ, Meebook, Min Uddannelse), calendar, invitations, messages, sick/pickup | — | Full (16 tools) |
 | **`holdsport`** | Danish sports clubs: teams, activities, RSVPs (Tilmeld / Afmeld), message center & team chat (never marks read) | — | Full (6 tools) |
@@ -51,12 +64,13 @@ https://dkmcp.dk/mcp
 ```
 
 No account, no cookies, no personal data. Try asking:
-- *"Hvad koster en brugt ladcykel på DBA og GulogGratis?"*
+- *"Find en shelter med bålplads i nærheden af Silkeborg og tjek DMI-vejret til weekenden."*
+- *"Tjek FindSmiley-rapporten og CVR for en restaurant i København."*
+- *"Hvad er Radius’ nettarif time for time i dag, og hvordan ligger HOFOR’s fjernvarmepris?"*
 - *"Slå BBR, energimærke og tidligere handler op for Strandvejen 100, 2900."*
 - *"Slå nummerpladen AB12345 op — tjek syn, km-historik, trækvægt og restgæld."*
-- *"Hvor er kaffe og smør billigst på tilbud i København i denne uge?"*
-- *"Hvad siger Lejeloven om depositum?"*
-- *"Hvornår er strømmen billigst og grønnest i DK2 i aften?"*
+- *"Hvad siger Lejeloven og danske domme om depositum ved fraflytning?"*
+- *"Hvor skal pizzabakker og mælkekartoner sorteres, og hvor er nærmeste genbrugsplads?"*
 
 ---
 
@@ -115,7 +129,7 @@ npx @anthropic-ai/mcpb pack
 
 ## Built-in MCP Flows & Portable Agent Skills
 
-`dk-mcp` ships **10 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **2 additional local cross-service prompts** when running locally, and **14 portable `SKILL.md` playbooks** under [`skills/`](skills/) — auto-discovered by web agents at `https://dkmcp.dk/.well-known/agent-skills/index.json` (or copy any folder into `~/.claude/skills/`):
+`dk-mcp` ships **15 built-in cross-service MCP prompts** directly on the hosted server (`https://dkmcp.dk/mcp`), **2 additional local cross-service prompts** when running locally, and **19 portable `SKILL.md` playbooks** under [`skills/`](skills/) — auto-discovered by web agents at `https://dkmcp.dk/.well-known/agent-skills/index.json` (or copy any folder into `~/.claude/skills/`):
 
 ### Hosted Public Flows (work immediately on `https://dkmcp.dk/mcp`)
 
@@ -130,14 +144,19 @@ npx @anthropic-ai/mcpb pack
 | `weekend_denmark` | [`skills/weekend-dk`](skills/weekend-dk/SKILL.md) | **Weekend i Danmark**: DMI weather + sea temperature & waves + pollen/UV/daylight + public pools (`SvømKBH`) + holidays/week number |
 | `secondhand_bargain` | [`skills/brugtfund`](skills/brugtfund/SKILL.md) | **Brugtmarked & prissammenligning**: DBA + GulogGratis side-by-side + fair-price percentiles (`dba_price_check`) + ECB currency conversion |
 | `danish_morning_brief` | [`skills/morgenbrief`](skills/morgenbrief/SKILL.md) | **Dansk morgenbrief**: ISO week & holidays + DMI weather + pollen/daylight + DK1/DK2 cheapest power window + DR Nyheder |
-| `law_and_policy_brief` | [`skills/lovtjek`](skills/lovtjek/SKILL.md) | **Lov, Folketing & statistik**: Retsinformation current law (`§`) + Folketinget active bills (`oda.ft.dk`) + Statistics Denmark live figures |
+| `law_and_policy_brief` | [`skills/lovtjek`](skills/lovtjek/SKILL.md) | **Lov, domme, Folketing & statistik**: Retsinformation current law (`§`) + Domsdatabasen court rulings + Folketinget active bills (`oda.ft.dk`) + Statistics Denmark live figures |
+| `shelter_trip` | [`skills/sheltertur`](skills/sheltertur/SKILL.md) | **Shelter- & naturtur**: GeoFA shelters, campfires & Blue Flag beaches (`udinaturen_nearby`) + DMI weather + daylight/pollen + recent Arter.dk/Svampeatlas sightings + sea temp |
+| `restaurant_check` | [`skills/restauranttjek`](skills/restauranttjek/SKILL.md) | **Restaurant- & smileytjek**: Fødevarestyrelsen FindSmiley history (`smiley_search` / `smiley_lookup`) + CVR ownership & bankruptcy status |
+| `sail_harbour_plan` | [`skills/sejltur`](skills/sejltur/SKILL.md) | **Sejl- & ø-tur**: 392 Danish guest harbours by depth & facilities (`havne_search`) + DMI wind + sea waves + live Storebælt/Øresund bridges & island ferries |
+| `tender_radar` | [`skills/udbudstjek`](skills/udbudstjek/SKILL.md) | **Offentlige udbud & radar**: Active Danish public tenders via EU TED (`udbud_search`) + contracting authority/partner CVR & Statstidende notices |
+| `everyday_dk_helper` | [`skills/hverdagstjek`](skills/hverdagstjek/SKILL.md) | **Hverdags-Danmark**: 10-fraction waste sorting & nearest genbrugsplads (`affald_sort`) + Min.Medicin.dk + Bibliotek.dk/eReolen + hourly Nettarif C & district heating prices |
 
 ### Local + Public Flows (require local `dk-mcp` install)
 
 | MCP Prompt | Portable Skill | What it chains |
 | --- | --- | --- |
 | `family_dinner_shop` | [`skills/madplan-indkoeb`](skills/madplan-indkoeb/SKILL.md) | **Familie-madplan & Nemlig-kurv**: Aula & Holdsport busy nights + Tilbudsaviser + REMA 1000 + Nemlig.com basket staging (checkout stays on nemlig.com) |
-| `budget_audit` | [`skills/oekonomitjek`](skills/oekonomitjek/SKILL.md) | **Økonomi- & abonnementsgennemgang**: Enable Banking PSD2 balances, spending & subscriptions + DST CPI inflation + live DKK mortgage benchmarks |
+| `budget_audit` | [`skills/oekonomitjek`](skills/oekonomitjek/SKILL.md) | **Økonomi- & rentetjek**: Enable Banking PSD2 balances, spending & subscriptions + DST CPI inflation + live DKK mortgage & district heating benchmarks |
 | `dk_week_overview` | [`skills/dk-ugeplan`](skills/dk-ugeplan/SKILL.md) | **Min danske uge**: Aula, Holdsport, DBA messages/ads, DMI weather & Elpriser in one calm Danish weekly briefing |
 | — | [`skills/dk-tjek`](skills/dk-tjek/SKILL.md) | **Tjek før du handler**: Quick vet of a Danish company/håndværker via CVR + Adressevælger, or a DBA fair-price check |
 
@@ -156,13 +175,13 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (20 public zero-PII modules, 40 tools, 10 cross-service workflow prompts)
+- `POST /mcp` — Stateless Streamable HTTP MCP (33 public zero-PII modules, 62 tools, 15 cross-service workflow prompts)
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
-- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 14 portable playbooks)
+- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 19 portable playbooks)
 - `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
 - `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
-- `GET /status.json` — Cached automated live verification snapshot across all 20 public Danish sources, split by reliability tier (**13 official open APIs** + **7 commercial sites**)
+- `GET /status.json` — Cached automated live verification snapshot across all 33 public Danish sources, split by reliability tier (**23 official open APIs** + **10 commercial sites**)
 - `GET /stats` — Anonymous integer usage counters & live Denmark pulse
 - `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
@@ -174,13 +193,13 @@ node dist/index.js serve-http --port 3000
 # Update a local installation (~/.dk-mcp)
 node dist/index.js update
 
-# Run live read-only smoke checks across all 20 public Danish sources
+# Run live read-only smoke checks across all 33 public Danish sources
 npm run test:live
 # Or also verify the deployed public endpoint:
 node dist/index.js check-live --url https://dkmcp.dk/mcp
 ```
 
-All 20 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
+All 33 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
 
 ---
 
@@ -188,7 +207,7 @@ All 20 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal` |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
 | `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |
 | `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` | | Holdsport login (local only) |
@@ -203,4 +222,4 @@ All 20 public sources are also verified automatically every week via GitHub Acti
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, GulogGratis, Prisjagt/Prisjakt, Komplett, Elgiganten/Elkjøp, Power, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, or any other listed public or commercial Danish service. Weather, marine, and air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, GulogGratis, Prisjagt/Prisjakt, Komplett, Elgiganten/Elkjøp, Power, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Havneguide, Bruun Rasmussen, Medicin.dk, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, Fødevarestyrelsen, or any other listed public or commercial Danish service. Public datasets include Fødevarestyrelsen (FindSmiley), GeoFA/GeoDanmark, GBIF/Arter.dk & Danmarks Svampeatlas, Domsdatabasen, Statstidende, Energinet, Forsyningstilsynet, DBC/Bibliotek.dk, EU TED, OpenStreetMap contributors, and weather/marine/air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.
