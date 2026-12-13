@@ -87,7 +87,12 @@ export function parseHavneguideHtml(html: string): DanishHarbour[] {
   return hg.harbors.data
     .filter((h) => Boolean(h.name))
     .map((h) => {
-      const depthNum = typeof h.depth === 'number' ? h.depth : typeof h.depth === 'string' ? Number.parseFloat(h.depth) : NaN;
+      const depthNum =
+        typeof h.depth === 'number'
+          ? h.depth
+          : typeof h.depth === 'string'
+            ? Number.parseFloat(h.depth.replace(',', '.'))
+            : NaN;
       const facilities = (h.facility_type_ids ?? [])
         .map((id) => facilityMap.get(String(id)))
         .filter((x): x is string => Boolean(x));

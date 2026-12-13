@@ -39,7 +39,7 @@ function parseFrontmatter(markdown: string): { name?: string; description?: stri
     if (kv) {
       currentKey = kv[1]!;
       const rawVal = kv[2]!.trim();
-      if (rawVal === '>' || rawVal === '|') {
+      if (/^[>|][+-]?$/.test(rawVal)) {
         out[currentKey] = '';
       } else {
         out[currentKey] = rawVal.replace(/^["']|["']$/g, '');

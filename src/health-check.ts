@@ -407,7 +407,7 @@ function extractText(content: unknown): string {
 }
 
 export interface RunLiveChecksOptions {
-  /** Only probe these module ids (default: all 18 public modules). */
+  /** Only probe these module ids (default: all 33 public modules). */
   onlyModules?: string[];
   /** Per-probe timeout in milliseconds (default: 15000). */
   timeoutMs?: number;

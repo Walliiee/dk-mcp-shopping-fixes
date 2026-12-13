@@ -30,6 +30,8 @@ interface Envelope<T> {
   data?: T;
 }
 
+const MAX_CACHE_ENTRIES = 200;
+
 export class AulaClient {
   readonly http: HttpClient;
   private readonly tokens: TokenSource;
@@ -48,15 +50,31 @@ export class AulaClient {
   /** GET with an optional short cache (seconds). */
   async get<T>(method: string, params: Params = {}, opts: { cacheSeconds?: number } = {}): Promise<T> {
     if (opts.cacheSeconds) {
+      const now = Date.now();
       const key = `${method}?${serialize(params)}`;
       const hit = this.cache.get(key);
-      if (hit && hit.until > Date.now()) return hit.value as Promise<T>;
+      if (hit && hit.until > now) return hit.value as Promise<T>;
+      if (hit) this.cache.delete(key);
+      this.pruneCache(now);
       const value = this.call<T>('GET', method, params);
-      this.cache.set(key, { until: Date.now() + opts.cacheSeconds * 1000, value });
-      value.catch(() => this.cache.delete(key));
+      this.cache.set(key, { until: now + opts.cacheSeconds * 1000, value });
+      value.catch(() => {
+        if (this.cache.get(key)?.value === value) this.cache.delete(key);
+      });
       return value;
     }
     return this.call<T>('GET', method, params);
+  }
+
+  private pruneCache(now: number): void {
+    for (const [k, v] of this.cache) {
+      if (v.until <= now) this.cache.delete(k);
+    }
+    while (this.cache.size >= MAX_CACHE_ENTRIES) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest === undefined) break;
+      this.cache.delete(oldest);
+    }
   }
 
   async post<T>(method: string, body: unknown, params: Params = {}): Promise<T> {
@@ -105,15 +123,14 @@ export class AulaClient {
     let token = await this.tokens.accessToken();
     let renewed = false;
     let bumps = 0;
-    let attempt = 0;
+    let retries = 0;
     for (;;) {
-      attempt++;
       let res;
       try {
         res = await this.limited(() => this.request(verb, version, method, params, token, body));
       } catch (e) {
-        if (e instanceof NetworkError && verb === 'GET' && attempt <= 2) {
-          await backoff(attempt);
+        if (e instanceof NetworkError && verb === 'GET' && retries < 2) {
+          await backoff(++retries);
           continue;
         }
         throw e;
@@ -129,8 +146,8 @@ export class AulaClient {
         continue;
       }
       if (res.status === 401) throw new ReauthRequiredError('Aula rejected the access token after a refresh.');
-      if (res.status >= 500 && verb === 'GET' && attempt <= 2) {
-        await backoff(attempt);
+      if (res.status >= 500 && verb === 'GET' && retries < 2) {
+        await backoff(++retries);
         continue;
       }
       return parseEnvelope<T>(method, res.status, res.body);

@@ -98,7 +98,9 @@ export function registerDkTools(
         if (skippedPersonal.size > 0) {
           lines.push(
             '',
-            'Tip: Unconfigured personal modules are auto-skipped to keep your AI context window lean. After connecting a service, call `dk_modules(action="enable", modules=["..."])`, restart your MCP client, or set `DK_INCLUDE_UNCONFIGURED=1`. Use `DK_MODE=compact` for a 2-tool router.',
+            controller
+              ? 'Tip: Unconfigured personal modules are auto-skipped to keep your AI context window lean. After connecting a service, call `dk_modules(action="enable", modules=["..."])`, restart your MCP client, or set `DK_INCLUDE_UNCONFIGURED=1`. Use `DK_MODE=compact` for a 2-tool router.'
+              : 'Tip: Unconfigured personal modules are auto-skipped to keep your AI context window lean. After connecting a service, restart your MCP client or set `DK_INCLUDE_UNCONFIGURED=1`.',
           );
         }
         return ok(lines.join('\n'));
@@ -227,6 +229,10 @@ export function registerDkTools(
     );
   }
 
+  registerDkWeekOverviewPrompt(server);
+}
+
+export function registerDkWeekOverviewPrompt(server: McpServer): void {
   server.registerPrompt(
     'dk_week_overview',
     {

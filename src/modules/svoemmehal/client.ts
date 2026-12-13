@@ -122,21 +122,27 @@ export function decodeNuxtData(arr: unknown[]): unknown {
 export function parseSvoemKbhHours(html: string): Map<string, SvoemmehalHour[]> {
   const map = new Map<string, SvoemmehalHour[]>();
   const blocks = html.split(/<details\b/i).slice(1);
-  for (const b of blocks) {
+  for (const rawBlock of blocks) {
+    const endIdx = rawBlock.search(/<\/details>/i);
+    const b = endIdx >= 0 ? rawBlock.slice(0, endIdx) : rawBlock;
     const sum = b.match(/<summary[^>]*>([\s\S]*?)<\/summary>/i);
     if (!sum) continue;
-    const name = sum[1]!
-      .replace(/<svg[\s\S]*?<\/svg>/gi, '')
-      .replace(/<[^>]+>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const cleanText = (s: string) =>
+      s
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&ndash;/gi, '–')
+        .replace(/&amp;/gi, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const name = cleanText(sum[1]!.replace(/<svg[\s\S]*?<\/svg>/gi, ''));
     const rows: SvoemmehalHour[] = [];
     const re =
       /kk-contact-opening-hours__label">([\s\S]*?)<\/div>\s*<div class="kk-contact-opening-hours__value">([\s\S]*?)<\/div>/gi;
     let m: RegExpExecArray | null;
     while ((m = re.exec(b)) !== null) {
-      const day = m[1]!.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-      const hours = m[2]!.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const day = cleanText(m[1]!);
+      const hours = cleanText(m[2]!);
       if (day && hours) rows.push({ day, hours });
     }
     if (name && rows.length) {
@@ -164,7 +170,7 @@ export class SvoemmehalClient {
     if (!guideRes.ok) throw new Error(`Svømmehalsguide answered HTTP ${guideRes.status}`);
 
     const guideHtml = await guideRes.text();
-    const m = guideHtml.match(/id="__NUXT_DATA__">([\s\S]*?)<\/script>/);
+    const m = guideHtml.match(/<script[^>]*\bid="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
     if (!m) throw new Error('Could not locate catalog payload on svoemmehalsguide.dk');
 
     const root = decodeNuxtData(JSON.parse(m[1]!) as unknown[]) as {

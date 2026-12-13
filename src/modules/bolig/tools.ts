@@ -378,7 +378,7 @@ export function registerBoligTools(server: McpServer, client: BoligClient = new 
         if (effectiveLoan !== undefined) {
           lines.push(
             '',
-            `Vejledende månedlig ydelse for ${formatDkk(effectiveLoan)} realkreditlån${priceDkk ? ` (${ltvPct}% af ${formatDkk(priceDkk)})` : ''}:`,
+            `Vejledende månedlig ydelse for ${formatDkk(effectiveLoan)} realkreditlån${loanAmountDkk === undefined && priceDkk ? ` (${ltvPct}% af ${formatDkk(priceDkk)})` : ''}:`,
           );
           const scenarios: ReturnType<typeof estimateMortgageMonthly>[] = [];
           const fixed30 = snap.fixed.find((b) => b.tenorYears === 30 && !b.interestOnlyYears);

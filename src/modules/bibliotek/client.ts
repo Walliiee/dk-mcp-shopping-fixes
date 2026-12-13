@@ -61,13 +61,13 @@ function allVals(arr?: DbcVal[], max = 4): string[] {
 
 export function buildCqlQuery(query: string, materialType?: string): string {
   const tokens = query
-    .replace(/["'()]/g, ' ')
+    .replace(/["'()=/*?\\]/g, ' ')
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 8);
   if (!tokens.length) return '';
-  const base = tokens.join(' and ');
+  const base = tokens.map((t) => (/^(and|or|not|prox)$/i.test(t) ? `"${t}"` : t)).join(' and ');
   if (!materialType || materialType === 'all') return base;
   const typeMap: Record<string, string> = {
     bog: 'term.type="bog"',

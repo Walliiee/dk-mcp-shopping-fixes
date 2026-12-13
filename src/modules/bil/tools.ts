@@ -43,7 +43,9 @@ export function registerBilTools(server: McpServer, client: BilClient = new BilC
             b.drivkraftTypeNavn ? `Drivkraft: ${b.drivkraftTypeNavn}` : undefined,
             b.motorHestekraefter ? `${b.motorHestekraefter} HK` : undefined,
             b.motorKmPerLiter ? `${b.motorKmPerLiter} km/l` : undefined,
-            b.miljoeOplysningCO2Udslip ? `${b.miljoeOplysningCO2Udslip} g CO2/km` : undefined,
+            b.miljoeOplysningCO2Udslip !== undefined && b.miljoeOplysningCO2Udslip !== null
+              ? `${b.miljoeOplysningCO2Udslip} g CO2/km`
+              : undefined,
             b.normTypeNavn,
           ]
             .filter(Boolean)

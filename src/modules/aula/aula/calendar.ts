@@ -75,7 +75,7 @@ export function normaliseEvents(raw: RawEvent[], family: Family, label: (c: Chil
     if (!start) continue;
     const owners = e.belongsToProfiles ?? [];
     const kids = owners.map((id) => byId.get(id)).filter((c): c is Child => !!c);
-    if (onlyChildren && !kids.some((c) => onlyChildren.has(c.id)) && !owners.some((id) => guardian.has(id))) continue;
+    if (onlyChildren && !kids.some((c) => onlyChildren.has(c.id)) && (kids.length > 0 || !owners.some((id) => guardian.has(id)))) continue;
     const who = kids.length ? kids.map(label) : owners.some((id) => guardian.has(id)) ? ['parent'] : [];
     const teachers = (e.lesson?.participants ?? []).map((p) => p.teacherInitials || p.teacherName || '').filter(Boolean);
     const substitute = e.lesson?.lessonStatus === 'substitute' || (e.lesson?.participants ?? []).some((p) => /substitute/i.test(p.participantRole ?? ''));

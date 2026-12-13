@@ -38,9 +38,10 @@ export function registerReadTools(server: McpServer, app: App): void {
       input: {},
     },
     async () => {
-      const record = await app.session.record();
-      if (!record) return 'Not logged in. The user must run `aula-mcp login` in a terminal (MitID approval).';
+      const initial = await app.session.record();
+      if (!initial) return 'Not logged in. The user must run `dk-mcp login aula` in a terminal (MitID approval).';
       const { family, label } = await app.children();
+      const record = (await app.session.record()) ?? initial;
       const lines = [
         `Logged in as ${family.guardianName || record.username}${record.identity ? ` (identity: ${record.identity})` : ''}.`,
         `Access token valid until ${localDateTime(new Date(record.tokens.expires_at * 1000).toISOString())} (renews automatically).`,
@@ -54,7 +55,12 @@ export function registerReadTools(server: McpServer, app: App): void {
       lines.push('', `Weekly plan sources (aula_weekplan): ${vendors.length ? vendors.join(', ') : 'none enabled for this account'}`);
       const unsupported = family.widgets.filter((w) => UNSUPPORTED_WIDGETS[w]).map((w) => UNSUPPORTED_WIDGETS[w]);
       if (unsupported.length) lines.push(`Enabled but not readable by this server: ${unsupported.join(', ')}`);
-      lines.push(`Write tools: ${app.writeEnabled ? 'enabled' : 'disabled (set AULA_ENABLE_WRITE=1)'}`);
+      const writeStatus = !app.writeEnabled
+        ? 'disabled (set AULA_ENABLE_WRITE=1 or DK_ENABLE_WRITE=1)'
+        : app.writeOnly?.length
+          ? `enabled (${app.writeOnly.join(', ')})`
+          : 'enabled';
+      lines.push(`Write tools: ${writeStatus}`);
       return lines.join('\n');
     },
   );
@@ -100,11 +106,11 @@ export function registerReadTools(server: McpServer, app: App): void {
       })();
       const inbox = isToday
         ? (async () => {
-            const { threads, more } = await listThreads(app.client, { unreadOnly: true, startPage: 0, maxPages: 3, limit: 10 });
+            const { threads, scannedThreads, more } = await listThreads(app.client, { unreadOnly: true, startPage: 0, maxPages: 3, limit: 10 });
             const posts = await fetchPosts(app.client, family, { page: 0, limit: 5, unreadOnly: true });
-            const t = threads.length ? threads.map((x) => `  ${formatThread(x).split('\n')[0]}`).join('\n') : '  none in the 60 newest threads';
+            const t = threads.length ? threads.map((x) => `  ${formatThread(x).split('\n')[0]}`).join('\n') : `  none in the ${scannedThreads} newest threads`;
             const p = posts.posts.length ? posts.posts.map((x) => `  #${x.id} ${localDateTime(x.publishAt ?? x.timestamp) ?? ''} ${x.title ?? ''}`).join('\n') : '  none';
-            return `Unread messages${more ? ' (newest 60 checked)' : ''}:\n${t}\nUnread posts:\n${p}`;
+            return `Unread messages${more ? ` (newest ${scannedThreads} checked)` : ''}:\n${t}\nUnread posts:\n${p}`;
           })()
         : Promise.resolve('');
 
@@ -186,16 +192,35 @@ export function registerReadTools(server: McpServer, app: App): void {
       const from = cphDate();
       const r = { from, to: addDays(from, (days ?? 21) - 1) };
       const raw = await fetchEvents(app.client, [...children.map((c) => c.id), ...family.guardianProfileIds], r);
-      const ids = [...new Set(raw.filter((e) => e.responseRequired && e.type !== 'lesson' && typeof e.id === 'number').map((e) => e.id!))].slice(0, 25);
+      const allIds = [...new Set(raw.filter((e) => e.responseRequired && e.type !== 'lesson' && typeof e.id === 'number').map((e) => e.id!))];
+      const ids = allIds.slice(0, 25);
+      const truncated = allIds.length - ids.length;
       const found: Invitation[] = [];
+      const warnings: string[] = [];
       for (const id of ids) {
-        const inv = toInvitation(await getInvitationEvent(app.client, id), family, label);
-        if (inv && (includeAnswered || inv.response === null)) found.push(inv);
+        try {
+          const inv = toInvitation(await getInvitationEvent(app.client, id), family, label);
+          if (inv && (includeAnswered || inv.response === null)) found.push(inv);
+        } catch (e) {
+          warnings.push(`#${id}: ${(e as Error).message}`);
+        }
       }
       found.sort((a, b) => a.start.localeCompare(b.start));
-      if (format === 'json') return JSON.stringify({ from: r.from, to: r.to, invitations: found });
-      if (!found.length) return `No invitations ${includeAnswered ? '' : 'waiting for an answer '}${r.from}..${r.to}.`;
-      return `${r.from}..${r.to} (times are Copenhagen local)\n${withinBudget(found.map(formatInvitation), BUDGET, 'invitations')}`;
+      if (format === 'json') {
+        return JSON.stringify({
+          from: r.from,
+          to: r.to,
+          invitations: found,
+          ...(truncated > 0 ? { truncated } : {}),
+          ...(warnings.length ? { warnings } : {}),
+        });
+      }
+      const notes: string[] = [];
+      if (truncated > 0) notes.push(`[${truncated} more event(s) requiring a reply were not checked (limit 25); narrow "days" to inspect them.]`);
+      if (warnings.length) notes.push(`Warnings (failed to load):\n${warnings.map((w) => `- ${w}`).join('\n')}`);
+      const suffix = notes.length ? `\n\n${notes.join('\n')}` : '';
+      if (!found.length) return `No invitations ${includeAnswered ? '' : 'waiting for an answer '}${r.from}..${r.to}.${suffix}`;
+      return `${r.from}..${r.to} (times are Copenhagen local)\n${withinBudget(found.map(formatInvitation), BUDGET, 'invitations')}${suffix}`;
     },
   );
 
@@ -205,7 +230,7 @@ export function registerReadTools(server: McpServer, app: App): void {
     {
       title: 'Aula message threads & reading',
       description:
-        'List message threads (beskeder), newest first, with sender, subject, preview and unread flag — or pass threadId to read all messages in one thread as plain text with attachment ids (reading does not mark the thread read).',
+        'List message threads (beskeder), newest first, with sender, subject, preview and unread flag — or pass threadId to read all messages in one thread as plain text with attachment ids (download with aula_download source="message"; reading does not mark the thread read; sensitive threads may need a fresh MitID login).',
       input: {
         threadId: z.number().int().positive().optional().describe('Read one thread in full (the #number from a listing) instead of listing threads.'),
         unreadOnly: z.boolean().optional().describe('Only unread threads (default false).'),
@@ -220,17 +245,19 @@ export function registerReadTools(server: McpServer, app: App): void {
         const t = await threadMessages(app.client, threadId, page ?? 0);
         return formatMessages(t.subject, t.messages, t.more, threadId, 6000, BUDGET);
       }
+      const startPage = page ?? 0;
       const res = await listThreads(app.client, {
         unreadOnly: !!unreadOnly,
         ...(query ? { query } : {}),
-        startPage: page ?? 0,
+        startPage,
         maxPages: maxPages ?? 5,
         limit: limit ?? 30,
       });
       const filtered = unreadOnly || query;
+      const scope = startPage > 0 ? `${res.scannedThreads} thread(s) from page ${startPage}` : `${res.scannedThreads} newest thread(s)`;
       const head = filtered
-        ? `${res.threads.length} matching thread(s) in ${res.scannedPages} page(s) (${res.scannedPages * 20} newest threads)${res.more ? '; older threads exist, raise maxPages or page to look further' : '; that is all of them'}.`
-        : `Page ${page ?? 0}${res.more ? ` (more: page=${(page ?? 0) + 1})` : ' (last page)'}.`;
+        ? `${res.threads.length} matching thread(s) in ${res.scannedPages} page(s) (${scope})${res.more ? '; older threads exist, raise maxPages or page to look further' : '; that is all of them'}.`
+        : `Page ${startPage}${res.more ? ` (more: page=${startPage + 1})` : ' (last page)'}.`;
       return `${head}\n${withinBudget(res.threads.map(formatThread), BUDGET, 'threads')}`;
     },
   );
@@ -348,6 +375,7 @@ export function registerReadTools(server: McpServer, app: App): void {
           .describe('Thread id, post id, event id or album id ("mine" for the album of your own children).'),
         attachmentId: z.union([z.string(), z.number()]).describe('The attachment or media id shown in the listing.'),
       },
+      annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ source, itemId, attachmentId }) => {
       const { family } = await app.children();
@@ -372,7 +400,10 @@ export function parseWeek(week?: string): string {
   const today = cphDate();
   if (!week || week === 'this') return isoWeek(today);
   if (week === 'next') return isoWeek(addDays(today, 7));
-  if (/^\d{4}-W\d{2}$/.test(week)) return week;
+  if (/^\d{4}-W\d{2}$/.test(week)) {
+    isoWeekMonday(week);
+    return week;
+  }
   if (/^\d{4}-\d{2}-\d{2}$/.test(week)) return isoWeek(week);
   throw new InputError(`Week must be "this", "next", 2026-W42 or a date, got "${week}".`);
 }

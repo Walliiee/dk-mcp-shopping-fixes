@@ -21,13 +21,15 @@ export class App {
   readonly family: FamilyCache;
   readonly widgets: WidgetTokens;
   readonly writeEnabled: boolean;
+  readonly writeOnly?: readonly string[];
 
-  constructor(opts: { writeEnabled: boolean; session?: TokenSession; client?: AulaClient }) {
+  constructor(opts: { writeEnabled: boolean; writeOnly?: readonly string[]; session?: TokenSession; client?: AulaClient }) {
     this.session = opts.session ?? new TokenSession();
     this.client = opts.client ?? new AulaClient(this.session);
     this.family = new FamilyCache(this.client);
     this.widgets = new WidgetTokens(this.client);
     this.writeEnabled = opts.writeEnabled;
+    if (opts.writeOnly) this.writeOnly = opts.writeOnly;
   }
 
   async children(query?: string): Promise<{ family: Family; children: Child[]; label: (c: Child) => string }> {
@@ -46,18 +48,26 @@ type Handler<S extends ZodRawShape> = (args: z.infer<z.ZodObject<S>>) => Promise
 export function addTool<S extends ZodRawShape>(
   server: McpServer,
   name: string,
-  config: { title: string; description: string; input: S; write?: boolean; idempotent?: boolean },
+  config: {
+    title: string;
+    description: string;
+    input: S;
+    write?: boolean;
+    idempotent?: boolean;
+    annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
+  },
   handler: Handler<S>,
 ): void {
+  const defaultAnnotations = config.write
+    ? { readOnlyHint: false, destructiveHint: true, idempotentHint: config.idempotent ?? false, openWorldHint: true }
+    : { readOnlyHint: true, openWorldHint: true };
   server.registerTool(
     name,
     {
       title: config.title,
       description: config.description,
       inputSchema: config.input,
-      annotations: config.write
-        ? { readOnlyHint: false, destructiveHint: true, idempotentHint: config.idempotent ?? false, openWorldHint: true }
-        : { readOnlyHint: true, openWorldHint: true },
+      annotations: { ...defaultAnnotations, ...config.annotations },
     },
     (async (args: z.infer<z.ZodObject<S>>): Promise<CallToolResult> => {
       try {

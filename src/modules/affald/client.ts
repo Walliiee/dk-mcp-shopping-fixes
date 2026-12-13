@@ -42,7 +42,7 @@ export const DANISH_WASTE_RULES: readonly WasteRule[] = [
     rule: 'Alt råt og tilberedt madaffald (uden emballage) skal i den grønne biopose til Madaffald (bliver til biogas og gødning).',
     examples: ['Grøntsagsskræller', 'Kaffegrums + kaffefilter (papir)', 'Teposer (uden metalclips)', 'Æggeskaller', 'Kød- og fiskerester', 'Brødrester', 'Afskårne blomster'],
     caveat: 'Jord og potteplanter med jord hører IKKE i madaffald (skal i haveaffald eller restaffald).',
-    keywords: ['madaffald', 'madrester', 'kaffegrums', 'æggeskal', 'aeggeskal', 'skræl', 'banan', 'brød', 'kød', 'fisk', 'tepose', 'blomster', 'grøntsag', 'organisk'],
+    keywords: ['madaffald', 'madrester', 'kaffegrums', 'æggeskal', 'aeggeskal', 'skræl', 'banan', 'æble', 'aeble', 'frugt', 'brød', 'kød', 'fisk', 'tepose', 'blomster', 'grøntsag', 'organisk'],
   },
   {
     fraction: 'Papir',
@@ -106,7 +106,7 @@ export const DANISH_WASTE_RULES: readonly WasteRule[] = [
     rule: 'Alt med ledning, stik eller batteri skal afleveres som Elektronikaffald (genbrugsplads, miljøstation eller elektronikbutik).',
     examples: ['Kabler og opladere', 'Gamle telefoner & computere', 'Elkedel, brødrister, hårtørrer', 'Lys-kæder', 'Elektronisk legetøj'],
     caveat: 'Større møbler, byggeaffald, haveaffald og imprægneret træ skal på Genbrugspladsen eller bestilles som storskrald.',
-    keywords: ['elektronik', 'kabel', 'oplader', 'telefon', 'computer', 'elkedel', 'brødrister', 'lyskæde', 'storskrald', 'møbel', 'træ', 'haveaffald', 'weee'],
+    keywords: ['elektronik', 'kabel', 'kabler', 'ledning', 'oplader', 'telefon', 'computer', 'elkedel', 'brødrister', 'lyskæde', 'storskrald', 'møbel', 'træ', 'haveaffald', 'weee'],
   },
 ];
 
@@ -118,22 +118,36 @@ export interface RecyclingCenter {
   osmUrl: string;
 }
 
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasWholeWord(text: string, word: string): boolean {
+  return new RegExp(`(?<![a-zæøå0-9])${escapeRe(word)}(?![a-zæøå0-9])`, 'i').test(text);
+}
+
 export function sortDanishWaste(item: string): WasteRule[] {
   const q = item.trim().toLowerCase();
   if (!q) return [];
-  const tokens = q.split(/\s+/).filter((t) => t.length >= 2);
+  const tokens = q.split(/[\s,./+-]+/).filter((t) => t.length >= 2);
   const scored: { rule: WasteRule; score: number }[] = [];
 
   for (const rule of DANISH_WASTE_RULES) {
     let score = 0;
     for (const kw of rule.keywords) {
-      if (q === kw) score += 20;
-      else if (q.includes(kw)) score += 10;
-      else if (tokens.some((t) => kw.includes(t) || t.includes(kw))) score += 5;
+      if (q === kw) {
+        score += 20;
+      } else if (hasWholeWord(q, kw)) {
+        score += 12;
+      } else if (kw.length >= 4 && q.includes(kw)) {
+        score += 10;
+      } else if (tokens.some((t) => (t.length >= 4 && kw.includes(t)) || (kw.length >= 4 && t.includes(kw)))) {
+        score += 5;
+      }
     }
     const hay = `${rule.fraction} ${rule.englishName} ${rule.examples.join(' ')} ${rule.caveat ?? ''}`.toLowerCase();
     for (const t of tokens) {
-      if (hay.includes(t)) score += 2;
+      if (hasWholeWord(hay, t) || (t.length >= 4 && hay.includes(t))) score += 2;
     }
     if (score > 0) scored.push({ rule, score });
   }
@@ -173,16 +187,22 @@ export class AffaldClient {
       lon?: string;
     }[];
 
-    const centers: RecyclingCenter[] = (Array.isArray(body) ? body : []).map((r) => ({
-      name: r.name || r.display_name?.split(',')[0] || 'Genbrugsplads',
-      displayName: r.display_name || r.name || 'Danmark',
-      lat: Number(r.lat ?? 0),
-      lon: Number(r.lon ?? 0),
-      osmUrl:
-        r.osm_type && r.osm_id
-          ? `https://www.openstreetmap.org/${r.osm_type}/${r.osm_id}`
-          : `https://www.openstreetmap.org/?mlat=${r.lat ?? 0}&mlon=${r.lon ?? 0}`,
-    }));
+    const centers: RecyclingCenter[] = (Array.isArray(body) ? body : []).map((r) => {
+      const latNum = Number(r.lat);
+      const lonNum = Number(r.lon);
+      const lat = Number.isFinite(latNum) ? latNum : 0;
+      const lon = Number.isFinite(lonNum) ? lonNum : 0;
+      return {
+        name: r.name || r.display_name?.split(',')[0] || 'Genbrugsplads',
+        displayName: r.display_name || r.name || 'Danmark',
+        lat,
+        lon,
+        osmUrl:
+          r.osm_type && r.osm_id
+            ? `https://www.openstreetmap.org/${r.osm_type}/${r.osm_id}`
+            : `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}`,
+      };
+    });
 
     setBoundedCache(this.cache, key, { at: Date.now(), centers }, 128);
     return centers;

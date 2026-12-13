@@ -38,15 +38,19 @@ export const DANISH_FERRY_ROUTES: readonly IslandFerryRoute[] = [
   { route: 'Helsingør – Helsingborg', operator: 'Øresundslinjen', region: 'Nordsjælland ↔ Sverige', url: 'https://www.oresundslinjen.dk/' },
 ];
 
+function safeFromCodePoint(cp: number, fallback: string): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : fallback;
+}
+
 function decodeHtmlEntities(s: string): string {
   return s
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
-    .replace(/&amp;/g, '&')
+    .replace(/&#x([0-9a-f]+);/gi, (m, hex) => safeFromCodePoint(Number.parseInt(hex, 16), m))
+    .replace(/&#(\d+);/g, (m, dec) => safeFromCodePoint(Number.parseInt(dec, 10), m))
     .replace(/&nbsp;/g, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -63,16 +67,25 @@ export function parseStorebaeltHtml(html: string): BridgeStatus {
     status = decodeHtmlEntities(raw.replace(/<[^>]+>/g, ' ').replace(/:\s*$/, ''));
   }
 
-  // Extract explicit secondary text after "Broen er åben:" if present
-  const detailMatch = html.match(/visually-hidden">([^<]+)<\/span><span[^>]*>([^<]+)<\/span>/i);
+  // Only inspect explicit bridge status banner (avoid matching unrelated navbar visually-hidden spans or FAQ text)
+  const bannerMatch = html.match(/--bridge-(open|closed|warning)-bg[\s\S]{0,600}/i);
+  const bannerText = bannerMatch
+    ? decodeHtmlEntities(bannerMatch[0].replace(/<[^>]+>/g, ' '))
+    : '';
+  const detailMatch = bannerMatch?.[0].match(/visually-hidden">([^<]+)<\/span><span[^>]*>([^<]+)<\/span>/i);
   if (detailMatch) {
     const primary = decodeHtmlEntities(detailMatch[2]!);
     if (primary.length >= 6) status = primary;
   }
 
-  const windNote = /vindfølsomme køretøjer|kraftig vind|lukket for vind/i.test(html)
-    ? 'Vindvarsel aktivt — tjek begrænsninger for vindfølsomme køretøjer på storebaelt.dk.'
-    : undefined;
+  const isWarningOrClosed = Boolean(bannerMatch && /--bridge-(closed|warning)-bg/i.test(bannerMatch[0]));
+  const statusMentionsWind = /vindfølsomme køretøjer|kraftig vind|lukket for vind|blæst|advarsel/i.test(
+    `${status} ${isWarningOrClosed ? bannerText : ''}`,
+  );
+  const windNote =
+    statusMentionsWind && !/åben for al trafik/i.test(status)
+      ? 'Vindvarsel aktivt — tjek begrænsninger for vindfølsomme køretøjer på storebaelt.dk.'
+      : undefined;
 
   return {
     name: 'Storebæltsbroen',
@@ -96,7 +109,9 @@ export function parseOresundHtml(html: string): BridgeStatus {
     clean.match(/Status på broen\s+([^.]{10,160})/i);
 
   const status = statusMatch ? (statusMatch[1] ?? statusMatch[0]).trim() : 'Trafikinformation tilgængelig på oresundsbron.com';
-  const alertMatch = clean.match(/(?:kø|vejarbejde|vind|forsinkelse)[^.]{10,160}/i);
+  const alertMatch = clean.match(
+    /(?<![a-zæøå])(?:vejarbejde|vindvarsel|kraftig vind|ulykke|forsinkelse på|broen er lukket|spærret)[^.]{6,160}/i,
+  );
 
   return {
     name: 'Øresundsbron',

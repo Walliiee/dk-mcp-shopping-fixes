@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Unified DK-MCP entry point: stdio MCP server by default, or CLI subcommands. */
 
-import { ALL_SERVICES, parseEnabledServices, PUBLIC_BUNDLES, resolvePublicBundle, ServiceName } from './core/config.js';
+import { ALL_SERVICES, parseEnabledServices, PUBLIC_BUNDLES, PUBLIC_SERVICES, resolvePublicBundle, ServiceName } from './core/config.js';
 import { runStdio } from './server.js';
 
 const HELP = `dk-mcp: One MCP server for everyday life in Denmark (37 Danish modules)
@@ -170,7 +170,7 @@ async function main(args: string[]): Promise<number> {
         `  aula:      ${aula ? 'MitID tokens saved (encrypted)' : 'not logged in (`dk-mcp login aula`)'}`,
         `  holdsport: ${hs ? 'env configured' : 'not configured (HOLDSPORT_USER / HOLDSPORT_PASSWORD)'}`,
         `  nemlig:    ${nem ? 'env configured' : 'not configured (NEMLIG_USERNAME / NEMLIG_PASSWORD)'}`,
-        `  public:    20 Danish public modules ready (run \`dk-mcp check-live\` to verify live upstream sources)`,
+        `  public:    ${PUBLIC_SERVICES.length} Danish public modules ready (run \`dk-mcp check-live\` to verify live upstream sources)`,
       ];
       process.stderr.write(`${lines.join('\n')}\n`);
       return 0;

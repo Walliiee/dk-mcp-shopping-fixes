@@ -108,9 +108,16 @@ export class DommeClient {
           lastErr = new Error(`Domsdatabasen answered HTTP ${res.status}`);
           continue;
         }
-        if (!res.ok) throw new Error(`Domsdatabasen answered HTTP ${res.status}`);
+        if (!res.ok) {
+          const err = new Error(`Domsdatabasen answered HTTP ${res.status}`);
+          if (res.status < 500) throw err;
+          lastErr = err;
+          if (attempt === 0) continue;
+          throw err;
+        }
         return (await res.json()) as T;
       } catch (e) {
+        if (e instanceof Error && /^Domsdatabasen answered HTTP 4\d\d/.test(e.message)) throw e;
         lastErr = e;
         if (attempt === 0) continue;
       }
@@ -121,7 +128,7 @@ export class DommeClient {
   async search(query: string, limit = 8): Promise<{ totalCount: number; cases: CourtCaseSummary[] }> {
     const clean = query.trim();
     if (!clean) return { totalCount: 0, cases: [] };
-    const key = `s:${clean}:${limit}`;
+    const key = `s:${clean.toLowerCase()}:${limit}`;
     const hit = this.cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as { totalCount: number; cases: CourtCaseSummary[] };
 

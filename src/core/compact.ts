@@ -157,9 +157,15 @@ export function searchCompactCatalog(
   const qRaw = (opts.query ?? '').trim();
   if (!qRaw) return pool.slice(0, limit);
 
-  const tokens = normalizeQuery(qRaw).split(/\s+/).filter(Boolean);
-  const rawTokens = qRaw.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return pool.slice(0, limit);
+  const rawParts = qRaw.toLowerCase().split(/\s+/).filter(Boolean);
+  const tokenPairs: Array<{ tok: string; rawTok: string }> = [];
+  for (const rawPart of rawParts) {
+    const subTokens = normalizeQuery(rawPart).split(/\s+/).filter(Boolean);
+    for (const tok of subTokens) {
+      tokenPairs.push({ tok, rawTok: rawPart });
+    }
+  }
+  if (!tokenPairs.length) return pool.slice(0, limit);
 
   const scored = pool
     .map((entry) => {
@@ -168,9 +174,7 @@ export function searchCompactCatalog(
       const hay = normalizeQuery(`${entry.name} ${entry.module} ${entry.title ?? ''} ${entry.description}`);
       const kws = (MODULE_KEYWORDS[entry.module] ?? []).map((k) => normalizeQuery(k));
       let score = 0;
-      for (let i = 0; i < tokens.length; i++) {
-        const tok = tokens[i]!;
-        const rawTok = rawTokens[i] ?? tok;
+      for (const { tok, rawTok } of tokenPairs) {
         if (nameLow === rawTok || nameLow === tok) score += 20;
         else if (nameLow.includes(tok) || nameLow.includes(rawTok)) score += 10;
         if (modLow === tok || modLow === rawTok) score += 12;
@@ -274,7 +278,10 @@ export function createCompactServer(opts: CompactServerOptions): McpServer {
         await client.connect(clientTransport);
         localBridge = { client, underlying };
         return localBridge;
-      })();
+      })().catch((err) => {
+        localBridgePromise = undefined;
+        throw err;
+      });
     }
     return localBridgePromise;
   }

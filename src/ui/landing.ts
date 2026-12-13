@@ -1332,7 +1332,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Approve every write', 'Drafts are private; publishing, edits, and replies always preview first.'],
           ],
           code: 'node dist/index.js setup --write\nnode dist/index.js login dba',
-          tools: ['dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action'],
+          tools: ['dba_status', 'dba_login', 'dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action'],
         },
         aula: {
           badge: 'Local · MitID',
@@ -1344,7 +1344,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Ask by child name', 'Try: "Hvad skal børnene huske i skolen i morgen?"'],
           ],
           code: 'AULA_MITID_USERNAME=<your-mitid-id> node dist/index.js login aula',
-          tools: ['aula_status', 'aula_today', 'aula_weekplan', 'aula_calendar', 'aula_invitations', 'aula_messages', 'aula_presence', 'aula_report_sick', 'aula_set_pickup'],
+          tools: ['aula_status', 'aula_today', 'aula_weekplan', 'aula_calendar', 'aula_invitations', 'aula_messages', 'aula_posts', 'aula_gallery', 'aula_presence', 'aula_download', 'aula_report_sick', 'aula_set_pickup', 'aula_mark_read', 'aula_answer_invitation'],
         },
         holdsport: {
           badge: 'Local · Sports Clubs',
@@ -1845,7 +1845,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Practical savings levers', 'Highlights subscriptions, power shifting, and fixed-cost checks with zero cloud upload.'],
           ],
           examplePrompt: 'Run an Økonomitjek over the last 90 days and compare my recurring costs against current Danish rates.',
-          tools: ['bank_balances', 'bank_spending_summary', 'bolig_mortgage_rates', 'dst_search_tables', 'elpriser_today'],
+          tools: ['bank_balances', 'bank_spending_summary', 'bolig_mortgage_rates', 'dst_search_tables', 'elpriser_today', 'nettarif_lookup', 'fjernvarme_priser'],
         },
         {
           key: 'kids_week_prep',
@@ -1864,7 +1864,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Approval-first actions', 'Never RSVPs or sends messages without showing a preview and getting your explicit yes.'],
           ],
           examplePrompt: 'Build our Børneuge & pakkeliste for next week in København from Aula, Holdsport, and DMI weather.',
-          tools: ['dk_status', 'aula_today', 'aula_calendar', 'aula_messages', 'holdsport_overview', 'dk_holidays', 'dk_weather', 'dk_pollen_aqi'],
+          tools: ['dk_status', 'aula_today', 'aula_calendar', 'aula_invitations', 'aula_messages', 'holdsport_overview', 'dk_holidays', 'dk_weather', 'dk_pollen_aqi'],
         },
         {
           key: 'declutter_and_sell',
@@ -2686,7 +2686,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Godkend hver ændring', 'Kladder er private; udgivelse, redigering og svar vises altid først.'],
           ],
           code: 'node dist/index.js setup --write\nnode dist/index.js login dba',
-          tools: ['dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action'],
+          tools: ['dba_status', 'dba_login', 'dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action'],
         },
         aula: {
           badge: 'Lokalt · MitID',
@@ -2698,7 +2698,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Spørg på barnets navn', 'Prøv: "Hvad skal børnene huske i skolen i morgen?"'],
           ],
           code: 'AULA_MITID_USERNAME=<dit-mitid-id> node dist/index.js login aula',
-          tools: ['aula_status', 'aula_today', 'aula_weekplan', 'aula_calendar', 'aula_invitations', 'aula_messages', 'aula_presence', 'aula_report_sick', 'aula_set_pickup'],
+          tools: ['aula_status', 'aula_today', 'aula_weekplan', 'aula_calendar', 'aula_invitations', 'aula_messages', 'aula_posts', 'aula_gallery', 'aula_presence', 'aula_download', 'aula_report_sick', 'aula_set_pickup', 'aula_mark_read', 'aula_answer_invitation'],
         },
         holdsport: {
           badge: 'Lokalt · Sportsklubber',
@@ -3199,7 +3199,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Konkrete sparepunkter', 'Fremhæver abonnementer, strømflytning og faste udgifter helt privat.'],
           ],
           examplePrompt: 'Lav et Økonomitjek for de sidste 90 dage og sammenlign mine faste udgifter med aktuelle danske renter.',
-          tools: ['bank_balances', 'bank_spending_summary', 'bolig_mortgage_rates', 'dst_search_tables', 'elpriser_today'],
+          tools: ['bank_balances', 'bank_spending_summary', 'bolig_mortgage_rates', 'dst_search_tables', 'elpriser_today', 'nettarif_lookup', 'fjernvarme_priser'],
         },
         {
           key: 'kids_week_prep',
@@ -3218,7 +3218,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Altid godkendelse først', 'Tilmelder eller svarer aldrig på noget uden din udtrykkelige godkendelse.'],
           ],
           examplePrompt: 'Lav vores Børneuge & pakkeliste for næste uge i København ud fra Aula, Holdsport og DMI-vejr.',
-          tools: ['dk_status', 'aula_today', 'aula_calendar', 'aula_messages', 'holdsport_overview', 'dk_holidays', 'dk_weather', 'dk_pollen_aqi'],
+          tools: ['dk_status', 'aula_today', 'aula_calendar', 'aula_invitations', 'aula_messages', 'holdsport_overview', 'dk_holidays', 'dk_weather', 'dk_pollen_aqi'],
         },
         {
           key: 'declutter_and_sell',
@@ -6670,7 +6670,7 @@ ${pubTilesHtml}
             </div>
             <div class="local-install">
               <div class="install-row">
-                <pre class="cmd">curl -fsSL https://dkmcp.dk/install.sh | sh</pre>
+                <pre class="cmd">curl -fsSL ${escapeHtml(canonicalOrigin)}/install.sh | sh</pre>
                 <button class="btn ghost" type="button" id="installCopyBtn" data-i18n="copyShort">${c.copyShort}</button>
               </div>
               <p class="install-note" data-i18n-html="installNoteHtml">${c.installNoteHtml}</p>
@@ -9037,7 +9037,7 @@ ${pubTilesHtml}
 
         const installBtn = target.closest('#installCopyBtn');
         if (installBtn) {
-          copyText('curl -fsSL https://dkmcp.dk/install.sh | sh', COPY[LANG].copiedInstaller, installBtn);
+          copyText('curl -fsSL ' + CANONICAL_ORIGIN + '/install.sh | sh', COPY[LANG].copiedInstaller, installBtn);
           return;
         }
 

@@ -278,7 +278,7 @@ function setCors(res: ServerResponse, req: IncomingMessage, corsOrigin: string, 
   } else {
     res.setHeader('access-control-allow-origin', corsOrigin);
   }
-  res.setHeader('access-control-allow-methods', 'GET, HEAD, POST, DELETE, OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET, HEAD, POST, OPTIONS');
   res.setHeader('access-control-allow-headers', 'content-type, accept, mcp-session-id, mcp-protocol-version, x-dk-mcp-bg');
   res.setHeader('access-control-expose-headers', 'mcp-session-id, x-markdown-tokens');
 }
@@ -288,6 +288,26 @@ function setRateLimitHeaders(res: ServerResponse, rl: RateLimitResult): void {
   res.setHeader('ratelimit-limit', String(rl.limit));
   res.setHeader('ratelimit-remaining', String(rl.remaining));
   res.setHeader('ratelimit-reset', String(rl.resetSeconds));
+}
+
+function setExtraHeaders(res: ServerResponse, extraHeaders?: Record<string, string>): void {
+  if (!extraHeaders) return;
+  for (const [k, v] of Object.entries(extraHeaders)) {
+    if (k.toLowerCase() === 'vary') {
+      const existing = res.getHeader('vary');
+      if (existing) {
+        const parts = new Set(
+          `${Array.isArray(existing) ? existing.join(', ') : String(existing)}, ${v}`
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        );
+        res.setHeader('vary', [...parts].join(', '));
+        continue;
+      }
+    }
+    res.setHeader(k, v);
+  }
 }
 
 function sendBody(
@@ -302,9 +322,7 @@ function sendBody(
   res.statusCode = status;
   res.setHeader('content-type', contentType);
   res.setHeader('content-length', String(buf.length));
-  if (extraHeaders) {
-    for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
-  }
+  setExtraHeaders(res, extraHeaders);
   res.end(req.method === 'HEAD' ? undefined : buf);
 }
 
@@ -319,9 +337,7 @@ function sendJson(
   res.statusCode = status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('content-length', String(buf.length));
-  if (extraHeaders) {
-    for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
-  }
+  setExtraHeaders(res, extraHeaders);
   res.end(headOnly ? undefined : buf);
 }
 
@@ -452,8 +468,10 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
   const loopbackOnly = isLoopbackBindHost(opts.host);
   const trustProxy = resolveTrustProxyHops(opts.trustProxy, process.env.DK_TRUST_PROXY);
 
-  const rateLimit = opts.rateLimitPerMin ?? (Number(process.env.DK_HTTP_RATE_LIMIT) || 30);
-  const readRateLimit = opts.readRateLimitPerMin ?? Math.max(120, rateLimit * 4);
+  const rawRateLimit = process.env.DK_HTTP_RATE_LIMIT;
+  const parsedRateLimit = rawRateLimit !== undefined && rawRateLimit.trim() !== '' ? Number(rawRateLimit) : Number.NaN;
+  const rateLimit = opts.rateLimitPerMin ?? (Number.isFinite(parsedRateLimit) ? parsedRateLimit : 30);
+  const readRateLimit = opts.readRateLimitPerMin ?? (rateLimit <= 0 ? 0 : Math.max(120, rateLimit * 4));
   const maxConcurrentMcp = Math.max(1, opts.maxConcurrentMcp ?? (Number(process.env.DK_HTTP_MAX_CONCURRENT) || 24));
   const mcpLimiter = new RateLimiter(rateLimit);
   const readLimiter = new RateLimiter(readRateLimit);
@@ -619,7 +637,19 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
     }
   };
 
-  const server = createHttpServer(async (req, res) => {
+  const server = createHttpServer((req, res) => {
+    void handleRequest(req, res).catch((err: unknown) => {
+      log(`dk-mcp unhandled HTTP error: ${err instanceof Error ? err.message : String(err)}`);
+      if (!res.headersSent && !res.writableEnded) {
+        setBaseSecurityHeaders(res, req, 'api');
+        sendJson(res, 500, { error: 'Internal server error' }, { 'cache-control': 'no-store' });
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+    });
+  });
+
+  const handleRequest = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const method = (req.method ?? 'GET').toUpperCase();
     const isRead = method === 'GET' || method === 'HEAD';
     const headOnly = method === 'HEAD';
@@ -632,7 +662,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       sendJson(res, 403, { error: 'Forbidden host.' }, { 'cache-control': 'no-store' }, headOnly);
       return;
     }
-    if (loopbackOnly && rawHost && !isLoopbackHostHeader(rawHost)) {
+    if (loopbackOnly && (!rawHost || !isLoopbackHostHeader(rawHost))) {
       setBaseSecurityHeaders(res, req, 'api');
       sendJson(res, 403, { error: 'Forbidden host.' }, { 'cache-control': 'no-store' }, headOnly);
       return;
@@ -1070,24 +1100,26 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       }
 
       inflightMcp += 1;
-      const mcpServer = createPublicServer({
-        ...publicClients,
-        websiteUrl: publicOrigin,
-        services: selection.services,
-        mode: parsedMode,
-        onToolCall: isBg ? undefined : (toolName) => { stats.recordToolCall(toolName); },
-      });
-      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      let mcpServer: ReturnType<typeof createPublicServer> | undefined;
+      let transport: StreamableHTTPServerTransport | undefined;
       let cleanedUp = false;
       const cleanup = () => {
         if (cleanedUp) return;
         cleanedUp = true;
         inflightMcp = Math.max(0, inflightMcp - 1);
-        void transport.close().catch(() => undefined);
-        void mcpServer.close().catch(() => undefined);
+        if (transport) void transport.close().catch(() => undefined);
+        if (mcpServer) void mcpServer.close().catch(() => undefined);
       };
       res.once('close', cleanup);
       try {
+        mcpServer = createPublicServer({
+          ...publicClients,
+          websiteUrl: publicOrigin,
+          services: selection.services,
+          mode: parsedMode,
+          onToolCall: isBg ? undefined : (toolName) => { stats.recordToolCall(toolName); },
+        });
+        transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
         await mcpServer.connect(transport);
         await transport.handleRequest(req, res, parsed.value);
       } catch (e) {
@@ -1100,7 +1132,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
           });
         }
       } finally {
-        if (res.writableEnded) cleanup();
+        if (res.writableEnded || !mcpServer || !transport) cleanup();
       }
       return;
     }
@@ -1116,7 +1148,7 @@ export function createPublicHttpApp(opts: HttpServerOptions = {}): Server {
       undefined,
       headOnly,
     );
-  });
+  };
 
   // Harden Node HTTP server timeouts against Slowloris / slow-body attacks
   server.headersTimeout = 10_000;

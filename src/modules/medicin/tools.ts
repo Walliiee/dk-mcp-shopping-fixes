@@ -41,7 +41,7 @@ export function registerMedicinTools(server: McpServer, client: MedicinClient = 
       description:
         'Look up official Danish consumer medicine facts on Min.Medicin.dk by name or preparation ID: what it treats, pregnancy & breastfeeding guidance, alcohol caution, blood donor eligibility, and doping status. Informational only — not medical advice.',
       inputSchema: {
-        medicine: z.string().min(2).describe('Medicine name or Min.Medicin.dk preparation ID, e.g. "Panodil" or "670"'),
+        medicine: z.string().trim().min(1).describe('Medicine name or Min.Medicin.dk preparation ID, e.g. "Panodil" or "670"'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

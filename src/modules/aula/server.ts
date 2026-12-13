@@ -22,14 +22,14 @@ const INSTRUCTIONS = [
  */
 export function writeSetting(value: string | undefined): { writeEnabled: boolean; writeOnly?: string[] } {
   const v = (value ?? '').trim();
-  if (/^(1|true|yes|on)$/i.test(v)) return { writeEnabled: true };
+  if (/^(1|true|yes|on|all)$/i.test(v)) return { writeEnabled: true };
   const names = v.split(',').map((x) => x.trim()).filter((x) => (WRITE_TOOL_NAMES as readonly string[]).includes(x));
   return names.length ? { writeEnabled: true, writeOnly: names } : { writeEnabled: false };
 }
 
 export function createServer(opts: { writeEnabled: boolean; writeOnly?: string[]; app?: App }): McpServer {
   const server = new McpServer({ name: 'aula-mcp', version: VERSION }, { instructions: INSTRUCTIONS });
-  const app = opts.app ?? new App({ writeEnabled: opts.writeEnabled });
+  const app = opts.app ?? new App({ writeEnabled: opts.writeEnabled, ...(opts.writeOnly ? { writeOnly: opts.writeOnly } : {}) });
   registerReadTools(server, app);
   if (opts.writeEnabled) registerWriteTools(server, app, opts.writeOnly ? (n) => opts.writeOnly!.includes(n) : undefined);
   return server;

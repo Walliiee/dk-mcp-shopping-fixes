@@ -5,7 +5,7 @@
  */
 
 import { copenhagenYmd } from '../../core/format.js';
-import { setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
+import { assertHttpsAllowedHost, fetchWithRedirectGuard, setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
 
 const DATAHUB_URL = 'https://api.energidataservice.dk/dataset/DatahubPricelist';
 const FJERNVARME_INDEX_URL = 'https://forsyningstilsynet.dk/analyser-og-tal/forbrugerpriser/fjernvarmepriser';
@@ -20,6 +20,8 @@ export const DSO_ALIASES: Record<string, string> = {
   koebenhavn: 'Radius Elnet A/S',
   københavn: 'Radius Elnet A/S',
   copenhagen: 'Radius Elnet A/S',
+  frederiksberg: 'Radius Elnet A/S',
+  nordhavn: 'Radius Elnet A/S',
   cerius: 'Cerius A/S',
   sjaelland: 'Cerius A/S',
   sjælland: 'Cerius A/S',
@@ -35,11 +37,11 @@ export const DSO_ALIASES: Record<string, string> = {
   odense: 'Vores Elnet A/S',
   bornholm: 'TREFOR El-net Øst A/S',
   flow: 'Flow Elnet A/S',
-  nord: 'Nord Energi Net A/S',
+  'nord energi': 'Nord Energi Net A/S',
   nordjylland: 'Nord Energi Net A/S',
   aalborg: 'N1 A/S',
   ravdex: 'RAVDEX A/S',
-  elnet: 'Elektrus A/S',
+  elektrus: 'Elektrus A/S',
 };
 
 export interface GridTariffSchedule {
@@ -110,10 +112,22 @@ export function parseFjernvarmeCsv(csv: string): FjernvarmeUtility[] {
   return out;
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function addCalendarDays(ymd: string, delta: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y!, m! - 1, d! + delta));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function resolveDsoName(raw: string): string {
   const key = raw.trim().toLowerCase();
+  if (DSO_ALIASES[key]) return DSO_ALIASES[key]!;
   for (const [alias, owner] of Object.entries(DSO_ALIASES)) {
-    if (key === alias || key.includes(alias)) return owner;
+    const re = new RegExp(`(?<![a-zæøå0-9])${escapeRegExp(alias)}(?![a-zæøå0-9])`, 'i');
+    if (re.test(key)) return owner;
   }
   return raw.trim();
 }
@@ -127,35 +141,56 @@ export class EnergiClient {
   async lookupNettarif(dsoOrCity: string, now: Date = new Date()): Promise<GridTariffSchedule | undefined> {
     const owner = resolveDsoName(dsoOrCity);
     const today = copenhagenYmd(now);
+    const tomorrow = addCalendarDays(today, 1);
     const key = `${owner}:${today}`;
     const hit = this.tariffCache.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.schedule;
 
-    const filter = JSON.stringify({ ChargeOwner: [owner], ChargeType: ['D03'] });
-    const url = `${DATAHUB_URL}?filter=${encodeURIComponent(filter)}&sort=ValidFrom%20DESC&limit=80`;
-    const res = await this.fetchImpl(
-      url,
-      withTimeoutInit({ headers: { 'user-agent': UA, accept: 'application/json' } }),
-    );
-    if (!res.ok) throw new Error(`Energinet DatahubPricelist answered HTTP ${res.status}`);
-    const body = (await res.json()) as { records?: RawDatahubRecord[] };
-    const records = body.records ?? [];
-
-    // Prefer residential Nettarif C (DT_C_01 / "Nettarif C" / "C-kunde") currently active today
     const isResidential = (r: RawDatahubRecord) =>
       /DT_C_01|NETTARIF_C|C_01/i.test(r.ChargeTypeCode ?? '') ||
       /nettarif\s*c\b|c-kunde|privat|0,4\s*kv/i.test(`${r.Note ?? ''} ${r.Description ?? ''}`);
     const isActiveToday = (r: RawDatahubRecord) => {
       const from = (r.ValidFrom ?? '').slice(0, 10);
+      if (!from) return false;
       const to = r.ValidTo ? r.ValidTo.slice(0, 10) : '9999-12-31';
       return from <= today && today < to;
     };
 
-    const chosen =
-      records.find((r) => isResidential(r) && isActiveToday(r) && typeof r.Price1 === 'number') ??
-      records.find((r) => isResidential(r) && typeof r.Price1 === 'number') ??
+    const fetchRows = async (filterObj: Record<string, string[]>, limit: number): Promise<RawDatahubRecord[]> => {
+      const url = `${DATAHUB_URL}?end=${encodeURIComponent(tomorrow)}&filter=${encodeURIComponent(JSON.stringify(filterObj))}&sort=ValidFrom%20DESC&limit=${limit}`;
+      const res = await this.fetchImpl(
+        url,
+        withTimeoutInit({ headers: { 'user-agent': UA, accept: 'application/json' } }),
+      );
+      if (!res.ok) throw new Error(`Energinet DatahubPricelist answered HTTP ${res.status}`);
+      const body = (await res.json()) as { records?: RawDatahubRecord[] };
+      return body.records ?? [];
+    };
+
+    // Fast path (1 request): query common Danish residential Nettarif C note labels directly so
+    // frequent commercial A/B rows (e.g. Radius weekend tariffs) cannot crowd out Nettarif C.
+    const residentialNotes = [
+      'Nettarif C',
+      'Nettarif C time',
+      'Nettarif C forbrug',
+      'Nettarif C - timeafregnet',
+      'Nettarif C (0,4 kV)',
+      'Nettarif C skabelon',
+    ];
+    let records = await fetchRows({ ChargeOwner: [owner], ChargeType: ['D03'], Note: residentialNotes }, 30);
+    let chosen =
       records.find((r) => isActiveToday(r) && typeof r.Price1 === 'number') ??
       records.find((r) => typeof r.Price1 === 'number');
+
+    // Fallback for smaller DSOs that use a custom Note label for residential C tariffs.
+    if (!chosen) {
+      records = await fetchRows({ ChargeOwner: [owner], ChargeType: ['D03'] }, 200);
+      chosen =
+        records.find((r) => isResidential(r) && isActiveToday(r) && typeof r.Price1 === 'number') ??
+        records.find((r) => isResidential(r) && typeof r.Price1 === 'number') ??
+        records.find((r) => isActiveToday(r) && typeof r.Price1 === 'number') ??
+        records.find((r) => typeof r.Price1 === 'number');
+    }
 
     if (!chosen) {
       setBoundedCache(this.tariffCache, key, { at: Date.now(), schedule: undefined }, 64);
@@ -196,6 +231,7 @@ export class EnergiClient {
       return { sourceUrl: this.varmeCache.sourceUrl, utilities: this.varmeCache.utilities };
     }
 
+    const FORSYNING_HOST_RE = /^(?:www\.)?forsyningstilsynet\.dk$/i;
     let csvUrl = FJERNVARME_FALLBACK_CSV;
     try {
       const idxRes = await this.fetchImpl(
@@ -206,16 +242,20 @@ export class EnergiClient {
         const html = await idxRes.text();
         const m = html.match(/href="([^"]*fjernvarmepriser[^"]*-priser\.csv)"/i);
         if (m?.[1]) {
-          csvUrl = m[1].startsWith('http') ? m[1] : `https://forsyningstilsynet.dk${m[1]}`;
+          const candidate = new URL(m[1], FJERNVARME_INDEX_URL).toString();
+          assertHttpsAllowedHost(candidate, FORSYNING_HOST_RE, 'Forsyningstilsynet CSV');
+          csvUrl = candidate;
         }
       }
     } catch {
       // Fall back to known latest CSV URL
     }
 
-    const csvRes = await this.fetchImpl(
+    const { res: csvRes } = await fetchWithRedirectGuard(
+      this.fetchImpl,
       csvUrl,
-      withTimeoutInit({ headers: { 'user-agent': UA, accept: 'text/csv,text/plain' } }),
+      { headers: { 'user-agent': UA, accept: 'text/csv,text/plain' } },
+      { allowedHostPattern: FORSYNING_HOST_RE, label: 'Forsyningstilsynet CSV' },
     );
     if (!csvRes.ok) throw new Error(`Forsyningstilsynet Fjernvarmepriser CSV answered HTTP ${csvRes.status}`);
     const utilities = parseFjernvarmeCsv(await csvRes.text());

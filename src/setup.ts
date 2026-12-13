@@ -88,6 +88,7 @@ export async function runSetup(opts: {
   log(`  write tools: ${opts.writeEnabled ? 'enabled (DK_ENABLE_WRITE=1)' : 'read-only (pass --write to enable)'}`);
   log('\nNext steps (only for the personal services you use):');
   if (opts.services.includes('dba')) log('  DBA.dk:    dk-mcp login dba');
+  if (opts.services.includes('bank')) log('  Bank:      dk-mcp ui (connect via Enable Banking PSD2)');
   if (opts.services.includes('aula')) log('  Aula:      AULA_MITID_USERNAME=<id> dk-mcp login aula');
   if (opts.services.includes('holdsport')) log('  Holdsport: add HOLDSPORT_USER & HOLDSPORT_PASSWORD to mcpServers.dk.env');
   if (opts.services.includes('nemlig')) log('  Nemlig:    add NEMLIG_USERNAME & NEMLIG_PASSWORD to mcpServers.dk.env');

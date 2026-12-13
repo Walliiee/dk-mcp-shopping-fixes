@@ -39,14 +39,19 @@ export function authorizeUrl(state: string, codeChallenge: string): string {
   return `${OAUTH.authorize}?${q.toString()}`;
 }
 
-export async function exchangeCode(http: HttpClient, code: string, verifier: string): Promise<Tokens> {
-  return tokenRequest(http, {
-    grant_type: 'authorization_code',
-    code,
-    client_id: OAUTH.clientId,
-    redirect_uri: OAUTH.redirectUri,
-    code_verifier: verifier,
-  });
+export async function exchangeCode(http: HttpClient, code: string, verifier: string, signal?: AbortSignal): Promise<Tokens> {
+  return tokenRequest(
+    http,
+    {
+      grant_type: 'authorization_code',
+      code,
+      client_id: OAUTH.clientId,
+      redirect_uri: OAUTH.redirectUri,
+      code_verifier: verifier,
+    },
+    undefined,
+    signal,
+  );
 }
 
 /**
@@ -61,11 +66,12 @@ export async function refreshTokens(http: HttpClient, refreshToken: string): Pro
   );
 }
 
-async function tokenRequest(http: HttpClient, form: Record<string, string>, fallbackRefresh?: string): Promise<Tokens> {
+async function tokenRequest(http: HttpClient, form: Record<string, string>, fallbackRefresh?: string, signal?: AbortSignal): Promise<Tokens> {
   const res = await http.request(OAUTH.token, {
     method: 'POST',
     headers: { accept: 'application/json' },
     body: new URLSearchParams(form),
+    ...(signal ? { signal } : {}),
   });
   if (res.status === 400 || res.status === 401) {
     const error = safeError(res.body);

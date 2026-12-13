@@ -16,7 +16,8 @@ export interface DkHoliday {
 }
 
 export function isoWeekNumber(date: Date = new Date()): { year: number; week: number } {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const [y, m, day] = copenhagenYmd(date).split('-').map(Number);
+  const d = new Date(Date.UTC(y!, m! - 1, day!));
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
@@ -37,7 +38,9 @@ export class KalenderClient {
       signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) throw new Error(`Holiday API answered HTTP ${res.status}`);
-    const list = (await res.json()) as DkHoliday[];
+    if (res.status === 204) return [];
+    const parsed = (await res.json()) as unknown;
+    const list = Array.isArray(parsed) ? (parsed as DkHoliday[]) : [];
     setBoundedCache(this.cache, year, list, 32);
     return list;
   }
@@ -58,8 +61,8 @@ export function registerKalenderTools(server: McpServer, client: KalenderClient 
     async ({ year }) => {
       try {
         const now = new Date();
-        const y = year ?? now.getUTCFullYear();
         const today = copenhagenYmd(now);
+        const y = year ?? Number(today.slice(0, 4));
         const { week } = isoWeekNumber(now);
         const list = await client.holidays(y);
         const next = list.find((h) => h.date >= today);

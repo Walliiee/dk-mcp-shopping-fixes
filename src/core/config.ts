@@ -244,7 +244,13 @@ export function isPersonalServiceConfigured(service: PersonalAccountService, env
     case 'bank': {
       const dir = env.DK_MCP_DIR || join(home, '.config', 'dk-mcp');
       if (existsSync(join(dir, 'bank.enc'))) return true;
-      return Boolean(env.ENABLE_BANKING_APP_ID && (env.ENABLE_BANKING_PRIVATE_KEY_PATH || env.ENABLE_BANKING_PRIVATE_KEY));
+      const appId = env.ENABLEBANKING_APP_ID || env.ENABLE_BANKING_APP_ID;
+      const key =
+        env.ENABLEBANKING_PRIVATE_KEY_PATH ||
+        env.ENABLEBANKING_PRIVATE_KEY ||
+        env.ENABLE_BANKING_PRIVATE_KEY_PATH ||
+        env.ENABLE_BANKING_PRIVATE_KEY;
+      return Boolean(appId && key);
     }
     case 'aula': {
       const dir = env.AULA_MCP_DIR || join(home, '.config', 'aula-mcp');
@@ -261,20 +267,66 @@ export function isTruthyEnv(value: string | undefined): boolean {
   return /^(1|true|yes|on|all)$/i.test((value ?? '').trim());
 }
 
+export function isExplicitlyFalsyEnv(value: string | undefined): boolean {
+  return /^(0|false|no|off)$/i.test((value ?? '').trim());
+}
+
+const AULA_WRITE_TOOL_SET = new Set([
+  'aula_report_sick',
+  'aula_set_pickup',
+  'aula_mark_read',
+  'aula_answer_invitation',
+]);
+
+export function parseHoldsportWriteSetting(value: string | undefined): {
+  writeEnabled: boolean;
+  allowJoin: boolean;
+  allowDecline: boolean;
+} {
+  const v = (value ?? '').trim();
+  if (!v || isExplicitlyFalsyEnv(v)) {
+    return { writeEnabled: false, allowJoin: false, allowDecline: false };
+  }
+  if (isTruthyEnv(v)) {
+    return { writeEnabled: true, allowJoin: true, allowDecline: true };
+  }
+  let allowJoin = false;
+  let allowDecline = false;
+  for (const part of v.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)) {
+    if (part === 'join' || part === 'holdsport_join') allowJoin = true;
+    else if (part === 'decline' || part === 'holdsport_decline') allowDecline = true;
+  }
+  return { writeEnabled: allowJoin || allowDecline, allowJoin, allowDecline };
+}
+
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
   if (service === 'bank' || ((PUBLIC_SERVICES as readonly string[]).includes(service) && service !== 'dba')) {
     return false;
   }
+  const perServiceEnv: Partial<Record<ServiceName, string | undefined>> = {
+    dba: env.DBA_ENABLE_WRITE,
+    aula: env.AULA_ENABLE_WRITE,
+    holdsport: env.HOLDSPORT_ENABLE_WRITE,
+    nemlig: env.NEMLIG_ENABLE_WRITE,
+  };
+  const specific = perServiceEnv[service];
+  if (isExplicitlyFalsyEnv(specific)) return false;
   if (isTruthyEnv(env.DK_ENABLE_WRITE)) return true;
   switch (service) {
     case 'dba':
-      return isTruthyEnv(env.DBA_ENABLE_WRITE);
-    case 'aula':
-      return Boolean((env.AULA_ENABLE_WRITE ?? '').trim()) && !/^(0|false|no|off)$/i.test((env.AULA_ENABLE_WRITE ?? '').trim());
+      return isTruthyEnv(specific);
+    case 'aula': {
+      const v = (specific ?? '').trim();
+      if (isTruthyEnv(v)) return true;
+      return v
+        .split(',')
+        .map((x) => x.trim())
+        .some((x) => AULA_WRITE_TOOL_SET.has(x));
+    }
     case 'holdsport':
-      return Boolean((env.HOLDSPORT_ENABLE_WRITE ?? '').trim()) && !/^(0|false|no|off)$/i.test((env.HOLDSPORT_ENABLE_WRITE ?? '').trim());
+      return parseHoldsportWriteSetting(specific).writeEnabled;
     case 'nemlig':
-      return isTruthyEnv(env.NEMLIG_ENABLE_WRITE);
+      return isTruthyEnv(specific);
     default:
       return false;
   }

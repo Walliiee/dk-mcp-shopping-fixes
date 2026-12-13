@@ -39,7 +39,7 @@ export function registerUdbudTools(server: McpServer, client: UdbudClient = new 
             `- **${t.title}** (\`${t.publicationNumber}\`)`,
             `  ${meta}`,
             t.cpvCodes.length ? `  CPV: ${t.cpvCodes.join(', ')}` : undefined,
-            `  TED: ${t.tedUrl}`,
+            `  TED: ${t.tedUrl} · Udbud.dk: ${t.udbudUrl}`,
           ]
             .filter(Boolean)
             .join('\n');

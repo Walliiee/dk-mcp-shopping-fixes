@@ -33,16 +33,25 @@ interface RawTedNotice {
   'place-of-performance-city-lot'?: string | string[];
 }
 
-function pickLocalized(obj?: Record<string, string | string[]>): string | undefined {
+function pickLocalized(obj?: Record<string, string | string[]> | string): string | undefined {
   if (!obj) return undefined;
-  for (const lang of ['dan', 'eng', 'mul']) {
-    const v = obj[lang];
+  if (typeof obj === 'string') return obj.trim() || undefined;
+  if (typeof obj !== 'object') return undefined;
+  const pickVal = (v: unknown): string | undefined => {
     if (typeof v === 'string' && v.trim()) return v.trim();
-    if (Array.isArray(v) && v[0]?.trim()) return v[0].trim();
+    if (Array.isArray(v)) {
+      const hit = v.find((x): x is string => typeof x === 'string' && x.trim().length > 0);
+      if (hit) return hit.trim();
+    }
+    return undefined;
+  };
+  for (const lang of ['dan', 'eng', 'mul']) {
+    const found = pickVal(obj[lang]);
+    if (found) return found;
   }
   for (const v of Object.values(obj)) {
-    if (typeof v === 'string' && v.trim()) return v.trim();
-    if (Array.isArray(v) && v[0]?.trim()) return v[0].trim();
+    const found = pickVal(v);
+    if (found) return found;
   }
   return undefined;
 }
@@ -54,7 +63,7 @@ function firstStr(v?: string | string[]): string | undefined {
 }
 
 function sanitizeTedToken(s: string): string {
-  return s.replace(/["\\()]/g, ' ').replace(/\s+/g, ' ').trim();
+  return s.replace(/[\x00-\x1f"\\()]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 export class UdbudClient {
@@ -113,19 +122,20 @@ export class UdbudClient {
     if (!res.ok) throw new Error(`EU TED API answered HTTP ${res.status}`);
     const body = (await res.json()) as { totalNoticeCount?: number; notices?: RawTedNotice[] };
     const items: DanishTender[] = (body.notices ?? []).map((n) => {
-      const pubNo = n['publication-number'] ?? '';
+      const pubNo = (n['publication-number'] ?? '').trim();
       const rawCpv = n['classification-cpv'];
       const cpvCodes = Array.isArray(rawCpv) ? rawCpv.slice(0, 4) : rawCpv ? [rawCpv] : [];
       const title = pickLocalized(n['notice-title']) ?? `Offentligt udbud ${pubNo}`;
+      const rawDeadline = firstStr(n['deadline-receipt-tender-date-lot']);
       return {
         publicationNumber: pubNo,
         title,
         buyer: pickLocalized(n['buyer-name']) ?? 'Dansk ordregiver',
         publicationDate: n['publication-date']?.slice(0, 10),
-        deadline: firstStr(n['deadline-receipt-tender-date-lot'])?.slice(0, 10),
+        deadline: rawDeadline ? rawDeadline.replace(/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}).*/, '$1 $2') : undefined,
         cpvCodes,
         city: firstStr(n['place-of-performance-city-lot']),
-        tedUrl: `https://ted.europa.eu/da/notice/-/detail/${encodeURIComponent(pubNo)}`,
+        tedUrl: pubNo ? `https://ted.europa.eu/da/notice/-/detail/${encodeURIComponent(pubNo)}` : 'https://ted.europa.eu/',
         udbudUrl: `https://udbud.dk/da/soeg-udbud?q=${encodeURIComponent(pubNo || title.slice(0, 40))}`,
       };
     });

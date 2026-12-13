@@ -492,7 +492,7 @@ export class DenmarkPulseService {
       await Promise.allSettled([
         this.elpriser.todayAndTomorrow('DK2', now),
         this.fetchJson<{ records?: { CO2Emission?: number }[] }>(
-          `https://api.energidataservice.dk/dataset/CO2EmisProg?filter=${encodeURIComponent(JSON.stringify({ PriceArea: ['DK2'] }))}&sort=Minutes5DK%20DESC&limit=1`,
+          `https://api.energidataservice.dk/dataset/CO2EmisProg?start=${encodeURIComponent(currentHour.slice(0, 16))}&filter=${encodeURIComponent(JSON.stringify({ PriceArea: ['DK2'] }))}&sort=Minutes5DK%20ASC&limit=1`,
         ),
         this.fetchJson<{ current?: { sea_surface_temperature?: number | null; wave_height?: number | null } }>(
           'https://marine-api.open-meteo.com/v1/marine?latitude=55.656&longitude=12.648&current=sea_surface_temperature,wave_height&timezone=Europe%2FCopenhagen',

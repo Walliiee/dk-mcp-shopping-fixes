@@ -17,8 +17,19 @@ function renderActivity(a: HoldsportActivity): string {
 
 export function registerHoldsportTools(
   server: McpServer,
-  opts: { writeEnabled: boolean; clientFactory?: () => HoldsportClient },
+  opts: { writeEnabled: boolean; allowJoin?: boolean; allowDecline?: boolean; clientFactory?: () => HoldsportClient },
 ): void {
+  const allowJoin = opts.allowJoin ?? opts.writeEnabled;
+  const allowDecline = opts.allowDecline ?? opts.writeEnabled;
+  const writeSummary =
+    allowJoin && allowDecline
+      ? 'enabled'
+      : allowJoin
+        ? 'enabled (holdsport_join only)'
+        : allowDecline
+          ? 'enabled (holdsport_decline only)'
+          : 'disabled (read-only)';
+
   let cached: HoldsportClient | undefined;
   const getClient = () => {
     if (!cached) cached = opts.clientFactory ? opts.clientFactory() : HoldsportClient.fromEnv();
@@ -41,7 +52,7 @@ export function registerHoldsportTools(
           [
             `Holdsport login: ${c.username}`,
             `Teams (${teams.length}): ${teams.map((t) => `${t.name} [${t.id}]`).join(', ') || 'none'}`,
-            `Write tools: ${opts.writeEnabled ? 'enabled' : 'disabled (read-only)'}`,
+            `Write tools: ${writeSummary}`,
           ].join('\n'),
         );
       } catch (e) {
@@ -64,22 +75,38 @@ export function registerHoldsportTools(
       try {
         const c = getClient();
         const teams = await c.teams();
-        const cutoff = Date.now() + days * 86_400_000;
+        const nowMs = Date.now();
+        const cutoff = nowMs + days * 86_400_000;
         const out: string[] = [];
         for (const t of teams) {
-          const acts = (await c.activities(t.id)).filter((a) => !a.starttime || Date.parse(a.starttime) <= cutoff);
+          const acts = (await c.activities(t.id)).filter((a) => {
+            if (!a.starttime) return true;
+            const ts = Date.parse(a.starttime);
+            if (!Number.isFinite(ts)) return true;
+            return ts >= nowMs - 3_600_000 && ts <= cutoff;
+          });
           out.push(`## ${t.name} [${t.id}] (${acts.length} upcoming in ${days}d)`);
           out.push(...(acts.length ? acts.slice(0, 10).map(renderActivity) : ['- No upcoming activities.']));
         }
-        const msgs = await c.messages().catch(() => []);
+        const warnings: string[] = [];
+        const msgs = await c.messages().catch((err: unknown) => {
+          warnings.push(`Messages unavailable: ${err instanceof Error ? err.message : String(err)}`);
+          return [];
+        });
         const unreadMsgs = msgs.filter((m) => m.unread);
-        const rooms = await c.chatRooms().catch(() => []);
+        const rooms = await c.chatRooms().catch((err: unknown) => {
+          warnings.push(`Chat rooms unavailable: ${err instanceof Error ? err.message : String(err)}`);
+          return [];
+        });
         const unreadRooms = rooms.filter((r) => r.unread);
         if (unreadMsgs.length) {
           out.push('', `Unread messages (${unreadMsgs.length}):`, ...unreadMsgs.slice(0, 5).map((m) => `- ${m.sender} (${m.when}): ${m.subject || m.text.slice(0, 80)}`));
         }
         if (unreadRooms.length) {
           out.push('', `Unread chat rooms (${unreadRooms.length}):`, ...unreadRooms.slice(0, 5).map((r) => `- ${r.name}: ${r.last}`));
+        }
+        if (warnings.length) {
+          out.push('', ...warnings.map((w) => `Note: ${w}`));
         }
         return ok(out.join('\n') || 'No Holdsport teams or activities found.');
       } catch (e) {
@@ -146,64 +173,66 @@ export function registerHoldsportTools(
     },
   );
 
-  if (!opts.writeEnabled) return;
-
-  server.registerTool(
-    'holdsport_join',
-    {
-      title: 'Sign up (Tilmeld) for a Holdsport activity',
-      description: 'Sign up a member for a Holdsport activity. Previews first; pass confirm=true only after user approval.',
-      inputSchema: {
-        team: z.union([z.string(), z.number()]),
-        activityId: z.number().int().positive(),
-        user: z.union([z.string(), z.number()]).optional(),
-        confirm: z.boolean().optional(),
+  if (allowJoin) {
+    server.registerTool(
+      'holdsport_join',
+      {
+        title: 'Sign up (Tilmeld) for a Holdsport activity',
+        description: 'Sign up a member for a Holdsport activity. Previews first; pass confirm=true only after user approval.',
+        inputSchema: {
+          team: z.union([z.string(), z.number()]),
+          activityId: z.number().int().positive(),
+          user: z.union([z.string(), z.number()]).optional(),
+          confirm: z.boolean().optional(),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
       },
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    async ({ team, activityId, user, confirm }) => {
-      try {
-        const c = getClient();
-        const t = await c.findTeam(team);
-        const member = await c.resolveUser(t.id, user);
-        const act = await c.activity(t.id, activityId);
-        if (!confirm) {
-          return ok(`PREVIEW: Sign up ${memberName(member)} for "${act.name}" (${act.starttime ? formatCopenhagenDateTime(act.starttime) : '?'}) on ${t.name}. Pass confirm=true after user approval.`);
+      async ({ team, activityId, user, confirm }) => {
+        try {
+          const c = getClient();
+          const t = await c.findTeam(team);
+          const member = await c.resolveUser(t.id, user);
+          const act = await c.activity(t.id, activityId);
+          if (!confirm) {
+            return ok(`PREVIEW: Sign up ${memberName(member)} for "${act.name}" (${act.starttime ? formatCopenhagenDateTime(act.starttime) : '?'}) on ${t.name}. Pass confirm=true after user approval.`);
+          }
+          await c.join(activityId, member.id);
+          return ok(`Signed up ${memberName(member)} for "${act.name}" (${activityId}).`);
+        } catch (e) {
+          return fail(e);
         }
-        await c.join(activityId, member.id);
-        return ok(`Signed up ${memberName(member)} for "${act.name}" (${activityId}).`);
-      } catch (e) {
-        return fail(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    'holdsport_decline',
-    {
-      title: 'Decline (Afmeld) a Holdsport activity',
-      description: `Decline a Holdsport activity with a required reason (e.g. ${DECLINE_REASONS.join(', ')}). Previews first; pass confirm=true only after user approval.`,
-      inputSchema: {
-        team: z.union([z.string(), z.number()]),
-        activityId: z.number().int().positive(),
-        reason: z.string().min(1).describe(`Reason to decline, e.g. ${DECLINE_REASONS.join(', ')}`),
-        confirm: z.boolean().optional(),
       },
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    async ({ team, activityId, reason, confirm }) => {
-      try {
-        const c = getClient();
-        const t = await c.findTeam(team);
-        const act = await c.activity(t.id, activityId);
-        if (!confirm) {
-          return ok(`PREVIEW: Decline "${act.name}" (${act.starttime ? formatCopenhagenDateTime(act.starttime) : '?'}) on ${t.name} with reason "${reason}". Pass confirm=true after user approval.`);
+    );
+  }
+
+  if (allowDecline) {
+    server.registerTool(
+      'holdsport_decline',
+      {
+        title: 'Decline (Afmeld) a Holdsport activity',
+        description: `Decline a Holdsport activity with a required reason (e.g. ${DECLINE_REASONS.join(', ')}). Previews first; pass confirm=true only after user approval.`,
+        inputSchema: {
+          team: z.union([z.string(), z.number()]),
+          activityId: z.number().int().positive(),
+          reason: z.string().trim().min(1).describe(`Reason to decline, e.g. ${DECLINE_REASONS.join(', ')}`),
+          confirm: z.boolean().optional(),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+      },
+      async ({ team, activityId, reason, confirm }) => {
+        try {
+          const c = getClient();
+          const t = await c.findTeam(team);
+          const act = await c.activity(t.id, activityId);
+          if (!confirm) {
+            return ok(`PREVIEW: Decline "${act.name}" (${act.starttime ? formatCopenhagenDateTime(act.starttime) : '?'}) on ${t.name} with reason "${reason}". Pass confirm=true after user approval.`);
+          }
+          await c.decline(activityId, reason);
+          return ok(`Declined "${act.name}" (${activityId}) with reason "${reason}".`);
+        } catch (e) {
+          return fail(e);
         }
-        await c.decline(activityId, reason);
-        return ok(`Declined "${act.name}" (${activityId}) with reason "${reason}".`);
-      } catch (e) {
-        return fail(e);
-      }
-    },
-  );
+      },
+    );
+  }
 }

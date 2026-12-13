@@ -28,15 +28,19 @@ export interface ParsedParagraf {
   text: string;
 }
 
+function safeCodePoint(cp: number, fallback: string): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : fallback;
+}
+
 function decodeXmlEntities(s: string): string {
   return s
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    .replace(/&#(\d+);/g, (m, n) => safeCodePoint(Number(n), m))
+    .replace(/&#x([0-9a-fA-F]+);/g, (m, h) => safeCodePoint(parseInt(h, 16), m))
+    .replace(/&amp;/g, '&');
 }
 
 function stripXmlTags(s: string): string {
@@ -60,8 +64,8 @@ export function parseParagraffer(xml: string): ParsedParagraf[] {
     const block = m[1]!;
     const expMatch = block.match(/<Explicatus>([\s\S]*?)<\/Explicatus>/);
     const label = expMatch ? stripXmlTags(expMatch[1]!).replace(/\s+/g, ' ') : '';
-    const numMatch = label.match(/§\s*([0-9]+[a-z]?)/i);
-    const number = numMatch ? numMatch[1]!.toLowerCase() : label;
+    const numMatch = label.match(/§\s*([0-9]+(?:\s*[a-zæøå]{1,2})?)/i);
+    const number = numMatch ? numMatch[1]!.replace(/\s+/g, '').toLowerCase() : label;
     const text = stripXmlTags(block);
     if (text) out.push({ number, label: label || `§ ${number}`, text });
   }
@@ -113,7 +117,11 @@ export class LoveClient {
   }
 
   async fetchXml(eliLink: string): Promise<{ url: string; title: string; paragraffer: ParsedParagraf[] }> {
-    const cleanPath = eliLink.trim().replace(/^https?:\/\/www\.retsinformation\.dk/i, '').replace(/\/xml$/i, '');
+    const cleanPath = eliLink
+      .trim()
+      .replace(/^https?:\/\/www\.retsinformation\.dk/i, '')
+      .replace(/\/xml\/?$/i, '')
+      .replace(/\/+$/, '');
     if (!/^\/eli\/[a-z0-9/_-]+$/i.test(cleanPath) || cleanPath.includes('..') || cleanPath.includes('//')) {
       throw new Error(`Expected an ELI link starting with "/eli/" (from love_search), got "${eliLink}".`);
     }

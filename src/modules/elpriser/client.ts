@@ -5,10 +5,11 @@
  * No API key, no login, zero PII — safe for both local use and hosted read-only mode.
  */
 
-import { copenhagenYmd } from '../../core/format.js';
+import { copenhagenYmd, currentCopenhagenHourDk } from '../../core/format.js';
 import { setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
 
 const ENDPOINT = 'https://api.energidataservice.dk/dataset/DayAheadPrices';
+const CO2_ENDPOINT = 'https://api.energidataservice.dk/dataset/CO2EmisProg';
 const CACHE_TTL_MS = 15 * 60_000;
 
 export type PriceArea = 'DK1' | 'DK2';
@@ -19,6 +20,11 @@ export interface HourlyPrice {
   priceArea: PriceArea;
   dkkPerKwh: number;
   eurPerMwh?: number;
+}
+
+export interface HourlyCo2 {
+  hourDk: string;
+  gCo2: number;
 }
 
 interface ApiRecord {
@@ -34,26 +40,32 @@ interface CacheEntry {
   records: HourlyPrice[];
 }
 
+function addCalendarDays(ymd: string, delta: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + delta)).toISOString().slice(0, 10);
+}
+
 /** Aggregate 15-minute DayAheadPrices slots into hourly DKK/kWh averages. */
 export function aggregateHourly(area: PriceArea, raw: ApiRecord[]): HourlyPrice[] {
-  const buckets = new Map<string, { hourUtc: string; sumDkk: number; sumEur: number; eurCount: number; count: number }>();
+  const buckets = new Map<string, { hourDk: string; hourUtc: string; sumDkk: number; sumEur: number; eurCount: number; count: number }>();
   for (const r of raw) {
     if (!r.TimeDK || typeof r.DayAheadPriceDKK !== 'number') continue;
     const hourDk = `${r.TimeDK.slice(0, 13)}:00:00`;
     const hourUtc = r.TimeUTC ? `${r.TimeUTC.slice(0, 13)}:00:00` : '';
-    const b = buckets.get(hourDk) ?? { hourUtc, sumDkk: 0, sumEur: 0, eurCount: 0, count: 0 };
+    const bucketKey = hourUtc ? `${hourUtc}|${hourDk}` : hourDk;
+    const b = buckets.get(bucketKey) ?? { hourDk, hourUtc, sumDkk: 0, sumEur: 0, eurCount: 0, count: 0 };
     b.sumDkk += r.DayAheadPriceDKK;
     if (typeof r.DayAheadPriceEUR === 'number') {
       b.sumEur += r.DayAheadPriceEUR;
       b.eurCount += 1;
     }
     b.count += 1;
-    buckets.set(hourDk, b);
+    buckets.set(bucketKey, b);
   }
-  return Array.from(buckets.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([hourDk, b]) => ({
-      hourDk,
+  return Array.from(buckets.values())
+    .sort((a, b) => (a.hourUtc && b.hourUtc ? a.hourUtc.localeCompare(b.hourUtc) : a.hourDk.localeCompare(b.hourDk)))
+    .map((b) => ({
+      hourDk: b.hourDk,
       hourUtc: b.hourUtc,
       priceArea: area,
       dkkPerKwh: Math.round((b.sumDkk / b.count / 1000) * 1000) / 1000,
@@ -63,6 +75,7 @@ export function aggregateHourly(area: PriceArea, raw: ApiRecord[]): HourlyPrice[
 
 export class ElpriserClient {
   private cache = new Map<string, CacheEntry>();
+  private co2Cache = new Map<string, { at: number; records: HourlyCo2[] }>();
 
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
@@ -72,7 +85,7 @@ export class ElpriserClient {
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.records;
 
     const filter = JSON.stringify({ PriceArea: [area] });
-    // 48 hours * 4 slots/hour = 192 slots max
+    // 48 hours * 4 slots/hour = 192 slots max (+4 on fall-back DST)
     const url = `${ENDPOINT}?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}&filter=${encodeURIComponent(filter)}&sort=TimeDK%20ASC&limit=250`;
     const res = await this.fetchImpl(url, withTimeoutInit({ headers: { accept: 'application/json' } }));
     if (!res.ok) throw new Error(`Energi Data Service answered HTTP ${res.status}`);
@@ -84,9 +97,36 @@ export class ElpriserClient {
 
   async todayAndTomorrow(area: PriceArea, now: Date = new Date()): Promise<HourlyPrice[]> {
     const start = copenhagenYmd(now);
-    const endDate = new Date(now.getTime() + 48 * 3600_000);
-    const end = copenhagenYmd(endDate);
+    const end = addCalendarDays(start, 2);
     return this.fetchPrices(area, start, end);
+  }
+
+  async co2Prognosis(area: PriceArea, now: Date = new Date()): Promise<HourlyCo2[]> {
+    const startHour = currentCopenhagenHourDk(now);
+    const key = `${area}:${startHour}`;
+    const hit = this.co2Cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.records;
+
+    const filter = encodeURIComponent(JSON.stringify({ PriceArea: [area] }));
+    const startParam = startHour.slice(0, 16);
+    const url = `${CO2_ENDPOINT}?start=${encodeURIComponent(startParam)}&filter=${filter}&sort=Minutes5DK%20ASC&limit=144`;
+    const res = await this.fetchImpl(url, withTimeoutInit({ headers: { accept: 'application/json' } }));
+    if (!res.ok) throw new Error(`Energinet CO2EmisProg answered HTTP ${res.status}`);
+    const data = (await res.json()) as { records?: { Minutes5DK?: string; CO2Emission?: number }[] };
+    const buckets = new Map<string, { sum: number; count: number }>();
+    for (const r of data.records ?? []) {
+      if (!r.Minutes5DK || typeof r.CO2Emission !== 'number') continue;
+      const h = `${r.Minutes5DK.slice(0, 13)}:00:00`;
+      const b = buckets.get(h) ?? { sum: 0, count: 0 };
+      b.sum += r.CO2Emission;
+      b.count += 1;
+      buckets.set(h, b);
+    }
+    const hourly = Array.from(buckets.entries())
+      .map(([hourDk, b]) => ({ hourDk, gCo2: Math.round(b.sum / b.count) }))
+      .sort((a, b) => a.hourDk.localeCompare(b.hourDk));
+    setBoundedCache(this.co2Cache, key, { at: Date.now(), records: hourly }, 32);
+    return hourly;
   }
 }
 
@@ -119,11 +159,13 @@ export function findCheapestWindow(prices: HourlyPrice[], hours: number, fromHou
   return best;
 }
 
-function nextHourLabel(hourDk: string): string {
+export function nextHourLabel(hourDk: string): string {
   const m = hourDk.match(/^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/);
   if (!m) return hourDk;
-  const h = (Number(m[2]) + 1) % 24;
-  return `${m[1]}T${String(h).padStart(2, '0')}:${m[3]}:00`;
+  const hRaw = Number(m[2]) + 1;
+  const datePart = hRaw >= 24 ? addCalendarDays(m[1]!, 1) : m[1]!;
+  const h = hRaw % 24;
+  return `${datePart}T${String(h).padStart(2, '0')}:${m[3]}:00`;
 }
 
 export function formatHourShort(hourDk: string): string {

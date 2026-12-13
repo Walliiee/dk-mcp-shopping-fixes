@@ -5,7 +5,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { formatDkk } from '../../core/format.js';
+import { copenhagenYmd, formatDkk } from '../../core/format.js';
 import { fail, ok } from '../../core/result.js';
 import { normalizeTransaction, summarizeSpending } from './analytics.js';
 import { EnableBankingClient, maskIban } from './client.js';
@@ -49,7 +49,12 @@ function resolveAccount(sessions: BankSessionRecord[], query?: string): { sessio
 }
 
 function ymdDaysAgo(days: number): string {
-  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  return copenhagenYmd(new Date(Date.now() - days * 86_400_000));
+}
+
+function formatMoney(amount: number, currency = 'DKK'): string {
+  if (!Number.isFinite(amount)) return `? ${currency}`;
+  return currency === 'DKK' ? formatDkk(amount) : `${amount.toFixed(2)} ${currency}`;
 }
 
 export function registerBankTools(server: McpServer): void {
@@ -176,7 +181,7 @@ export function registerBankTools(server: McpServer): void {
             .map((b) => {
               const amt = Number(b.balance_amount?.amount ?? NaN);
               const cur = b.balance_amount?.currency ?? acc.currency ?? 'DKK';
-              const formatted = cur === 'DKK' ? formatDkk(amt) : `${amt.toFixed(2)} ${cur}`;
+              const formatted = formatMoney(amt, cur);
               return `${b.balance_type ?? 'balance'}: ${formatted}`;
             })
             .join(' | ');
@@ -221,7 +226,7 @@ export function registerBankTools(server: McpServer): void {
         const shown = list.slice(0, limit);
         const lines = shown.map(
           (t) =>
-            `- ${t.date} | ${t.amount < 0 ? '-' : '+'}${formatDkk(Math.abs(t.amount))} | ${t.merchant} [${t.category}]${t.note && t.note !== t.merchant ? ` — ${t.note.slice(0, 70)}` : ''}`,
+            `- ${t.date} | ${t.amount < 0 ? '-' : '+'}${formatMoney(Math.abs(t.amount), t.currency || target.account.currency || 'DKK')} | ${t.merchant} [${t.category}]${t.note && t.note !== t.merchant ? ` — ${t.note.slice(0, 70)}` : ''}`,
         );
         return ok(
           [
@@ -257,21 +262,22 @@ export function registerBankTools(server: McpServer): void {
         const raw = await client.transactions(target.account.uid, { dateFrom: from });
         if (!raw.length) return ok(`No transactions found since ${from}.`);
         const s = summarizeSpending(raw);
+        const cur = s.currency || target.account.currency || 'DKK';
         const lines = [
           `Spending summary for ${target.session.bankName} — ${target.account.name || 'Account'} (last ${days} days, ${raw.length} transactions):`,
-          `Outflow: -${formatDkk(s.totalOutflow)} | Inflow: +${formatDkk(s.totalInflow)} | Net: ${s.net >= 0 ? '+' : '-'}${formatDkk(Math.abs(s.net))}`,
+          `Outflow: -${formatMoney(s.totalOutflow, cur)} | Inflow: +${formatMoney(s.totalInflow, cur)} | Net: ${s.net >= 0 ? '+' : '-'}${formatMoney(Math.abs(s.net), cur)}`,
           '',
           'By category:',
-          ...s.byCategory.map((c) => `- ${c.category}: ${formatDkk(c.total)} (${c.count} tx)`),
+          ...s.byCategory.map((c) => `- ${c.category}: ${formatMoney(c.total, cur)} (${c.count} tx)`),
           '',
           'Top merchants:',
-          ...s.topMerchants.slice(0, 8).map((m) => `- ${m.merchant}: ${formatDkk(m.total)} (${m.count}x)`),
+          ...s.topMerchants.slice(0, 8).map((m) => `- ${m.merchant}: ${formatMoney(m.total, cur)} (${m.count}x)`),
         ];
         if (s.recurring.length) {
           lines.push(
             '',
             'Suspected recurring subscriptions:',
-            ...s.recurring.slice(0, 10).map((r) => `- ${r.merchant}: ~${formatDkk(r.avgAmount)}/mo (seen in ${r.months} months)`),
+            ...s.recurring.slice(0, 10).map((r) => `- ${r.merchant}: ~${formatMoney(r.avgAmount, cur)}/mo (seen in ${r.months} months)`),
           );
         }
         return ok(lines.join('\n'));

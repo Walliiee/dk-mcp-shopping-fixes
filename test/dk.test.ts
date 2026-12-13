@@ -11,8 +11,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
   ALL_SERVICES,
+  isPersonalServiceConfigured,
   isWriteEnabled,
   parseEnabledServices,
+  parseHoldsportWriteSetting,
   parsePublicSelection,
   parseServerMode,
   PUBLIC_BUNDLES,
@@ -38,7 +40,7 @@ import {
 import { renderCompany } from '../src/modules/cvr/client.js';
 import { Http as DbaHttp } from '../src/modules/dba/http.js';
 import { DstClient } from '../src/modules/dst/client.js';
-import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
+import { aggregateHourly, ElpriserClient, findCheapestWindow, nextHourLabel } from '../src/modules/elpriser/client.js';
 import { FolketingetClient } from '../src/modules/folketinget/client.js';
 import { GulogGratisClient, parseGgListingHtml, parseGgSearchHtml } from '../src/modules/guloggratis/client.js';
 import { registerHavTools } from '../src/modules/hav/tools.js';
@@ -74,6 +76,7 @@ import { UdbudClient } from '../src/modules/udbud/client.js';
 import { UdinaturenClient } from '../src/modules/udinaturen/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
 import { DenmarkPulseService, PUBLIC_TOOL_TO_MODULE, PublicStatsStore } from '../src/stats.js';
+import { renderLandingHtml } from '../src/ui/landing.js';
 import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
@@ -3062,6 +3065,247 @@ test('all 10 new cross-service tool flows execute cleanly via MCP prompts/get (p
     await localServer.close();
   }
 });
+
+test('audit regressions: compact prompts, granular write flags, env aliases, and module fixes', async () => {
+  // 1. Compact local server exposes dk_week_overview + DBA prompts (sell_item, triage_messages)
+  const compactServer = createServer({
+    mode: 'compact',
+    services: new Set(['dba', 'kalender']),
+    includeUnconfigured: true,
+    env: { DBA_ENABLE_WRITE: '1' },
+  });
+  const [cTx, sTx] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'test-compact-prompts', version: '1.0.0' });
+  await Promise.all([compactServer.connect(sTx), client.connect(cTx)]);
+  try {
+    const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
+    for (const expected of ['dk_week_overview', 'sell_item', 'triage_messages', 'kids_week_prep', 'smart_buy_check']) {
+      assert.ok(prompts.includes(expected), `compact local server missing prompt ${expected}`);
+    }
+  } finally {
+    await client.close();
+    await compactServer.close();
+  }
+
+  // 2. Granular HOLDSPORT_ENABLE_WRITE=join|decline and AULA_ENABLE_WRITE=all
+  assert.deepEqual(parseHoldsportWriteSetting('join'), { writeEnabled: true, allowJoin: true, allowDecline: false });
+  assert.deepEqual(parseHoldsportWriteSetting('decline'), { writeEnabled: true, allowJoin: false, allowDecline: true });
+  assert.deepEqual(parseHoldsportWriteSetting('1'), { writeEnabled: true, allowJoin: true, allowDecline: true });
+  assert.deepEqual(parseHoldsportWriteSetting('false'), { writeEnabled: false, allowJoin: false, allowDecline: false });
+  assert.equal(isWriteEnabled('aula', { AULA_ENABLE_WRITE: 'all' }), true);
+  assert.equal(isWriteEnabled('holdsport', { HOLDSPORT_ENABLE_WRITE: 'join' }), true);
+  assert.equal(isWriteEnabled('dba', { DBA_ENABLE_WRITE: '0', DK_ENABLE_WRITE: '1' }), false);
+
+  const hsJoinServer = createServer({
+    services: new Set(['holdsport']),
+    includeUnconfigured: true,
+    env: { HOLDSPORT_ENABLE_WRITE: 'join' },
+  });
+  const [hsCTx, hsSTx] = InMemoryTransport.createLinkedPair();
+  const hsClient = new Client({ name: 'test-hs-join', version: '1.0.0' });
+  await Promise.all([hsJoinServer.connect(hsSTx), hsClient.connect(hsCTx)]);
+  try {
+    const tools = (await hsClient.listTools()).tools.map((t) => t.name);
+    assert.ok(tools.includes('holdsport_join'), 'HOLDSPORT_ENABLE_WRITE=join must register holdsport_join');
+    assert.ok(!tools.includes('holdsport_decline'), 'HOLDSPORT_ENABLE_WRITE=join must NOT register holdsport_decline');
+  } finally {
+    await hsClient.close();
+    await hsJoinServer.close();
+  }
+
+  const aulaAllServer = createServer({
+    services: new Set(['aula']),
+    includeUnconfigured: true,
+    env: { AULA_ENABLE_WRITE: 'all' },
+  });
+  const [aCTx, aSTx] = InMemoryTransport.createLinkedPair();
+  const aClient = new Client({ name: 'test-aula-all', version: '1.0.0' });
+  await Promise.all([aulaAllServer.connect(aSTx), aClient.connect(aCTx)]);
+  try {
+    const tools = (await aClient.listTools()).tools.map((t) => t.name);
+    for (const w of ['aula_report_sick', 'aula_set_pickup', 'aula_mark_read', 'aula_answer_invitation']) {
+      assert.ok(tools.includes(w), `AULA_ENABLE_WRITE=all must register ${w}`);
+    }
+  } finally {
+    await aClient.close();
+    await aulaAllServer.close();
+  }
+
+  // 3. ENABLE_BANKING_* alias parity
+  assert.equal(
+    isPersonalServiceConfigured('bank', { ENABLE_BANKING_APP_ID: 'app-1', ENABLE_BANKING_PRIVATE_KEY_PATH: '/tmp/key.pem' }),
+    true,
+  );
+  assert.equal(
+    isPersonalServiceConfigured('bank', { ENABLEBANKING_APP_ID: 'app-1', ENABLEBANKING_PRIVATE_KEY_PATH: '/tmp/key.pem' }),
+    true,
+  );
+
+  // 4. Affald word-boundary matching: "kabler" & "æble" must NOT match "ble" (Restaffald)
+  const cableRes = sortDanishWaste('kabler');
+  assert.ok(cableRes.length > 0 && cableRes[0]!.fraction.startsWith('Elektronikaffald'), `expected Elektronikaffald, got ${cableRes[0]?.fraction}`);
+  const appleRes = sortDanishWaste('æble');
+  assert.ok(appleRes.length > 0 && appleRes[0]!.fraction.startsWith('Madaffald'), `expected Madaffald, got ${appleRes[0]?.fraction}`);
+
+  // 5. Elpriser nextHourLabel midnight date rollover
+  assert.equal(nextHourLabel('2026-12-13T23:00:00'), '2026-12-14T00:00:00');
+  assert.equal(nextHourLabel('2026-12-31T23:00:00'), '2027-01-01T00:00:00');
+
+  // 6. Havneguide comma decimal depth & Storebælt FAQ false-positive wind guard & Bibliotek CQL quoting
+  const havne = parseHavneguideHtml(
+    `<html><script type="application/json" data-drupal-selector="drupal-settings-json">${JSON.stringify({
+      havneguide: {
+        filters: { data: { regioner: [{ id: 1, name: 'Fyn' }], faciliteter: [] } },
+        harbors: {
+          data: [{ id: 1, name: 'Test Havn', region_id: 1, depth: '2,5', lat: 55.3, lng: 10.4, facility_type_ids: [], url: '/havn/test-havn' }],
+        },
+      },
+    })}</script></html>`,
+  );
+  assert.equal(havne[0]?.depthM, 2.5);
+
+  const sb = parseStorebaeltHtml(
+    '<html><body><div class="status">Broen er åben · Normal trafik</div><div class="faq">Ved blæst over 15 m/s frarådes kørsel med vindfølsomme køretøjer.</div></body></html>',
+  );
+  assert.doesNotMatch(sb.status, /vindfølsomme|frarådes/i);
+
+  const cql = buildCqlQuery('rock and roll');
+  assert.match(cql, /"and"/);
+
+  // 7. CO2EmisProg uses YYYY-MM-DDTHH:MM (no seconds) and EnergiClient falls back to DT_C_01 when D03 top-200 has only commercial rows
+  let co2Url = '';
+  const co2Client = new ElpriserClient((async (u: string | URL) => {
+    co2Url = String(u);
+    return new Response(JSON.stringify({ records: [{ Minutes5DK: '2026-12-13T12:00:00', CO2Emission: 95 }] }), { status: 200 });
+  }) as unknown as typeof fetch);
+  const co2 = await co2Client.co2Prognosis('DK2', new Date('2026-12-13T11:05:00Z'));
+  assert.match(co2Url, /start=2026-12-13T12%3A00(&|$)/);
+  assert.equal(co2[0]?.gCo2, 95);
+
+  const energiCalls: string[] = [];
+  const energiClient = new EnergiClient((async (u: string | URL) => {
+    const s = String(u);
+    energiCalls.push(s);
+    if (s.includes('Nettarif%20C') && s.includes('Radius')) {
+      return new Response(
+        JSON.stringify({
+          records: [
+            {
+              ChargeOwner: 'Radius Elnet A/S',
+              ChargeType: 'D03',
+              ChargeTypeCode: 'DT_C_01',
+              Note: 'Nettarif C',
+              ValidFrom: '2026-10-01T00:00:00',
+              ValidTo: '2027-01-01T00:00:00',
+              Price1: 0.1062,
+              Price18: 0.9556,
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (s.includes('Note')) {
+      return new Response(JSON.stringify({ records: [] }), { status: 200 });
+    }
+    return new Response(
+      JSON.stringify({
+        records: [
+          {
+            ChargeOwner: 'Custom Elnet A/S',
+            ChargeType: 'D03',
+            ChargeTypeCode: 'C_01',
+            Note: 'Privat 0,4 kV',
+            ValidFrom: '2026-10-01T00:00:00',
+            ValidTo: '2027-04-01T00:00:00',
+            Price1: 0.12,
+            Price18: 0.85,
+          },
+        ],
+      }),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch);
+  const tariff = await energiClient.lookupNettarif('Nordhavn', new Date('2026-12-13T11:00:00Z'));
+  assert.equal(energiCalls.length, 1, 'Radius Nettarif C should resolve in a single DatahubPricelist request');
+  assert.equal(tariff?.chargeTypeCode, 'DT_C_01');
+  assert.equal(tariff?.note, 'Nettarif C');
+
+  const customTariff = await energiClient.lookupNettarif('Custom Elnet A/S', new Date('2026-12-13T11:00:00Z'));
+  assert.equal(energiCalls.length, 3, 'DSO with custom Note should fall back cleanly to unfiltered D03');
+  assert.equal(customTariff?.note, 'Privat 0,4 kV');
+});
+
+test('audit regressions: local setup UI EN/DA civic preset, empty services guard, localized callback, and landing canonicalOrigin', async () => {
+  const setupServer = createLocalSetupApp(0);
+  await new Promise<void>((resolve) => setupServer.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = setupServer.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // EN & DA local setup pages both include civic preset and Vary: Accept-Language
+    const enRes = await fetch(`${base}/?lang=en`);
+    assert.equal(enRes.status, 200);
+    assert.match(enRes.headers.get('vary') ?? '', /Accept-Language/i);
+    const enHtml = await enRes.text();
+    assert.ok(enHtml.includes('data-local-preset="civic"'));
+    assert.ok(enHtml.includes('Civic'));
+
+    const daRes = await fetch(`${base}/?lang=da`);
+    assert.equal(daRes.status, 200);
+    assert.match(daRes.headers.get('vary') ?? '', /Accept-Language/i);
+    const daHtml = await daRes.text();
+    assert.ok(daHtml.includes('data-local-preset="civic"'));
+    assert.ok(daHtml.includes('Samfund'));
+
+    // Localized /callback/enablebanking errors in EN and DA
+    const cbEn = await fetch(`${base}/callback/enablebanking?error=access_denied`, {
+      headers: { 'accept-language': 'en-US,en;q=0.9' },
+    });
+    assert.equal(cbEn.status, 400);
+    assert.match(cbEn.headers.get('vary') ?? '', /Accept-Language/i);
+    const cbEnBody = await cbEn.text();
+    assert.match(cbEnBody, /lang="en"/i);
+    assert.match(cbEnBody, /Bank authorization was cancelled or failed/i);
+
+    const cbDa = await fetch(`${base}/callback/enablebanking?error=access_denied`, {
+      headers: { 'accept-language': 'da-DK,da;q=0.9' },
+    });
+    assert.equal(cbDa.status, 400);
+    assert.match(cbDa.headers.get('vary') ?? '', /Accept-Language/i);
+    const cbDaBody = await cbDa.text();
+    assert.match(cbDaBody, /lang="da"/i);
+    assert.match(cbDaBody, /annulleret|fejlede/i);
+
+    // Reject empty services array on /api/setup/desktop
+    const csrfMatch = enHtml.match(/const CSRF_TOKEN = "([a-f0-9]+)"/);
+    assert.ok(csrfMatch?.[1]);
+    const emptyRes = await fetch(`${base}/api/setup/desktop`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: base,
+        'x-dk-csrf-token': csrfMatch[1],
+      },
+      body: JSON.stringify({ services: [] }),
+    });
+    assert.equal(emptyRes.status, 400);
+  } finally {
+    await new Promise<void>((resolve) => setupServer.close(() => resolve()));
+  }
+
+  // Landing page uses canonicalOrigin for /install.sh and includes updated tool lists in both EN & DA
+  for (const lang of ['en', 'da'] as const) {
+    const html = renderLandingHtml({
+      mcpUrl: 'https://staging.example.dk/mcp',
+      version: '0.2.0',
+      lang,
+      explicitLang: lang,
+    });
+    assert.ok(html.includes('curl -fsSL https://staging.example.dk/install.sh | sh'), `missing canonicalOrigin install.sh in ${lang}`);
+    assert.ok(html.includes('dba_status') && html.includes('aula_download'), `missing updated modal tools in ${lang}`);
+  }
+});
+
 
 
 

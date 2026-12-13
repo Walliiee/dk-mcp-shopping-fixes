@@ -130,9 +130,9 @@ export function parseUcpMcpPayload(rawText: string): Record<string, unknown> {
     const dataLine = trimmed
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .find((l) => l.startsWith('data: '));
+      .find((l) => /^data:\s*\{/.test(l));
     if (!dataLine) throw new Error('Komplett UCP returned an unreadable response.');
-    envelope = JSON.parse(dataLine.slice(6));
+    envelope = JSON.parse(dataLine.replace(/^data:\s*/, ''));
   }
   const obj = envelope as {
     error?: { message?: string };
@@ -162,19 +162,25 @@ export function parseAlgoliaKeyExpiryMs(apiKey: string): number | undefined {
 export function stripHtml(raw: string | undefined, maxLen = 700): string | undefined {
   if (!raw) return undefined;
   const cleaned = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|h[1-6]|li|div)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => {
+      const code = Number.parseInt(h, 16);
+      return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+    })
     .replace(/&#(\d+);/g, (_, n: string) => {
       const code = Number.parseInt(n, 10);
       return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
     })
+    .replace(/&amp;/gi, '&')
     .replace(/[ \t]+/g, ' ')
     .replace(/[ \t]*\n[ \t]*/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
@@ -205,7 +211,12 @@ function normalizePrisjagtUrl(pathName: string | undefined, id: string | number)
 function normalizePowerUrl(rawPath: string | undefined, id: string | number): string {
   if (!rawPath) return `${POWER_ORIGIN}/p-${id}/`;
   if (rawPath.startsWith('/')) return `${POWER_ORIGIN}${rawPath}`;
-  if (rawPath.startsWith(POWER_ORIGIN)) return rawPath;
+  try {
+    const u = new URL(rawPath);
+    if (u.origin === POWER_ORIGIN) return u.href;
+  } catch {
+    // fall through
+  }
   return `${POWER_ORIGIN}/p-${id}/`;
 }
 

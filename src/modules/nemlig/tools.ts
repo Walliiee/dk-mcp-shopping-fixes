@@ -30,8 +30,9 @@ export function registerNemligTools(
     },
     async ({ query, limit, organicOnly }) => {
       try {
-        let hits = await getClient().search(query, limit);
-        if (organicOnly) hits = hits.filter((p) => p.organic);
+        const fetchLimit = organicOnly ? Math.min(60, limit * 3) : limit;
+        let hits = await getClient().search(query, fetchLimit);
+        if (organicOnly) hits = hits.filter((p) => p.organic).slice(0, limit);
         if (!hits.length) return ok(`No Nemlig products found for "${query}"${organicOnly ? ' (organic only)' : ''}.`);
         const lines = hits.map(
           (p) =>
@@ -105,7 +106,7 @@ export function registerNemligTools(
         productId: z.number().int().positive(),
         quantity: z.number().int().min(0).max(50),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
     async ({ productId, quantity }) => {
       try {
@@ -128,11 +129,12 @@ export function registerNemligTools(
     async ({ confirm }) => {
       try {
         const b = await getClient().basket();
-        if (!b.lines.length) return ok('Your Nemlig basket is already empty.');
+        const removableCount = b.lines.filter((l) => l.productId > 0).length;
+        if (!removableCount) return ok('Your Nemlig basket is already empty.');
         if (!confirm) {
-          return ok(`PREVIEW: This will remove all ${b.lines.length} items from your Nemlig basket. Pass confirm=true after the user confirms.`);
+          return ok(`PREVIEW: This will remove all ${removableCount} items from your Nemlig basket. Pass confirm=true after the user confirms.`);
         }
-        const removed = await getClient().clear();
+        const removed = await getClient().clear(b);
         return ok(`Cleared ${removed} items from your Nemlig basket.`);
       } catch (e) {
         return fail(e);

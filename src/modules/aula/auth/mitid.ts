@@ -109,15 +109,20 @@ export class MitidClient {
   /** Cancels in-flight requests, including the ~25 s app long-poll. */
   private signal?: AbortSignal;
 
-  private constructor(http: HttpClient, aux: { clientHash: string; authenticationSessionId: string }) {
+  private constructor(http: HttpClient, aux: { clientHash: string; authenticationSessionId: string }, signal?: AbortSignal) {
     this.http = http;
     this.clientHash = aux.clientHash;
     this.sessionId = aux.authenticationSessionId;
+    this.signal = signal;
   }
 
-  static async start(http: HttpClient, aux: { clientHash: string; authenticationSessionId: string }): Promise<MitidClient> {
-    const client = new MitidClient(http, aux);
-    const res = await http.request(urls.session(client.sessionId));
+  static async start(
+    http: HttpClient,
+    aux: { clientHash: string; authenticationSessionId: string },
+    signal?: AbortSignal,
+  ): Promise<MitidClient> {
+    const client = new MitidClient(http, aux, signal);
+    const res = await http.request(urls.session(client.sessionId), signal ? { signal } : {});
     if (res.status !== 200) throw new MitidError(`MitID session lookup failed (HTTP ${res.status})`);
     const s = JSON.parse(res.body) as typeof client.ctx;
     client.ctx = {
@@ -147,7 +152,8 @@ export class MitidClient {
 
   /** Drive the MitID app: show QR/OTP via `onPrompt` until the user approves. */
   async approveWithApp(onPrompt: (p: AppPrompt) => void, opts: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<void> {
-    this.signal = opts.signal;
+    if (opts.signal) this.signal = opts.signal;
+    const signal = this.signal;
     await this.select('APP');
     const asid = this.cur().authenticatorSessionId;
     const init = await this.json(urls.app(asid, 'init-auth'), {});
@@ -161,7 +167,7 @@ export class MitidClient {
     let lastOtp = '';
     let failures = 0;
     for (;;) {
-      if (opts.signal?.aborted) throw new MitidError('Login cancelled.');
+      if (signal?.aborted) throw new MitidError('Login cancelled.');
       if (Date.now() > deadline) throw new MitidError('Timed out waiting for MitID app approval.');
       let poll: { status: number; body: string };
       try {
@@ -208,7 +214,7 @@ export class MitidClient {
         default:
           throw new MitidError(`Unexpected MitID app status: ${p.status}`);
       }
-      await sleep(1000, opts.signal);
+      await sleep(1000, signal);
     }
   }
 
@@ -310,7 +316,10 @@ export class MitidClient {
   /** Exchange the completed MitID session for the authorization code NemLog-in wants. */
   async finalize(): Promise<string> {
     if (!this.finalizationSessionId) throw new MitidError('MitID finalize called before approval.');
-    const res = await this.http.request(urls.finalization(this.finalizationSessionId), { method: 'PUT' });
+    const res = await this.http.request(urls.finalization(this.finalizationSessionId), {
+      method: 'PUT',
+      ...(this.signal ? { signal: this.signal } : {}),
+    });
     if (res.status !== 200) throw new MitidError(`MitID finalization failed (HTTP ${res.status})`);
     const code = (JSON.parse(res.body) as { authorizationCode?: string }).authorizationCode;
     if (!code) throw new MitidError('MitID finalization returned no authorization code.');
@@ -399,11 +408,16 @@ function safeJson<T>(text: string): T | null {
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(new MitidError('Login cancelled.'));
   return new Promise((resolve, reject) => {
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => {
+    const onAbort = () => {
       clearTimeout(t);
       reject(new MitidError('Login cancelled.'));
-    }, { once: true });
+    };
+    const t = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 }

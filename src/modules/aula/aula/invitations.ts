@@ -125,14 +125,20 @@ export function toInvitation(e: RawInvitationEvent, family: Family, label: (c: C
     children,
     seatsAsked: !!e.doRequestNumberOfParticipants,
     ...(max > 0 ? { seatsLeft: Math.max(0, max - Math.max(0, e.actualNumberOfParticipants ?? 0) + adults + children) } : {}),
-    repeating: e.repeating !== undefined && e.repeating !== null,
-    timeslots: e.timeSlot !== undefined && e.timeSlot !== null,
+    repeating: hasFeature(e.repeating),
+    timeslots: hasFeature(e.timeSlot),
     ...(where ? { where } : {}),
     ...(from ? { from } : {}),
     ...(invited ? { invited: oneLine(invited, 200) } : {}),
     about: (e.belongsToProfiles ?? []).map((id) => byId.get(id)).filter((c): c is Child => !!c).map(label),
     ...(desc ? { description: oneLine(htmlToText(desc), 600) } : {}),
   };
+}
+
+function hasFeature(v: unknown): boolean {
+  if (!v) return false;
+  if (Array.isArray(v)) return v.length > 0;
+  return true;
 }
 
 export async function getInvitationEvent(client: AulaClient, eventId: number): Promise<RawInvitationEvent> {

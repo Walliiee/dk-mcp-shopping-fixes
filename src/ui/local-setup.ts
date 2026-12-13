@@ -77,6 +77,7 @@ const LOCAL_COPY: Record<
     presetHome: string;
     presetNature: string;
     presetLegal: string;
+    presetCivic: string;
     presetClear: string;
     compactToggleLabel: string;
     meterModsWord: string;
@@ -89,6 +90,7 @@ const LOCAL_COPY: Record<
     saveDesktop: string;
     copyMcpJson: string;
     copiedMcpJson: string;
+    noServicesSelected: string;
     verifiedPrefix: string;
     verifiedSuffix: string;
     verifyFailed: string;
@@ -131,6 +133,7 @@ const LOCAL_COPY: Record<
     presetHome: 'Home',
     presetNature: 'Nature',
     presetLegal: 'Legal',
+    presetCivic: 'Civic',
     presetClear: 'Clear',
     compactToggleLabel:
       'Compact 2-tool router mode (DK_MODE=compact — ~430 tokens upfront, reaches every enabled module on demand)',
@@ -145,6 +148,7 @@ const LOCAL_COPY: Record<
     saveDesktop: 'Save to Claude Desktop',
     copyMcpJson: 'Copy MCP JSON',
     copiedMcpJson: 'Copied local MCP JSON — paste into your AI client config.',
+    noServicesSelected: 'Select at least one module first.',
     verifiedPrefix: 'Verified! Connected to Enable Banking (',
     verifiedSuffix: ' Danish banks available).',
     verifyFailed: 'Verification failed.',
@@ -186,6 +190,7 @@ const LOCAL_COPY: Record<
     presetHome: 'Bolig',
     presetNature: 'Natur',
     presetLegal: 'Jura',
+    presetCivic: 'Samfund',
     presetClear: 'Ryd',
     compactToggleLabel:
       'Kompakt 2-værktøjs router-tilstand (DK_MODE=compact — ~430 tokens, når alle valgte moduler ved behov)',
@@ -200,6 +205,7 @@ const LOCAL_COPY: Record<
     saveDesktop: 'Gem til Claude Desktop',
     copyMcpJson: 'Kopiér MCP JSON',
     copiedMcpJson: 'Lokal MCP JSON kopieret — indsæt i din AI-klients konfiguration.',
+    noServicesSelected: 'Vælg mindst ét modul først.',
     verifiedPrefix: 'Verificeret! Forbundet til Enable Banking (',
     verifiedSuffix: ' danske banker tilgængelige).',
     verifyFailed: 'Verificering fejlede.',
@@ -572,6 +578,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
         <button class="preset-btn" type="button" data-local-preset="home" data-i18n="presetHome">${escapeHtml(c.presetHome)}</button>
         <button class="preset-btn" type="button" data-local-preset="nature" data-i18n="presetNature">${escapeHtml(c.presetNature)}</button>
         <button class="preset-btn" type="button" data-local-preset="legal" data-i18n="presetLegal">${escapeHtml(c.presetLegal)}</button>
+        <button class="preset-btn" type="button" data-local-preset="civic" data-i18n="presetCivic">${escapeHtml(c.presetCivic)}</button>
         <button class="preset-btn" type="button" data-local-preset="clear" data-i18n="presetClear">${escapeHtml(c.presetClear)}</button>
       </div>
       <div class="local-meter">
@@ -599,6 +606,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
   </div>`;
 
   const localToolCounts: Record<string, number> = {
+    dba: 6,
     bank: 4,
     aula: 10,
     holdsport: 4,
@@ -853,27 +861,36 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
 
     async function saveClaudeDesktop() {
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
+      const dict = COPY[LANG];
+      if (!services.length) {
+        showMsg('desktopMsg', dict.noServicesSelected, false);
+        return;
+      }
       const writeEnabled = document.getElementById('writeToggle').checked;
       const compactMode = document.getElementById('compactToggle').checked;
       const r = await postJson('/api/setup/desktop', { services, writeEnabled, compactMode });
-      const dict = COPY[LANG];
       if (r.ok) showMsg('desktopMsg', dict.desktopSavedPrefix + r.path + dict.desktopSavedSuffix, true);
       else showMsg('desktopMsg', r.error || dict.desktopFailed, false);
     }
 
     function copyLocalMcpJson() {
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
+      const dict = COPY[LANG];
+      if (!services.length) {
+        showMsg('desktopMsg', dict.noServicesSelected, false);
+        return;
+      }
       const writeEnabled = document.getElementById('writeToggle').checked;
       const compactMode = document.getElementById('compactToggle').checked;
       const env = {};
-      if (services.length && services.length < ALL.length) env.DK_SERVICES = services.join(',');
+      if (services.length < ALL.length) env.DK_SERVICES = services.join(',');
       if (compactMode) env.DK_MODE = 'compact';
       if (writeEnabled) env.DK_ENABLE_WRITE = '1';
       const entry = { command: 'npx', args: ['-y', 'dk-mcp'] };
       if (Object.keys(env).length) entry.env = env;
       const snippet = JSON.stringify({ mcpServers: { dk: entry } }, null, 2);
       navigator.clipboard.writeText(snippet).then(() => {
-        showMsg('desktopMsg', COPY[LANG].copiedMcpJson, true);
+        showMsg('desktopMsg', dict.copiedMcpJson, true);
       });
     }
 
@@ -1161,19 +1178,27 @@ export function createLocalSetupApp(port: number): Server {
     }
 
     if (url.pathname === '/callback/enablebanking' && req.method === 'GET') {
+      const cbLang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
       const code = url.searchParams.get('code');
       const state = (url.searchParams.get('state') ?? '').trim();
       const err = url.searchParams.get('error');
+      const backLabel = cbLang === 'da' ? 'Tilbage til opsætning' : 'Back to setup';
       const sendCallbackError = (status: number, message: string) => {
         setLocalSecurityHeaders(res, 'html');
         res.setHeader('cache-control', 'no-store');
+        res.setHeader('vary', 'Accept-Language');
         res.statusCode = status;
         res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>DK-MCP</title></head><body><p>${escapeHtml(message)} <a href="/">Back to setup</a></p></body></html>`);
+        res.end(`<!doctype html><html lang="${cbLang}"><head><meta charset="utf-8" /><title>DK-MCP</title></head><body><p>${escapeHtml(message)} <a href="/">${escapeHtml(backLabel)}</a></p></body></html>`);
       };
 
       if (err || !code) {
-        sendCallbackError(400, `Bank authorization was cancelled or failed (${err ?? 'missing code'}).`);
+        sendCallbackError(
+          400,
+          cbLang === 'da'
+            ? `Bankgodkendelsen blev afbrudt eller fejlede (${err ?? 'manglende kode'}).`
+            : `Bank authorization was cancelled or failed (${err ?? 'missing code'}).`,
+        );
         return;
       }
 
@@ -1181,14 +1206,25 @@ export function createLocalSetupApp(port: number): Server {
       const pending = state ? pendingAuth.get(state) : undefined;
       if (!pending || Date.now() - pending.createdAt > PENDING_AUTH_TTL_MS) {
         pendingAuth.delete(state);
-        sendCallbackError(400, 'Invalid or expired bank authorization state. Please restart the connection from the local setup page.');
+        sendCallbackError(
+          400,
+          cbLang === 'da'
+            ? 'Ugyldig eller udløbet bankgodkendelses-tilstand. Start forbindelsen igen fra den lokale opsætningsside.'
+            : 'Invalid or expired bank authorization state. Please restart the connection from the local setup page.',
+        );
         return;
       }
       pendingAuth.delete(state);
 
       try {
         const client = await EnableBankingClient.fromVaultOrEnv();
-        if (!client) throw new Error('Enable Banking credentials not found in local vault.');
+        if (!client) {
+          throw new Error(
+            cbLang === 'da'
+              ? 'Enable Banking-nøgler blev ikke fundet i lokal boks.'
+              : 'Enable Banking credentials not found in local vault.',
+          );
+        }
         const session = await client.createSession(code, pending.bankName, pending.country);
         const vault = await loadBankVault();
         vault.sessions = vault.sessions.filter((s) => s.bankName !== session.bankName);
@@ -1199,7 +1235,12 @@ export function createLocalSetupApp(port: number): Server {
         res.setHeader('location', '/');
         res.end();
       } catch (e) {
-        sendCallbackError(500, `Could not complete bank session: ${(e as Error).message}.`);
+        sendCallbackError(
+          500,
+          cbLang === 'da'
+            ? `Kunne ikke fuldføre banksession: ${(e as Error).message}.`
+            : `Could not complete bank session: ${(e as Error).message}.`,
+        );
       }
       return;
     }
@@ -1209,6 +1250,9 @@ export function createLocalSetupApp(port: number): Server {
       if (!check.ok) return json(res, check.status, { ok: false, error: check.error });
       try {
         const body = await readBody(req);
+        if (Array.isArray(body.services) && body.services.length === 0) {
+          return json(res, 400, { ok: false, error: 'Select at least one module.' });
+        }
         const rawServices = Array.isArray(body.services) ? body.services.map(String).join(',') : 'all';
         const services: ServiceName[] = Array.from(parseEnabledServices(rawServices));
         const writeEnabled = Boolean(body.writeEnabled);

@@ -18,7 +18,7 @@ import {
 } from '../aula/invitations.js';
 import { threadsPage } from '../aula/messages.js';
 import { ACTIVITY, presenceNow, STATUS, templateBody } from '../aula/presence.js';
-import { cphDate, labelDate } from '../aula/time.js';
+import { cphDate, labelDate, parseDate } from '../aula/time.js';
 import { ApiError, InputError } from '../errors.js';
 import { addTool as addAny, type App } from './app.js';
 
@@ -92,12 +92,15 @@ export function registerWriteTools(server: McpServer, app: App, allow: (name: st
       idempotent: true,
     },
     async (args) => {
+      parseDate(args.date);
+      if (args.repeatUntil) parseDate(args.repeatUntil);
       const problems: string[] = [];
       if ((args.activity === 'picked_up_by' || args.activity === 'go_home_with') && !args.with) problems.push(`${args.activity} needs "with" (a person).`);
       if (args.activity === 'self_decider' && !(args.selfDeciderStart && args.selfDeciderEnd)) problems.push('self_decider needs selfDeciderStart and selfDeciderEnd.');
       if (args.activity === 'self_decider' && args.selfDeciderStart && args.selfDeciderEnd && args.selfDeciderEnd < args.selfDeciderStart) problems.push('selfDeciderEnd is before selfDeciderStart.');
       if (args.entryTime && args.exitTime && args.exitTime < args.entryTime) problems.push('exitTime is before entryTime.');
       if (args.repeat && args.repeat !== 'never' && !args.repeatUntil) problems.push('Repeating needs repeatUntil.');
+      if (args.repeatUntil && args.repeatUntil < args.date) problems.push('repeatUntil is before date.');
       if (args.date < cphDate()) problems.push('The date is in the past.');
       if (problems.length) throw new InputError(problems.join(' '));
 

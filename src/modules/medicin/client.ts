@@ -5,7 +5,7 @@
  * Zero API key, zero login, zero PII.
  */
 
-import { assertHttpsAllowedHost, setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
+import { assertHttpsAllowedHost, fetchWithRedirectGuard, setBoundedCache, withTimeoutInit } from '../../core/http-guard.js';
 
 const MEDICIN_ORIGIN = 'https://min.medicin.dk';
 const MEDICIN_HOST_RE = /^min\.medicin\.dk$/i;
@@ -48,12 +48,17 @@ function decodeMedicinTitle(raw: string): { title: string; kind?: string } {
       .replace(/%D8/gi, 'Ø')
       .replace(/%C5/gi, 'Å')
       .replace(/%20/g, ' ')
+      .replace(/%2F/gi, '/')
+      .replace(/%22/gi, '"')
+      .replace(/%2B/gi, '+')
+      .replace(/%3A/gi, ':')
+      .replace(/%26/gi, '&')
       .replace(/%3C/gi, '<')
       .replace(/%3E/gi, '>')
       .replace(/%3D/gi, '=')
-      .replace(/%27/g, "'")
-      .replace(/%28/g, '(')
-      .replace(/%29/g, ')')
+      .replace(/%27/gi, "'")
+      .replace(/%28/gi, '(')
+      .replace(/%29/gi, ')')
       .replace(/%2C/gi, ',');
   }
   const kindMatch = decoded.match(/ui-sugg-added-text[^>]*>\s*\(([^)]+)\)/i);
@@ -65,16 +70,30 @@ function decodeMedicinTitle(raw: string): { title: string; kind?: string } {
   return { title: clean || raw, kind: kindMatch?.[1]?.trim() };
 }
 
+function safeFromCodePoint(cp: number, fallback: string): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : fallback;
+}
+
 function stripTags(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&reg;/gi, '®')
     .replace(/&quot;/gi, '"')
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number.parseInt(d, 10)))
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&aelig;/g, 'æ')
+    .replace(/&oslash;/g, 'ø')
+    .replace(/&aring;/g, 'å')
+    .replace(/&AElig;/g, 'Æ')
+    .replace(/&Oslash;/g, 'Ø')
+    .replace(/&Aring;/g, 'Å')
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => safeFromCodePoint(Number.parseInt(h, 16), m))
+    .replace(/&#(\d+);/g, (m, d) => safeFromCodePoint(Number.parseInt(d, 10), m))
+    .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -85,9 +104,13 @@ export function parseMedicinDetailHtml(id: string, html: string): MedicinDetail 
   const title = titleMatch ? stripTags(titleMatch[1]!).replace(/\?\s*-\s*Find information på Medicin\.dk/i, '').trim() : `Præparat ${id}`;
 
   const grab = (label: string): string | undefined => {
-    const re = new RegExp(`${label}:\\s*([^.]{3,160}\\.?)`, 'i');
+    const re = new RegExp(
+      `${label}:\\s*([\\s\\S]{3,240}?)(?=\\s+(?:Se mere|Graviditet:|Amning:|Alkohol:|Doping:|Bloddonor:|Trafik:|Bivirkninger|Dosering)|(?<!\\b(?:f\\.eks|ca|dvs|bl\\.a|el|m\\.m|m\\.v|osv|trimester)|\\d)\\.(?:\\s|$))`,
+      'i',
+    );
     const m = clean.match(re);
-    return m?.[1]?.replace(/\s*Se mere\s*$/i, '').trim() || undefined;
+    const val = m?.[1]?.replace(/\s*Se mere\s*$/i, '').trim();
+    return val ? (val.endsWith('.') ? val : `${val}.`) : undefined;
   };
 
   const usesMatch = clean.match(/bruges mod\s+([^]{20,420}?)(?:Virksomme stoffer|Bivirkninger|Dosering|Hvordan virker)/i);
@@ -161,9 +184,11 @@ export class MedicinClient {
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as MedicinDetail;
 
     const target = assertHttpsAllowedHost(`${MEDICIN_ORIGIN}/Medicin/Praeparater/${id}`, MEDICIN_HOST_RE, 'Min.Medicin.dk');
-    const res = await this.fetchImpl(
+    const { res } = await fetchWithRedirectGuard(
+      this.fetchImpl,
       target.href,
-      withTimeoutInit({ headers: { 'user-agent': UA, accept: 'text/html' } }),
+      { headers: { 'user-agent': UA, accept: 'text/html' } },
+      { allowedHostPattern: MEDICIN_HOST_RE, label: 'Min.Medicin.dk' },
     );
     if (res.status === 404) return undefined;
     if (!res.ok) throw new Error(`Min.Medicin.dk answered HTTP ${res.status}`);

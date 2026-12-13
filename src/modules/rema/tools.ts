@@ -31,25 +31,32 @@ export class RemaClient {
 
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
-  /** Fetch & cache the first few pages of REMA 1000 products (polite 30-min cache). */
+  /** Fetch & cache REMA 1000 catalog pages (polite 30-min cache, never caches empty errors). */
   async catalog(): Promise<RemaProduct[]> {
     if (this.cache && Date.now() - this.cache.at < 30 * 60_000) return this.cache.products;
     const all: RemaProduct[] = [];
-    for (let page = 1; page <= 4; page++) {
+    for (let page = 1; page <= 8; page++) {
       const res = await this.fetchImpl(`${BASE}/products?per_page=100&page=${page}`, {
         headers: { accept: 'application/json' },
         signal: AbortSignal.timeout(12_000),
       });
-      if (!res.ok) break;
+      if (!res.ok) {
+        if (page === 1) throw new Error(`REMA 1000 answered HTTP ${res.status}`);
+        break;
+      }
       const body = (await res.json()) as { data?: RemaProduct[] };
-      if (!body.data?.length) break;
+      if (!Array.isArray(body.data) || !body.data.length) break;
       all.push(...body.data);
+      if (body.data.length < 100) break;
     }
-    this.cache = { at: Date.now(), products: all };
+    if (all.length > 0) {
+      this.cache = { at: Date.now(), products: all };
+    }
     return all;
   }
 
   async productById(id: number): Promise<RemaProduct> {
+    if (!Number.isInteger(id) || id <= 0) throw new Error(`Invalid REMA 1000 product ID: ${id}`);
     const res = await this.fetchImpl(`${BASE}/products/${id}`, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(12_000),
@@ -62,7 +69,8 @@ export class RemaClient {
 }
 
 function renderRema(p: RemaProduct): string {
-  const active = p.prices?.[0];
+  const campaign = p.prices?.find((pr) => pr.is_campaign || pr.is_advertised);
+  const active = campaign ?? p.prices?.[0];
   const priceStr = active ? formatDkk(active.price) : '? kr.';
   const tag = active?.is_campaign || active?.is_advertised ? ' [TILBUD]' : '';
   const labels = (p.labels ?? []).map((l) => l.name).filter(Boolean);

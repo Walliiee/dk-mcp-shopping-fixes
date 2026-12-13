@@ -66,8 +66,8 @@ export const FACILITY_TYPE_ALIASES: Record<string, string[]> = {
 };
 
 function sqlStr(raw: string): string {
-  // Strictly strip NULs and escape single quotes for PostGIS SQL literal safety.
-  return raw.replace(/\0/g, '').replace(/'/g, "''");
+  // Strictly strip NULs, escape single quotes, and escape PostGIS ILIKE metacharacters.
+  return raw.replace(/\0/g, '').replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_').replace(/'/g, "''");
 }
 
 function cleanText(s: unknown): string | undefined {

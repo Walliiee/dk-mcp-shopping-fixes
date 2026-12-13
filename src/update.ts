@@ -120,7 +120,13 @@ export async function runUpdate(opts: RunUpdateOptions = {}): Promise<UpdateChec
     };
   }
 
-  const branch = (await runCmd('git', ['rev-parse', '--abbrev-ref', 'HEAD'], installDir)) || 'main';
+  const rawBranch = (await runCmd('git', ['rev-parse', '--abbrev-ref', 'HEAD'], installDir)).trim();
+  if (!rawBranch || rawBranch === 'HEAD') {
+    throw new Error(
+      `Detached HEAD detected in ${installDir}. Check out a branch (e.g. \`git checkout main\`) before running \`dk-mcp update\`.`,
+    );
+  }
+  const branch = rawBranch;
   await runCmd('git', ['fetch', '--quiet', 'origin', branch], installDir);
   const currentCommit = await runCmd('git', ['rev-parse', '--short', 'HEAD'], installDir);
   const remoteCommit = await runCmd('git', ['rev-parse', '--short', `origin/${branch}`], installDir);
@@ -170,7 +176,8 @@ export async function runUpdate(opts: RunUpdateOptions = {}): Promise<UpdateChec
   await runCmd('git', ['pull', '--ff-only', 'origin', branch], installDir);
   const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   log('Installing dependencies...');
-  await runCmd(npmBin, ['install', '--no-fund', '--no-audit'], installDir);
+  const hasLockfile = existsSync(join(installDir, 'package-lock.json'));
+  await runCmd(npmBin, [hasLockfile ? 'ci' : 'install', '--no-fund', '--no-audit'], installDir);
   log('Building...');
   await runCmd(npmBin, ['run', 'build'], installDir);
   const newCommit = await runCmd('git', ['rev-parse', '--short', 'HEAD'], installDir);

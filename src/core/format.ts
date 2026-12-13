@@ -29,6 +29,20 @@ export function copenhagenYmd(date: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+export function currentCopenhagenHourDk(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: COPENHAGEN_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:00:00`;
+}
+
 export function formatDkk(amount: number | null | undefined, decimals = 2): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return '? kr.';
   return `${amount.toLocaleString('da-DK', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} kr.`;
