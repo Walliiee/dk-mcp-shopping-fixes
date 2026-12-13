@@ -460,6 +460,11 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     }
     assert.match(htmlText, /Share DK-MCP/);
     assert.match(htmlText, /Copy link/);
+    assert.match(htmlText, /<div class="quiet-nod" id="quietNod" hidden>/);
+    assert.match(htmlText, /Fair play/);
+    assert.match(htmlText, /Your blocker hid the share buttons, and we respect that\./);
+    assert.match(htmlText, /id="quietCopyBtn"/);
+    assert.match(htmlText, /function syncBlockedShareFallback\(\)/);
 
     for (const ogPath of ['/og-image.png', '/og-image-da.png']) {
       const ogRes = await fetch(`${base}${ogPath}`);
@@ -519,6 +524,9 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.match(daText, /Del DK-MCP/);
     assert.match(daText, /Del med en dansk gruppe eller kollega/);
     assert.match(daText, /Kopiér link/);
+    assert.match(daText, /<div class="quiet-nod" id="quietNod" hidden>/);
+    assert.match(daText, /God stil/);
+    assert.match(daText, /Din blocker skjulte deleknapperne, og den slags respekterer vi\./);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
     assert.match(daText, /EU-hostet · GDPR/);

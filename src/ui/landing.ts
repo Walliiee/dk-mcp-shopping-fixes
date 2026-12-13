@@ -341,6 +341,8 @@ interface LandingCopy {
   shareCopiedLink: string;
   shareCopiedTheta: string;
   shareCopiedMeningspunktet: string;
+  quietNodTag: string;
+  quietNodText: string;
   ogImageAlt: string;
   seoKeywords: string;
   euHeroPill: string;
@@ -819,6 +821,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedLink: 'Link copied',
       shareCopiedTheta: 'Post copied — paste it into a Theta group or message',
       shareCopiedMeningspunktet: 'Post copied — paste it on Meningspunktet',
+      quietNodTag: 'Fair play',
+      quietNodText:
+        'Your blocker hid the share buttons, and we respect that. If you ever want to pass this along, grab the plain link.',
       ogImageAlt:
         'DK-MCP — Everyday Denmark, connected. 33 public Danish MCP modules (61 tools) + 100% local personal mode.',
       seoKeywords:
@@ -2133,6 +2138,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedLink: 'Link kopieret',
       shareCopiedTheta: 'Tekst og link kopieret — indsæt i en gruppe eller besked på Theta',
       shareCopiedMeningspunktet: 'Tekst og link kopieret — indsæt på Meningspunktet',
+      quietNodTag: 'God stil',
+      quietNodText:
+        'Din blocker skjulte deleknapperne, og den slags respekterer vi. Vil du alligevel sende siden videre, ligger linket lige her.',
       ogImageAlt:
         'DK-MCP — Hverdagens Danmark, forbundet. 33 åbne danske MCP-moduler (61 værktøjer) + 100 % lokal privat tilstand.',
       seoKeywords:
@@ -5434,6 +5442,55 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .share-util-btn:hover { border-color: var(--ink); background: var(--surface-soft); }
     .share-util-btn[hidden] { display: none; }
+    /* Respectful fallback when a content blocker hides .share-head / .share-row */
+    .quiet-nod {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px 20px;
+      flex-wrap: wrap;
+    }
+    .quiet-nod[hidden] { display: none; }
+    .quiet-nod-copy {
+      display: grid;
+      gap: 3px;
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+    .quiet-nod-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .quiet-nod-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .quiet-nod-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .quiet-nod-btn:hover { border-color: var(--ink); background: var(--surface-soft); }
+    .quiet-nod-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .quiet-nod-btn[hidden] { display: none; }
 
     /* Grounded Skarnlabs Studio Band */
     .studio {
@@ -6246,6 +6303,13 @@ ${pubTilesHtml}
           <span>LinkedIn</span>
         </a>
       </div>
+      <div class="quiet-nod" id="quietNod" hidden>
+        <div class="quiet-nod-copy">
+          <span class="quiet-nod-tag" data-i18n="quietNodTag">${c.quietNodTag}</span>
+          <p class="quiet-nod-text" data-i18n="quietNodText">${c.quietNodText}</p>
+        </div>
+        <button class="quiet-nod-btn" type="button" id="quietCopyBtn" data-i18n="shareCopyLink">${c.shareCopyLink}</button>
+      </div>
     </section>
 
     <div class="plate studio">
@@ -6830,6 +6894,30 @@ ${pubTilesHtml}
       if (nativeBtn && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         nativeBtn.hidden = false;
       }
+    }
+
+    function syncBlockedShareFallback() {
+      const band = document.getElementById('share');
+      const nod = document.getElementById('quietNod');
+      if (!band || !nod || typeof getComputedStyle !== 'function') return;
+      const isHiddenEl = (el) => {
+        if (!el) return true;
+        const cs = getComputedStyle(el);
+        return cs.display === 'none' || cs.visibility === 'hidden';
+      };
+      if (isHiddenEl(band)) {
+        nod.hidden = true;
+        return;
+      }
+      const head = band.querySelector('.share-head');
+      const row = band.querySelector('.share-row');
+      const headHidden = isHiddenEl(head);
+      const pills = row ? Array.from(row.querySelectorAll('a[data-share]')) : [];
+      const rowHidden = isHiddenEl(row) || (pills.length > 0 && pills.every(isHiddenEl));
+      const blocked = headHidden || rowHidden;
+      nod.hidden = !blocked;
+      const copyBtn = document.getElementById('quietCopyBtn');
+      if (copyBtn) copyBtn.hidden = !headHidden;
     }
 
     function applyLang(next) {
@@ -8111,7 +8199,7 @@ ${pubTilesHtml}
           return;
         }
 
-        const copyLinkBtn = target.closest('#shareCopyLinkBtn');
+        const copyLinkBtn = target.closest('#shareCopyLinkBtn, #quietCopyBtn');
         if (copyLinkBtn) {
           copyText(getShareUrl(), COPY[LANG].shareCopiedLink, copyLinkBtn);
           return;
@@ -8148,6 +8236,24 @@ ${pubTilesHtml}
       });
 
       renderBuilder(false);
+      syncBlockedShareFallback();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(syncBlockedShareFallback);
+      }
+      window.addEventListener('load', syncBlockedShareFallback, { once: true });
+      setTimeout(syncBlockedShareFallback, 600);
+      if (typeof ResizeObserver === 'function') {
+        const shareBandEl = document.getElementById('share');
+        if (shareBandEl) {
+          const shareHeadEl = shareBandEl.querySelector('.share-head');
+          const shareRowEl = shareBandEl.querySelector('.share-row');
+          if (shareHeadEl || shareRowEl) {
+            const ro = new ResizeObserver(syncBlockedShareFallback);
+            if (shareHeadEl) ro.observe(shareHeadEl);
+            if (shareRowEl) ro.observe(shareRowEl);
+          }
+        }
+      }
     })();
     ${SKARNLABS_SHARDS_SCRIPT}
   `;
