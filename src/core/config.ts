@@ -96,12 +96,14 @@ export type PersonalAccountService = 'dba' | PersonalServiceName;
 
 export type ServerMode = 'full' | 'compact';
 
-/** Curated public topic bundles (10–13 tools each) for lean HTTP subscriptions. */
+/** Curated public topic bundles (11–18 tools each) covering all 33 public modules for lean HTTP subscriptions. */
 export const PUBLIC_BUNDLES = {
-  everyday: ['elpriser', 'vejr', 'hav', 'luft', 'kalender', 'dr', 'svoemmehal'],
-  shopping: ['dba', 'guloggratis', 'priser', 'tilbud', 'rema'],
-  home: ['bolig', 'adresser', 'elpriser', 'love', 'cvr'],
-  civic: ['cvr', 'love', 'folketinget', 'dst', 'valuta', 'adresser', 'bil'],
+  everyday: ['elpriser', 'vejr', 'kalender', 'dr', 'broer', 'findsmiley', 'medicin', 'bibliotek', 'affald'],
+  shopping: ['dba', 'guloggratis', 'priser', 'tilbud', 'rema', 'auktioner', 'findsmiley'],
+  home: ['bolig', 'adresser', 'elpriser', 'energi', 'love', 'affald'],
+  nature: ['udinaturen', 'arter', 'havne', 'broer', 'hav', 'vejr', 'luft', 'svoemmehal'],
+  legal: ['cvr', 'love', 'domme', 'statstidende', 'udbud', 'folketinget'],
+  civic: ['cvr', 'love', 'folketinget', 'dst', 'valuta', 'adresser', 'bil', 'domme', 'statstidende', 'udbud'],
 } as const satisfies Record<string, readonly PublicServiceName[]>;
 export type PublicBundleName = keyof typeof PUBLIC_BUNDLES;
 
@@ -113,6 +115,14 @@ const BUNDLE_ALIASES: Readonly<Record<string, PublicBundleName>> = Object.freeze
   'indkøb': 'shopping',
   home: 'home',
   bolig: 'home',
+  nature: 'nature',
+  natur: 'nature',
+  outdoors: 'nature',
+  friluft: 'nature',
+  legal: 'legal',
+  jura: 'legal',
+  erhverv: 'legal',
+  business: 'legal',
   civic: 'civic',
   samfund: 'civic',
 });

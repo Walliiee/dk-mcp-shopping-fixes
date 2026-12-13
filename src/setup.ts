@@ -6,7 +6,7 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALL_SERVICES, ServiceName } from './core/config.js';
+import { ALL_SERVICES, ServerMode, ServiceName } from './core/config.js';
 import { readIfExists, writeFileAtomic } from './modules/dba/store/files.js';
 
 export interface McpServerEntry {
@@ -28,6 +28,7 @@ export function claudeDesktopConfigPath(
 export function buildServerEntry(opts: {
   services: ServiceName[];
   writeEnabled: boolean;
+  mode?: ServerMode;
   useNpx?: boolean;
   entryScript?: string;
 }): McpServerEntry {
@@ -37,6 +38,9 @@ export function buildServerEntry(opts: {
   const env: Record<string, string> = {};
   if (opts.services.length < ALL_SERVICES.length) {
     env.DK_SERVICES = opts.services.join(',');
+  }
+  if (opts.mode === 'compact') {
+    env.DK_MODE = 'compact';
   }
   if (opts.writeEnabled) {
     env.DK_ENABLE_WRITE = '1';
@@ -62,18 +66,25 @@ export function mergeDesktopConfig(existingText: string | undefined, entry: McpS
 export async function runSetup(opts: {
   services: ServiceName[];
   writeEnabled: boolean;
+  mode?: ServerMode;
   useNpx: boolean;
   configPath?: string;
   log?: (s: string) => void;
 }): Promise<void> {
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
   const cfgPath = opts.configPath ?? claudeDesktopConfigPath();
-  const entry = buildServerEntry({ services: opts.services, writeEnabled: opts.writeEnabled, useNpx: opts.useNpx });
+  const entry = buildServerEntry({
+    services: opts.services,
+    writeEnabled: opts.writeEnabled,
+    mode: opts.mode,
+    useNpx: opts.useNpx,
+  });
   const existing = (await readIfExists(cfgPath))?.toString('utf8');
   await writeFileAtomic(cfgPath, mergeDesktopConfig(existing, entry));
 
   log(`Configured Claude Desktop: ${cfgPath}`);
   log(`  services: ${opts.services.join(', ')}`);
+  log(`  mode: ${opts.mode === 'compact' ? 'compact (2-tool router, ~430 tokens)' : 'full (unconfigured personal modules auto-skipped)'}`);
   log(`  write tools: ${opts.writeEnabled ? 'enabled (DK_ENABLE_WRITE=1)' : 'read-only (pass --write to enable)'}`);
   log('\nNext steps (only for the personal services you use):');
   if (opts.services.includes('dba')) log('  DBA.dk:    dk-mcp login dba');

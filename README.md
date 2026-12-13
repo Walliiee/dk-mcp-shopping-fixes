@@ -4,9 +4,9 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp` in Claude, ChatGPT, Cursor, VS Code, or any MCP client for **33 public Danish modules (61 tools)** — DBA, GulogGratis & Bruun Rasmussen auctions, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser & REMA 1000, Retsinformation (Danish laws), Domsdatabasen (court rulings), Statstidende (bankruptcies & notices), EU TED public tenders, **Udinaturen** (1,850+ shelters, campfires & Blue Flag beaches), **Arter.dk & Svampeatlas** (wildlife & mushrooms), **392 Danish harbours**, **Storebælt/Øresund bridges & island ferries**, **FindSmiley** (Fødevarestyrelsen), **Nettarif & Fjernvarmepriser**, **Min.Medicin.dk**, **Bibliotek.dk & eReolen**, **Affald & Genbrug**, Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, and Danish holidays & week numbers. **Zero login, zero cookies, zero personal data.**
-  Need an even smaller AI context footprint? Connect `https://dkmcp.dk/mcp/compact` (**2-tool router**, ~600 tokens), a lean topic bundle (`/mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/civic` — 10–13 tools each), or filter with `?services=elpriser,bolig,cvr`.
-- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM), automatic skipping of unconfigured personal modules to keep AI context lean, and human-in-the-loop previews on every write action.
+- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp/compact` (**2-tool router**, ~430 tokens across all 33 modules — recommended default on `dkmcp.dk`) or `https://dkmcp.dk/mcp` (**33 public Danish modules, 61 direct tools**) in Claude, ChatGPT, Cursor, VS Code, or any MCP client — DBA, GulogGratis & Bruun Rasmussen auctions, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser & REMA 1000, Retsinformation (Danish laws), Domsdatabasen (court rulings), Statstidende (bankruptcies & notices), EU TED public tenders, **Udinaturen** (1,850+ shelters, campfires & Blue Flag beaches), **Arter.dk & Svampeatlas** (wildlife & mushrooms), **392 Danish harbours**, **Storebælt/Øresund bridges & island ferries**, **FindSmiley** (Fødevarestyrelsen), **Nettarif & Fjernvarmepriser**, **Min.Medicin.dk**, **Bibliotek.dk & eReolen**, **Affald & Genbrug**, Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, and Danish holidays & week numbers. **Zero login, zero cookies, zero personal data.**
+  Use the **interactive module picker on [dkmcp.dk](https://dkmcp.dk/#services)** to tick just the services you use (it builds a tailored URL with live tool/token budget), or connect one of the **6 lean topic bundles** (`/mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` — 11–18 tools each) or `?services=elpriser,bolig,cvr`.
+- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM), automatic skipping of unconfigured personal modules, mid-session module toggling via `dk_modules` (`notifications/tools/list_changed`), and human-in-the-loop previews on every write action.
 
 ---
 
@@ -52,17 +52,19 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 | **`holdsport`** | Danish sports clubs: teams, activities, RSVPs (Tilmeld / Afmeld), message center & team chat (never marks read) | — | Full (6 tools) |
 | **`nemlig`** | Nemlig.com grocery search (with organic filter) & basket management — checkout always stays with you on nemlig.com | — | Full (5 tools) |
 
-Plus cross-service **`dk_status`** and the **`dk_week_overview`** prompt!
+Plus cross-service **`dk_status`**, live mid-session **`dk_modules`** toggle (`notifications/tools/list_changed`), and the **`dk_week_overview`** prompt!
 
 ---
 
 ## Option A: Try the hosted public server (10 seconds, zero install)
 
-Add this Streamable HTTP MCP URL to Claude, ChatGPT, Cursor, VS Code, or any MCP client:
+Add this Streamable HTTP MCP URL to Claude, ChatGPT, Cursor, VS Code, or any MCP client (or pick individual modules on [dkmcp.dk](https://dkmcp.dk/#services)):
 
 ```
-https://dkmcp.dk/mcp
+https://dkmcp.dk/mcp/compact
 ```
+
+(`https://dkmcp.dk/mcp` exposes all 61 direct tools; `/mcp/compact` gives you all 33 modules in 2 tools / ~430 tokens.)
 
 No account, no cookies, no personal data. Try asking:
 - *"Find en shelter med bålplads i nærheden af Silkeborg og tjek DMI-vejret til weekenden."*
@@ -91,11 +93,15 @@ cd dk-mcp
 npm install
 npm run build
 
-# Open the Skarnlabs local setup & bank connection UI (127.0.0.1:4317):
+# Open the Skarnlabs local setup & bank connection UI (127.0.0.1:4317)
+# with module checkboxes, starter packs, live token meter & Compact 2-tool toggle:
 node dist/index.js ui
 
 # Or configure Claude Desktop directly from the terminal:
 node dist/index.js setup --write
+# Lean setup examples:
+node dist/index.js setup --bundle everyday --write
+node dist/index.js setup --compact --write
 ```
 
 ### Log in to personal services (all stored locally & encrypted)
@@ -177,13 +183,13 @@ node dist/index.js serve-http --port 3000
 ```
 
 - `POST /mcp` — Stateless Streamable HTTP MCP (33 public zero-PII modules, 61 tools, 15 cross-service workflow prompts)
-- `POST /mcp/compact` (or `/mcp?mode=compact`) — Context-polite **2-tool router** (`dk_find_tool` + `dk_call`, ~600 tokens upfront) with on-demand discovery across all 61 public tools
-- `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr`) — Curated lean topic bundles (10–13 tools each) and custom module filtering
+- `POST /mcp/compact` (or `/mcp?mode=compact`) — Context-polite **2-tool router** (`dk_find_tool` + `dk_call`, ~430 tokens upfront) with on-demand discovery across all 61 public tools
+- `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr`) — Curated lean topic bundles (11–18 tools each, covering all 33 modules) and custom module filtering
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
 - `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 19 portable playbooks)
 - `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
-- `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
+- `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with interactive module URL builder, Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
 - `GET /status.json` — Cached automated live verification snapshot across all 33 public Danish sources, split by reliability tier (**23 official open APIs** + **10 commercial sites**)
 - `GET /stats` — Anonymous integer usage counters & live Denmark pulse
 - `GET /install.sh` — 1-line local installer script
@@ -210,8 +216,8 @@ All 33 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` (by default, unconfigured personal modules are auto-skipped locally to keep AI context lean) |
-| `DK_MODE` | `full` | Set `compact` to expose only the 2-tool router (`dk_find_tool` + `dk_call`, ~600 tokens) locally |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` (by default, unconfigured personal modules are auto-skipped locally to keep AI context lean; use `dk_modules` mid-chat to toggle live) |
+| `DK_MODE` | `full` | Set `compact` to expose only the 2-tool router (`dk_find_tool` + `dk_call`, ~430 tokens) locally |
 | `DK_INCLUDE_UNCONFIGURED` | off | `1` registers personal module tools locally even before credentials/sessions are configured |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
 | `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |

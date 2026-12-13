@@ -15,9 +15,10 @@ import {
   SKARNLABS_SHARDS_SCRIPT,
 } from './brand.js';
 import type { UiLang } from './i18n.js';
+import { PUBLIC_BUNDLES, PUBLIC_SERVICES } from '../core/config.js';
 import { escapeHtml, safeJsonForScript, sha256CspHash } from '../core/http-guard.js';
 import { formatHourShort } from '../modules/elpriser/client.js';
-import type { DenmarkPulseSnapshot, PublicStatsResponse } from '../stats.js';
+import { PUBLIC_TOOL_TO_MODULE, type DenmarkPulseSnapshot, type PublicStatsResponse } from '../stats.js';
 
 const SKARNLABS_UTM_BASE = 'https://skarnlabs.dk/?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing';
 
@@ -174,6 +175,40 @@ interface LandingCopy {
   techJsonLabel: string;
   techBudgetNote: string;
   techProtoNote: string;
+  heroCompactHint: string;
+  heroCustomizeCta: string;
+  builderStep1: string;
+  builderStep2: string;
+  builderQuickLabel: string;
+  builderPackAllCompact: string;
+  builderPackEveryday: string;
+  builderPackShopping: string;
+  builderPackHome: string;
+  builderPackNature: string;
+  builderPackLegal: string;
+  builderPackCivic: string;
+  builderClear: string;
+  builderSelectAll: string;
+  builderAsideKicker: string;
+  builderAsideSub: string;
+  builderModeCompact: string;
+  builderModeDirect: string;
+  builderCompactTip: string;
+  builderDirectTip: string;
+  builderHeavyTip: string;
+  builderSwitchCompact: string;
+  builderStatusLean: string;
+  builderStatusGood: string;
+  builderStatusHeavy: string;
+  builderEmptyTitle: string;
+  builderEmptySub: string;
+  builderAllSelected: string;
+  builderPasteIn: string;
+  builderCopiedCustom: string;
+  builderModsWord: string;
+  builderToolsWord: string;
+  builderRouterToolsWord: string;
+  builderInfoAria: string;
   clients: ClientGuide[];
   svcDbaPubName: string;
   svcDbaPubDesc: string;
@@ -577,8 +612,42 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
       techBudgetNote:
-        'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). For a tiny context footprint, connect the 2-tool compact router (/mcp/compact, ~600 tokens), lean topic bundles (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/civic), or ?services=elpriser,bolig,cvr. Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
+        'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). Pick only what you use above for a tailored ?services=… URL, choose a lean bundle (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), or use the 2-tool compact router (/mcp/compact, ~430 tokens). Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
+      heroCompactHint: 'Compact 2-tool mode · all 33 modules (~430 tok)',
+      heroCustomizeCta: 'Pick your modules ↓',
+      builderStep1: 'Pick what you use',
+      builderStep2: 'Copy URL & paste into your AI',
+      builderQuickLabel: 'Starter packs',
+      builderPackAllCompact: 'All 33 (Compact · 2t)',
+      builderPackEveryday: 'Everyday',
+      builderPackShopping: 'Shopping',
+      builderPackHome: 'Home & Energy',
+      builderPackNature: 'Nature & Sea',
+      builderPackLegal: 'Legal & Business',
+      builderPackCivic: 'Civic & Stats',
+      builderClear: 'Clear',
+      builderSelectAll: 'All 33',
+      builderAsideKicker: '02 · Your MCP URL',
+      builderAsideSub: 'Click any module to toggle — your link updates live.',
+      builderModeCompact: 'Compact (2t)',
+      builderModeDirect: 'Direct',
+      builderCompactTip: '2 smart router tools reach every selected module (~430 tokens — polite on any AI).',
+      builderDirectTip: 'Direct single-hop tools — fast and zero router overhead.',
+      builderHeavyTip: 'Over 40 direct tools can crowd ChatGPT or Claude Desktop.',
+      builderSwitchCompact: 'Switch to Compact (2t) →',
+      builderStatusLean: 'Lean ✓',
+      builderStatusGood: 'Good',
+      builderStatusHeavy: 'Heavy',
+      builderEmptyTitle: 'Pick at least one module',
+      builderEmptySub: 'Click module cards or pick a starter pack above.',
+      builderAllSelected: 'All 33 public Danish modules',
+      builderPasteIn: 'Paste into',
+      builderCopiedCustom: 'Copied tailored MCP URL — paste it into your AI client',
+      builderModsWord: 'modules',
+      builderToolsWord: 'tools',
+      builderRouterToolsWord: 'router tools',
+      builderInfoAria: 'Module details',
       clients: buildClientGuides(mcpUrl, 'en'),
       svcDbaPubName: 'DBA.dk',
       svcDbaPubDesc: 'Search listings & fair price checks',
@@ -1613,8 +1682,42 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
       techBudgetNote:
-        'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). For minimal kontekst: brug 2-værktøjs kompakt-routeren (/mcp/compact, ~600 tokens), temapakker (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/civic) eller ?services=elpriser,bolig,cvr. Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
+        'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). Vælg kun det du bruger ovenfor for en skræddersyet ?services=…-URL, vælg en temapakke (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), eller brug 2-værktøjs kompakt-routeren (/mcp/compact, ~430 tokens). Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
+      heroCompactHint: 'Kompakt 2-værktøjs tilstand · alle 33 moduler (~430 tok)',
+      heroCustomizeCta: 'Vælg dine moduler ↓',
+      builderStep1: 'Vælg hvad du bruger',
+      builderStep2: 'Kopiér URL & indsæt i din AI',
+      builderQuickLabel: 'Startpakker',
+      builderPackAllCompact: 'Alle 33 (Kompakt · 2v)',
+      builderPackEveryday: 'Hverdag',
+      builderPackShopping: 'Indkøb',
+      builderPackHome: 'Bolig & Energi',
+      builderPackNature: 'Natur & Vand',
+      builderPackLegal: 'Jura & Erhverv',
+      builderPackCivic: 'Samfund & Data',
+      builderClear: 'Ryd',
+      builderSelectAll: 'Alle 33',
+      builderAsideKicker: '02 · Din MCP-URL',
+      builderAsideSub: 'Klik på moduler for at vælge — dit link opdateres live.',
+      builderModeCompact: 'Kompakt (2v)',
+      builderModeDirect: 'Direkte',
+      builderCompactTip: '2 smarte router-værktøjer når alle valgte moduler (~430 tokens — skånsom for enhver AI).',
+      builderDirectTip: 'Direkte 1-trins værktøjer — hurtigt og uden ekstra opslag.',
+      builderHeavyTip: 'Over 40 direkte værktøjer kan fylde meget i ChatGPT eller Claude Desktop.',
+      builderSwitchCompact: 'Skift til Kompakt (2v) →',
+      builderStatusLean: 'Let ✓',
+      builderStatusGood: 'Fin',
+      builderStatusHeavy: 'Tung',
+      builderEmptyTitle: 'Vælg mindst ét modul',
+      builderEmptySub: 'Klik på modulkort eller vælg en startpakke ovenfor.',
+      builderAllSelected: 'Alle 33 offentlige danske moduler',
+      builderPasteIn: 'Indsæt i',
+      builderCopiedCustom: 'Skræddersyet MCP-URL kopieret — indsæt den i din AI-klient',
+      builderModsWord: 'moduler',
+      builderToolsWord: 'værktøjer',
+      builderRouterToolsWord: 'router-værktøjer',
+      builderInfoAria: 'Moduldetaljer',
       clients: buildClientGuides(mcpUrl, 'da'),
       svcDbaPubName: 'DBA.dk',
       svcDbaPubDesc: 'Søg annoncer og tjek fair brugtpriser',
@@ -2834,6 +2937,62 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     ],
   });
 
+  const pubToolCounts: Record<string, number> = {};
+  for (const mod of Object.values(PUBLIC_TOOL_TO_MODULE)) {
+    pubToolCounts[mod] = (pubToolCounts[mod] ?? 0) + 1;
+  }
+  const defaultCompactUrl = `${mcpUrl}/compact`;
+  const PUBLIC_TILE_SPECS: ReadonlyArray<{
+    mod: string;
+    serviceKey: string;
+    cat: 'daily' | 'shop' | 'home' | 'society';
+    nameKey: keyof LandingCopy;
+    descKey: keyof LandingCopy;
+  }> = [
+    { mod: 'elpriser', serviceKey: 'elpriser', cat: 'daily', nameKey: 'svcElName', descKey: 'svcElDesc' },
+    { mod: 'vejr', serviceKey: 'vejr', cat: 'daily', nameKey: 'svcVejrName', descKey: 'svcVejrDesc' },
+    { mod: 'priser', serviceKey: 'priser', cat: 'shop', nameKey: 'svcPriserName', descKey: 'svcPriserDesc' },
+    { mod: 'dba', serviceKey: 'dba_public', cat: 'shop', nameKey: 'svcDbaPubName', descKey: 'svcDbaPubDesc' },
+    { mod: 'tilbud', serviceKey: 'tilbud', cat: 'shop', nameKey: 'svcTilbudName', descKey: 'svcTilbudDesc' },
+    { mod: 'bolig', serviceKey: 'bolig', cat: 'home', nameKey: 'svcBoligName', descKey: 'svcBoligDesc' },
+    { mod: 'cvr', serviceKey: 'cvr', cat: 'society', nameKey: 'svcCvrName', descKey: 'svcCvrDesc' },
+    { mod: 'rema', serviceKey: 'rema', cat: 'shop', nameKey: 'svcRemaName', descKey: 'svcRemaDesc' },
+    { mod: 'guloggratis', serviceKey: 'guloggratis', cat: 'shop', nameKey: 'svcGgName', descKey: 'svcGgDesc' },
+    { mod: 'hav', serviceKey: 'hav', cat: 'daily', nameKey: 'svcHavName', descKey: 'svcHavDesc' },
+    { mod: 'luft', serviceKey: 'luft', cat: 'daily', nameKey: 'svcLuftName', descKey: 'svcLuftDesc' },
+    { mod: 'svoemmehal', serviceKey: 'svoemmehal', cat: 'daily', nameKey: 'svcSvoemName', descKey: 'svcSvoemDesc' },
+    { mod: 'kalender', serviceKey: 'kalender', cat: 'daily', nameKey: 'svcKalName', descKey: 'svcKalDesc' },
+    { mod: 'bil', serviceKey: 'bil', cat: 'home', nameKey: 'svcBilName', descKey: 'svcBilDesc' },
+    { mod: 'adresser', serviceKey: 'adresser', cat: 'home', nameKey: 'svcAddrName', descKey: 'svcAddrDesc' },
+    { mod: 'love', serviceKey: 'love', cat: 'home', nameKey: 'svcLoveName', descKey: 'svcLoveDesc' },
+    { mod: 'dr', serviceKey: 'dr', cat: 'society', nameKey: 'svcDrName', descKey: 'svcDrDesc' },
+    { mod: 'folketinget', serviceKey: 'folketinget', cat: 'society', nameKey: 'svcFtName', descKey: 'svcFtDesc' },
+    { mod: 'dst', serviceKey: 'dst', cat: 'society', nameKey: 'svcDstName', descKey: 'svcDstDesc' },
+    { mod: 'valuta', serviceKey: 'valuta', cat: 'shop', nameKey: 'svcValName', descKey: 'svcValDesc' },
+    { mod: 'udinaturen', serviceKey: 'udinaturen', cat: 'daily', nameKey: 'svcUdinaturenName', descKey: 'svcUdinaturenDesc' },
+    { mod: 'arter', serviceKey: 'arter', cat: 'daily', nameKey: 'svcArterName', descKey: 'svcArterDesc' },
+    { mod: 'havne', serviceKey: 'havne', cat: 'daily', nameKey: 'svcHavneName', descKey: 'svcHavneDesc' },
+    { mod: 'broer', serviceKey: 'broer', cat: 'daily', nameKey: 'svcBroerName', descKey: 'svcBroerDesc' },
+    { mod: 'findsmiley', serviceKey: 'findsmiley', cat: 'society', nameKey: 'svcFindSmileyName', descKey: 'svcFindSmileyDesc' },
+    { mod: 'domme', serviceKey: 'domme', cat: 'home', nameKey: 'svcDommeName', descKey: 'svcDommeDesc' },
+    { mod: 'statstidende', serviceKey: 'statstidende', cat: 'home', nameKey: 'svcStatstidendeName', descKey: 'svcStatstidendeDesc' },
+    { mod: 'energi', serviceKey: 'energi', cat: 'home', nameKey: 'svcEnergiName', descKey: 'svcEnergiDesc' },
+    { mod: 'medicin', serviceKey: 'medicin', cat: 'daily', nameKey: 'svcMedicinName', descKey: 'svcMedicinDesc' },
+    { mod: 'bibliotek', serviceKey: 'bibliotek', cat: 'shop', nameKey: 'svcBibliotekName', descKey: 'svcBibliotekDesc' },
+    { mod: 'udbud', serviceKey: 'udbud', cat: 'society', nameKey: 'svcUdbudName', descKey: 'svcUdbudDesc' },
+    { mod: 'auktioner', serviceKey: 'auktioner', cat: 'shop', nameKey: 'svcAuktionerName', descKey: 'svcAuktionerDesc' },
+    { mod: 'affald', serviceKey: 'affald', cat: 'daily', nameKey: 'svcAffaldName', descKey: 'svcAffaldDesc' },
+  ];
+  const pubTilesHtml = PUBLIC_TILE_SPECS.map((t) => {
+    const tc = pubToolCounts[t.mod] ?? 1;
+    const nameText = String(c[t.nameKey]);
+    const descText = String(c[t.descKey]);
+    return `              <div class="svc-btn svc-pick selected" role="checkbox" aria-checked="true" tabindex="0" data-cat="${t.cat}" data-pub-mod="${t.mod}" data-service="${t.serviceKey}">
+                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="${t.mod}"></span><span data-i18n="${t.nameKey}">${nameText}</span></span><span class="svc-actions"><span class="svc-tcount" data-tcount="${tc}">${tc}${lang === 'da' ? 'v' : 't'}</span><button class="svc-info-btn" type="button" data-service-info="${t.serviceKey}" aria-label="${escapeHtml(c.builderInfoAria)}" title="${escapeHtml(c.builderInfoAria)}">ⓘ</button><span class="svc-check" aria-hidden="true">✓</span></span></span>
+                <span class="svc-desc" data-i18n="${t.descKey}">${descText}</span>
+              </div>`;
+  }).join('\n');
+
   const htmlHeadAndBody = `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -3737,6 +3896,475 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .svc-dot.ok { background: #1e9e56; }
     .svc-dot.degraded { background: #d97706; }
 
+    /* Hero compact mode indicator */
+    .hero-mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin: 10px 0 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .hero-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.09);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+      color: #15803d;
+      font-weight: 600;
+    }
+    .hero-mode-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+      flex-shrink: 0;
+    }
+    .hero-mode-pill.warn {
+      background: rgba(217, 119, 6, 0.1);
+      border-color: rgba(217, 119, 6, 0.3);
+      color: #b45309;
+    }
+    .hero-mode-pill.warn::before { background: #d97706; }
+    .hero-customize-link {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px dashed var(--line-strong);
+      padding-bottom: 1px;
+      transition: border-color .15s ease;
+    }
+    .hero-customize-link:hover { border-bottom-color: var(--ink); text-decoration: none; }
+
+    /* 2-step crystal-clear pick & copy header */
+    .builder-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      padding: 10px 14px;
+      margin: 0 0 14px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .builder-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+    }
+    .builder-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--on-dark);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .builder-step-sep {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* Quick starter packs row */
+    .bundle-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 12px;
+    }
+    .bundle-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .bundle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .16s ease, color .16s ease, border-color .16s ease, transform .14s cubic-bezier(.34,1.56,.64,1);
+    }
+    .bundle-pill:hover { border-color: var(--ink); background: var(--bg); transform: translateY(-1px); }
+    .bundle-pill:active { transform: scale(0.95); }
+    .bundle-pill.active {
+      background: var(--ink);
+      color: var(--on-dark);
+      border-color: var(--ink);
+    }
+    .bundle-pill-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.72;
+    }
+    .bundle-util {
+      margin-left: auto;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 4px 6px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .bundle-util:hover { color: var(--ink); }
+
+    /* Side-by-side builder layout: left selectable grid + right sticky copy card */
+    .builder-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 292px;
+      gap: 18px;
+      align-items: start;
+      margin-top: 4px;
+    }
+    .builder-main {
+      min-width: 0;
+    }
+    .builder-main .svc-grid-wrap {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .builder-main .svc-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Tactile selectable tile + flash animations */
+    @keyframes tileFlashOn {
+      0% { background: rgba(22, 163, 74, 0.24); box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.65); }
+      100% { background: rgba(22, 163, 74, 0.055); box-shadow: inset 0 0 0 0 transparent; }
+    }
+    @keyframes tileFlashOff {
+      0% { background: rgba(20, 20, 19, 0.09); }
+      100% { background: transparent; }
+    }
+    @keyframes checkPop {
+      0% { transform: scale(0.55); }
+      55% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    @keyframes urlFlash {
+      0% { background: rgba(22, 163, 74, 0.22); border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
+      100% { background: var(--bg); border-color: var(--line); box-shadow: 0 0 0 0 transparent; }
+    }
+    .svc-pick {
+      user-select: none;
+      transition: background .18s ease, opacity .18s ease;
+    }
+    .svc-pick.selected {
+      background: rgba(22, 163, 74, 0.055);
+    }
+    .svc-pick.selected:hover {
+      background: rgba(22, 163, 74, 0.095);
+    }
+    .svc-pick:not(.selected) {
+      opacity: 0.72;
+    }
+    .svc-pick:not(.selected):hover {
+      opacity: 1;
+    }
+    .svc-pick.flash-on {
+      animation: tileFlashOn .42s cubic-bezier(.16,1,.3,1);
+    }
+    .svc-pick.flash-off {
+      animation: tileFlashOff .32s ease-out;
+    }
+    .svc-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .svc-tcount {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(20, 20, 19, 0.05);
+    }
+    .svc-info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      transition: color .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .svc-info-btn:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--surface);
+    }
+    .svc-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 5px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      color: transparent;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      transition: background .16s ease, border-color .16s ease, color .16s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
+    }
+    .svc-pick.selected .svc-check {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .svc-pick.flash-on .svc-check {
+      animation: checkPop .32s cubic-bezier(.34,1.56,.64,1);
+    }
+
+    /* Sticky right-hand Copy & Paste side panel */
+    .builder-aside {
+      position: sticky;
+      top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      box-shadow: 0 10px 28px rgba(20, 20, 19, 0.05);
+    }
+    .builder-aside-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .builder-aside-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+    }
+    .budget-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+      white-space: nowrap;
+    }
+    .budget-badge.good { background: rgba(20, 20, 19, 0.07); color: var(--ink); }
+    .budget-badge.heavy { background: rgba(217, 119, 6, 0.14); color: #b45309; }
+    .builder-aside-sub {
+      margin: -4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .budget-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .budget-stats {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .budget-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+    .budget-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #16a34a;
+      width: 6%;
+      transition: width .28s cubic-bezier(.16,1,.3,1), background .2s ease;
+    }
+    .budget-fill.good { background: var(--ink); }
+    .budget-fill.heavy { background: #d97706; }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+    .mode-opt {
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+      white-space: nowrap;
+    }
+    .mode-opt:hover { color: var(--ink); }
+    .mode-opt.on {
+      background: var(--ink);
+      color: var(--on-dark);
+    }
+    .mode-tip {
+      margin: -4px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .mode-nudge-btn {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #b45309;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .builder-url {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .builder-url.flash {
+      animation: urlFlash .52s cubic-bezier(.16,1,.3,1);
+    }
+    .url-box.flash {
+      animation: urlFlash .52s cubic-bezier(.16,1,.3,1);
+    }
+    .builder-copy-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 11px 14px;
+      font-size: 13.5px;
+    }
+    .builder-copy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .builder-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 86px;
+      overflow-y: auto;
+    }
+    .builder-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink);
+    }
+    .builder-chip-x {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 1px;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .builder-chip-x:hover { color: var(--ink); }
+    .builder-clients {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .builder-client-btn {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .builder-client-btn:hover { border-color: var(--ink); background: var(--surface); }
+
     .svc-btn.svc-meta-tile {
       background: rgba(241, 241, 236, 0.45);
       justify-content: center;
@@ -4337,6 +4965,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1.5;
     }
 
+    @media (max-width: 860px) {
+      .builder-layout { grid-template-columns: minmax(0, 1fr); }
+      .builder-aside { position: static; order: -1; }
+    }
+    @media (max-width: 560px) {
+      .builder-step-sep { display: none; }
+    }
     @media (max-width: 820px) {
       .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .svc-btn.svc-span-2, .svc-btn.svc-span-full { grid-column: span 1; }
@@ -4361,8 +4996,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     @media (max-width: 600px) {
       .card { padding: 20px; }
       .svc-grid-wrap { margin: 0 -20px -20px; }
-      .svc-grid { grid-template-columns: minmax(0, 1fr); }
-      .svc-filters {
+      .builder-main .svc-grid-wrap { margin: 0; }
+      .svc-grid, .builder-main .svc-grid { grid-template-columns: minmax(0, 1fr); }
+      .svc-filters, .bundle-strip {
         flex-wrap: nowrap;
         overflow-x: auto;
         padding-bottom: 4px;
@@ -4370,7 +5006,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
       }
-      .svc-filters::-webkit-scrollbar { display: none; }
+      .svc-filters::-webkit-scrollbar, .bundle-strip::-webkit-scrollbar { display: none; }
       .svc-filter { min-height: 38px; }
       .svc-grid.mobile-collapsed .svc-btn[data-cat]:nth-of-type(n+7),
       .svc-grid.mobile-collapsed .svc-meta-tile { display: none; }
@@ -4380,7 +5016,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .builder-url.flash, .url-box.flash { animation: none !important; }
       .horizon-grid { scroll-behavior: auto; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -4486,8 +5122,12 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       </div>
 
       <div class="connect">
-        <div class="url-box" id="mcpUrl">${escapeHtml(mcpUrl)}</div>
+        <div class="url-box" id="mcpUrl">${escapeHtml(defaultCompactUrl)}</div>
         <button class="btn" type="button" id="heroCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
+      </div>
+      <div class="hero-mode-bar" id="heroModeBar">
+        <span class="hero-mode-pill" id="heroModePill" data-i18n="heroCompactHint">${c.heroCompactHint}</span>
+        <a class="hero-customize-link" href="#services" data-i18n="heroCustomizeCta">${c.heroCustomizeCta}</a>
       </div>
       <div class="works-meta">
         <p class="works-line" data-i18n="worksLine">${c.worksLine}</p>
@@ -4574,153 +5214,70 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
               <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
             </a>
           </div>
-          <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
-            <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">33</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">12</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">8</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">7</span></button>
-            <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">6</span></button>
+          <div class="builder-steps" aria-label="How to connect">
+            <span class="builder-step"><span class="builder-step-num">1</span><span data-i18n="builderStep1">${c.builderStep1}</span></span>
+            <span class="builder-step-sep" aria-hidden="true">→</span>
+            <span class="builder-step"><span class="builder-step-num">2</span><span data-i18n="builderStep2">${c.builderStep2}</span></span>
           </div>
-          <div class="svc-grid-wrap">
-            <div class="svc-grid mobile-collapsed" id="pubGrid">
-              <button class="svc-btn" type="button" data-cat="daily" data-service="elpriser">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="elpriser"></span><span data-i18n="svcElName">${c.svcElName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcElDesc">${c.svcElDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="vejr">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="vejr"></span><span data-i18n="svcVejrName">${c.svcVejrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcVejrDesc">${c.svcVejrDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="priser">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="priser"></span><span data-i18n="svcPriserName">${c.svcPriserName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcPriserDesc">${c.svcPriserDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="dba_public">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dba"></span><span data-i18n="svcDbaPubName">${c.svcDbaPubName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcDbaPubDesc">${c.svcDbaPubDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="tilbud">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="tilbud"></span><span data-i18n="svcTilbudName">${c.svcTilbudName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcTilbudDesc">${c.svcTilbudDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="bolig">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bolig"></span><span data-i18n="svcBoligName">${c.svcBoligName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcBoligDesc">${c.svcBoligDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="society" data-service="cvr">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="cvr"></span><span data-i18n="svcCvrName">${c.svcCvrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcCvrDesc">${c.svcCvrDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="rema">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="rema"></span><span data-i18n="svcRemaName">${c.svcRemaName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcRemaDesc">${c.svcRemaDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="guloggratis">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="guloggratis"></span><span data-i18n="svcGgName">${c.svcGgName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcGgDesc">${c.svcGgDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="hav">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="hav"></span><span data-i18n="svcHavName">${c.svcHavName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcHavDesc">${c.svcHavDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="luft">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="luft"></span><span data-i18n="svcLuftName">${c.svcLuftName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcLuftDesc">${c.svcLuftDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="svoemmehal">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="svoemmehal"></span><span data-i18n="svcSvoemName">${c.svcSvoemName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcSvoemDesc">${c.svcSvoemDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="kalender">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="kalender"></span><span data-i18n="svcKalName">${c.svcKalName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcKalDesc">${c.svcKalDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="bil">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bil"></span><span data-i18n="svcBilName">${c.svcBilName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcBilDesc">${c.svcBilDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="adresser">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="adresser"></span><span data-i18n="svcAddrName">${c.svcAddrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcAddrDesc">${c.svcAddrDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="love">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="love"></span><span data-i18n="svcLoveName">${c.svcLoveName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcLoveDesc">${c.svcLoveDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="society" data-service="dr">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dr"></span><span data-i18n="svcDrName">${c.svcDrName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcDrDesc">${c.svcDrDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="society" data-service="folketinget">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="folketinget"></span><span data-i18n="svcFtName">${c.svcFtName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcFtDesc">${c.svcFtDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="society" data-service="dst">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="dst"></span><span data-i18n="svcDstName">${c.svcDstName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcDstDesc">${c.svcDstDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="valuta">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="valuta"></span><span data-i18n="svcValName">${c.svcValName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcValDesc">${c.svcValDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="udinaturen">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="udinaturen"></span><span data-i18n="svcUdinaturenName">${c.svcUdinaturenName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcUdinaturenDesc">${c.svcUdinaturenDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="arter">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="arter"></span><span data-i18n="svcArterName">${c.svcArterName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcArterDesc">${c.svcArterDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="havne">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="havne"></span><span data-i18n="svcHavneName">${c.svcHavneName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcHavneDesc">${c.svcHavneDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="broer">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="broer"></span><span data-i18n="svcBroerName">${c.svcBroerName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcBroerDesc">${c.svcBroerDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="society" data-service="findsmiley">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="findsmiley"></span><span data-i18n="svcFindSmileyName">${c.svcFindSmileyName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcFindSmileyDesc">${c.svcFindSmileyDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="domme">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="domme"></span><span data-i18n="svcDommeName">${c.svcDommeName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcDommeDesc">${c.svcDommeDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="statstidende">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="statstidende"></span><span data-i18n="svcStatstidendeName">${c.svcStatstidendeName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcStatstidendeDesc">${c.svcStatstidendeDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="home" data-service="energi">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="energi"></span><span data-i18n="svcEnergiName">${c.svcEnergiName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcEnergiDesc">${c.svcEnergiDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="medicin">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="medicin"></span><span data-i18n="svcMedicinName">${c.svcMedicinName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcMedicinDesc">${c.svcMedicinDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="bibliotek">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="bibliotek"></span><span data-i18n="svcBibliotekName">${c.svcBibliotekName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcBibliotekDesc">${c.svcBibliotekDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="society" data-service="udbud">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="udbud"></span><span data-i18n="svcUdbudName">${c.svcUdbudName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcUdbudDesc">${c.svcUdbudDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="shop" data-service="auktioner">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="auktioner"></span><span data-i18n="svcAuktionerName">${c.svcAuktionerName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcAuktionerDesc">${c.svcAuktionerDesc}</span>
-              </button>
-              <button class="svc-btn" type="button" data-cat="daily" data-service="affald">
-                <span class="svc-head"><span class="svc-name"><span class="svc-dot" data-mod-dot="affald"></span><span data-i18n="svcAffaldName">${c.svcAffaldName}</span></span><span class="svc-arrow" aria-hidden="true">→</span></span>
-                <span class="svc-desc" data-i18n="svcAffaldDesc">${c.svcAffaldDesc}</span>
-              </button>
-              <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
-                <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
-              </a>
+          <div class="bundle-strip" role="group" aria-label="Starter packs">
+            <span class="bundle-label" data-i18n="builderQuickLabel">${c.builderQuickLabel}</span>
+            <button class="bundle-pill active" type="button" data-bundle-preset="all-compact"><span data-i18n="builderPackAllCompact">${c.builderPackAllCompact}</span></button>
+            <button class="bundle-pill" type="button" data-bundle-preset="everyday"><span data-i18n="builderPackEveryday">${c.builderPackEveryday}</span><span class="bundle-pill-meta" data-tcount="14">14${lang === 'da' ? 'v' : 't'}</span></button>
+            <button class="bundle-pill" type="button" data-bundle-preset="shopping"><span data-i18n="builderPackShopping">${c.builderPackShopping}</span><span class="bundle-pill-meta" data-tcount="15">15${lang === 'da' ? 'v' : 't'}</span></button>
+            <button class="bundle-pill" type="button" data-bundle-preset="home"><span data-i18n="builderPackHome">${c.builderPackHome}</span><span class="bundle-pill-meta" data-tcount="15">15${lang === 'da' ? 'v' : 't'}</span></button>
+            <button class="bundle-pill" type="button" data-bundle-preset="nature"><span data-i18n="builderPackNature">${c.builderPackNature}</span><span class="bundle-pill-meta" data-tcount="12">12${lang === 'da' ? 'v' : 't'}</span></button>
+            <button class="bundle-pill" type="button" data-bundle-preset="legal"><span data-i18n="builderPackLegal">${c.builderPackLegal}</span><span class="bundle-pill-meta" data-tcount="11">11${lang === 'da' ? 'v' : 't'}</span></button>
+            <button class="bundle-pill" type="button" data-bundle-preset="civic"><span data-i18n="builderPackCivic">${c.builderPackCivic}</span><span class="bundle-pill-meta" data-tcount="18">18${lang === 'da' ? 'v' : 't'}</span></button>
+            <button class="bundle-util" type="button" id="builderClearBtn" data-i18n="builderClear">${c.builderClear}</button>
+          </div>
+          <div class="builder-layout">
+            <div class="builder-main">
+              <div class="svc-filters" role="tablist" aria-label="Filter public Danish modules">
+                <button class="svc-filter on" type="button" role="tab" aria-selected="true" data-filter="all"><span data-i18n="catAll">${c.catAll}</span><span class="svc-filter-count">33</span></button>
+                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="daily"><span data-i18n="catDaily">${c.catDaily}</span><span class="svc-filter-count">12</span></button>
+                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="shop"><span data-i18n="catShop">${c.catShop}</span><span class="svc-filter-count">8</span></button>
+                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="home"><span data-i18n="catHome">${c.catHome}</span><span class="svc-filter-count">7</span></button>
+                <button class="svc-filter" type="button" role="tab" aria-selected="false" data-filter="society"><span data-i18n="catSociety">${c.catSociety}</span><span class="svc-filter-count">6</span></button>
+              </div>
+              <div class="svc-grid-wrap">
+                <div class="svc-grid mobile-collapsed" id="pubGrid">
+${pubTilesHtml}
+                  <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
+                    <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
+                    <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
+                  </a>
+                </div>
+                <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false">${c.svcShowAll}</button>
+              </div>
             </div>
-            <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false">${c.svcShowAll}</button>
+            <aside class="builder-aside" id="builderAside" aria-label="Your tailored MCP URL">
+              <div class="builder-aside-head">
+                <span class="builder-aside-kicker" data-i18n="builderAsideKicker">${c.builderAsideKicker}</span>
+                <span class="budget-badge" id="builderBadge" data-i18n="builderStatusLean">${c.builderStatusLean}</span>
+              </div>
+              <p class="builder-aside-sub" data-i18n="builderAsideSub">${c.builderAsideSub}</p>
+              <div class="budget-metrics">
+                <div class="budget-stats" id="builderStats">33 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</div>
+                <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="builderBarFill"></div></div>
+              </div>
+              <div class="mode-switch" role="group" aria-label="MCP mode">
+                <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
+                <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct">${c.builderModeDirect} (61t)</button>
+              </div>
+              <p class="mode-tip" id="builderModeTip">${c.builderCompactTip}</p>
+              <div class="builder-url" id="builderUrl">${escapeHtml(defaultCompactUrl)}</div>
+              <button class="btn builder-copy-btn" type="button" id="builderCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
+              <div class="builder-chips" id="builderChips">
+                <span class="builder-chip">${c.builderAllSelected}</span>
+              </div>
+              <div class="builder-clients">
+                <span data-i18n="builderPasteIn">${c.builderPasteIn}</span>
+                <button class="builder-client-btn" type="button" data-client-pill="chatgpt">ChatGPT</button>
+                <button class="builder-client-btn" type="button" data-client-pill="claude">Claude</button>
+                <button class="builder-client-btn" type="button" data-client-pill="cursor">Cursor</button>
+                <button class="builder-client-btn" type="button" data-client-pill="vscode">VS Code</button>
+              </div>
+            </aside>
           </div>
         </div>
 
@@ -4916,6 +5473,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     const MCP_URL = ${safeJsonForScript(mcpUrl)};
     const CANONICAL_ORIGIN = ${safeJsonForScript(canonicalOrigin)};
     const COPY = ${safeJsonForScript(allCopy)};
+    const PUB_SERVICES = ${safeJsonForScript(Array.from(PUBLIC_SERVICES))};
+    const PUB_BUNDLES = ${safeJsonForScript(PUBLIC_BUNDLES)};
+    const PUB_TOOL_COUNTS = ${safeJsonForScript(pubToolCounts)};
     const INITIAL_STAGE = ${safeJsonForScript(initialStagePayload)};
     const INITIAL_HORIZON = ${safeJsonForScript(initialHorizonPayload)};
     const hzSubs = Object.assign({}, INITIAL_HORIZON);
@@ -4928,6 +5488,306 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     let pubMobileExpanded = false;
     let statusSnapshot = null;
     let statsSnapshot = null;
+
+    // Interactive module picker & smart Compact/Direct URL builder
+    const selectedPubMods = new Set(PUB_SERVICES);
+    let builderModePref = 'auto'; // 'auto' | 'compact' | 'direct'
+    let activeMcpUrl = MCP_URL + '/compact';
+
+    function setsEqual(a, arr) {
+      if (a.size !== arr.length) return false;
+      for (let i = 0; i < arr.length; i++) {
+        if (!a.has(arr[i])) return false;
+      }
+      return true;
+    }
+
+    function flashEl(el, cls) {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    }
+
+    function computeBuilderState() {
+      const modCount = selectedPubMods.size;
+      const ordered = PUB_SERVICES.filter((m) => selectedPubMods.has(m));
+      let directTools = 0;
+      for (let i = 0; i < ordered.length; i++) {
+        directTools += PUB_TOOL_COUNTS[ordered[i]] || 1;
+      }
+      const isAll = modCount === PUB_SERVICES.length;
+      let matchedBundle = null;
+      if (!isAll && modCount > 0) {
+        const keys = Object.keys(PUB_BUNDLES);
+        for (let i = 0; i < keys.length; i++) {
+          if (setsEqual(selectedPubMods, PUB_BUNDLES[keys[i]])) {
+            matchedBundle = keys[i];
+            break;
+          }
+        }
+      }
+      // Smart auto-suggestion: All 33 or > 15 modules (> 30 tools) -> Compact (2 tools, ~430 tok); <= 15 modules -> Direct
+      const effectiveMode =
+        builderModePref === 'auto'
+          ? (isAll || directTools > 30 ? 'compact' : 'direct')
+          : builderModePref;
+      const effectiveTools = modCount === 0 ? 0 : effectiveMode === 'compact' ? 2 : directTools;
+      const estTokens = modCount === 0 ? 0 : effectiveMode === 'compact' ? 430 : Math.round(directTools * 224);
+
+      let url = '';
+      if (modCount > 0) {
+        if (isAll) {
+          url = effectiveMode === 'compact' ? MCP_URL + '/compact' : MCP_URL;
+        } else if (matchedBundle) {
+          url = MCP_URL + '/' + matchedBundle + (effectiveMode === 'compact' ? '?mode=compact' : '');
+        } else {
+          url = MCP_URL + (effectiveMode === 'compact' ? '/compact' : '') + '?services=' + ordered.join(',');
+        }
+      }
+      return { modCount, ordered, directTools, effectiveTools, estTokens, isAll, matchedBundle, effectiveMode, url };
+    }
+
+    function formatTokensShort(tok) {
+      if (tok >= 1000) return '~' + (tok / 1000).toFixed(1).replace(/\\.0$/, '') + 'K tok';
+      return '~' + tok + ' tok';
+    }
+
+    function renderBuilder(shouldFlashUrl) {
+      const dict = COPY[LANG];
+      if (!dict) return;
+      const tUnit = LANG === 'da' ? 'v' : 't';
+      document.querySelectorAll('[data-tcount]').forEach((el) => {
+        el.textContent = el.getAttribute('data-tcount') + tUnit;
+      });
+      const st = computeBuilderState();
+      const prevUrl = activeMcpUrl;
+      if (st.url) activeMcpUrl = st.url;
+
+      // Update preset pills
+      document.querySelectorAll('[data-bundle-preset]').forEach((btn) => {
+        const key = btn.getAttribute('data-bundle-preset');
+        const active =
+          (key === 'all-compact' && st.isAll && st.effectiveMode === 'compact') ||
+          (st.matchedBundle && key === st.matchedBundle);
+        btn.classList.toggle('active', Boolean(active));
+      });
+
+      // Update clear / select-all utility link
+      const clearBtn = document.getElementById('builderClearBtn');
+      if (clearBtn) {
+        clearBtn.textContent = st.modCount === 0 ? dict.builderSelectAll : dict.builderClear;
+      }
+
+      // Sync tile selected states
+      document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod]').forEach((tile) => {
+        const mod = tile.getAttribute('data-pub-mod');
+        const on = Boolean(mod && selectedPubMods.has(mod));
+        tile.classList.toggle('selected', on);
+        tile.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+
+      // Update side panel metrics & status badge
+      const badge = document.getElementById('builderBadge');
+      const statsEl = document.getElementById('builderStats');
+      const fill = document.getElementById('builderBarFill');
+      const compactBtn = document.getElementById('modeCompactBtn');
+      const directBtn = document.getElementById('modeDirectBtn');
+      const tipEl = document.getElementById('builderModeTip');
+      const urlEl = document.getElementById('builderUrl');
+      const copyBtn = document.getElementById('builderCopyBtn');
+      const chipsEl = document.getElementById('builderChips');
+
+      const unit = LANG === 'da' ? 'v' : 't';
+      if (compactBtn) {
+        compactBtn.classList.toggle('on', st.effectiveMode === 'compact');
+        compactBtn.textContent = dict.builderModeCompact;
+      }
+      if (directBtn) {
+        directBtn.classList.toggle('on', st.effectiveMode === 'direct');
+        directBtn.textContent = dict.builderModeDirect + ' (' + st.directTools + unit + ')';
+      }
+
+      let tier = 'lean';
+      if (st.modCount === 0) tier = 'good';
+      else if (st.effectiveMode === 'compact' || st.effectiveTools <= 25) tier = 'lean';
+      else if (st.effectiveTools <= 40) tier = 'good';
+      else tier = 'heavy';
+
+      if (badge) {
+        badge.className = 'budget-badge' + (tier === 'lean' ? '' : ' ' + tier);
+        badge.textContent =
+          tier === 'lean' ? dict.builderStatusLean : tier === 'good' ? dict.builderStatusGood : dict.builderStatusHeavy;
+      }
+      if (statsEl) {
+        if (st.modCount === 0) {
+          statsEl.textContent = dict.builderEmptyTitle;
+        } else {
+          const toolWord = st.effectiveMode === 'compact' ? dict.builderRouterToolsWord : dict.builderToolsWord;
+          statsEl.textContent =
+            st.modCount + ' ' + dict.builderModsWord + ' · ' + st.effectiveTools + ' ' + toolWord + ' · ' + formatTokensShort(st.estTokens);
+        }
+      }
+      if (fill) {
+        fill.className = 'budget-fill' + (tier === 'lean' ? '' : ' ' + tier);
+        const pct = st.modCount === 0 ? 0 : Math.max(6, Math.min(100, Math.round((st.effectiveTools / 61) * 100)));
+        fill.style.width = pct + '%';
+      }
+      if (tipEl) {
+        tipEl.textContent = '';
+        if (st.modCount === 0) {
+          tipEl.textContent = dict.builderEmptySub;
+        } else if (st.effectiveMode === 'compact') {
+          tipEl.textContent = dict.builderCompactTip;
+        } else if (tier === 'heavy') {
+          tipEl.appendChild(document.createTextNode(dict.builderHeavyTip + ' '));
+          const nudge = document.createElement('button');
+          nudge.type = 'button';
+          nudge.className = 'mode-nudge-btn';
+          nudge.setAttribute('data-builder-mode', 'compact');
+          nudge.textContent = dict.builderSwitchCompact;
+          tipEl.appendChild(nudge);
+        } else {
+          tipEl.textContent = dict.builderDirectTip;
+        }
+      }
+      if (urlEl) {
+        urlEl.textContent = st.url || '—';
+        if (shouldFlashUrl && st.url && (st.url !== prevUrl || shouldFlashUrl === 'force')) {
+          flashEl(urlEl, 'flash');
+        }
+      }
+      if (copyBtn) {
+        copyBtn.disabled = st.modCount === 0;
+      }
+      if (chipsEl) {
+        chipsEl.textContent = '';
+        if (st.modCount === 0) {
+          // empty
+        } else if (st.isAll) {
+          const span = document.createElement('span');
+          span.className = 'builder-chip';
+          span.textContent = dict.builderAllSelected;
+          chipsEl.appendChild(span);
+        } else {
+          st.ordered.forEach((mod) => {
+            const chip = document.createElement('span');
+            chip.className = 'builder-chip';
+            chip.appendChild(document.createTextNode(mod));
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'builder-chip-x';
+            x.setAttribute('data-remove-mod', mod);
+            x.setAttribute('aria-label', 'Remove ' + mod);
+            x.textContent = '×';
+            chip.appendChild(x);
+            chipsEl.appendChild(chip);
+          });
+        }
+      }
+
+      // Sync hero connect URL + hero mode pill
+      const heroUrlEl = document.getElementById('mcpUrl');
+      if (heroUrlEl && st.url) {
+        heroUrlEl.textContent = st.url;
+        if (shouldFlashUrl && st.url !== prevUrl) flashEl(heroUrlEl, 'flash');
+      }
+      const heroPill = document.getElementById('heroModePill');
+      if (heroPill && st.modCount > 0) {
+        heroPill.classList.toggle('warn', tier === 'heavy');
+        if (st.isAll && st.effectiveMode === 'compact') {
+          heroPill.textContent = dict.heroCompactHint;
+        } else {
+          const tw = st.effectiveMode === 'compact' ? dict.builderRouterToolsWord : dict.builderToolsWord;
+          heroPill.textContent =
+            st.modCount + ' ' + dict.builderModsWord + ' · ' + st.effectiveTools + ' ' + tw + ' (' + formatTokensShort(st.estTokens) + ')';
+        }
+      }
+
+      // Sync all Technical Details client snippets to the live URL
+      renderClientSetup();
+    }
+
+    function togglePubMod(mod, skipTileFlash) {
+      if (!mod || PUB_SERVICES.indexOf(mod) === -1) return;
+      const turningOn = !selectedPubMods.has(mod);
+      if (turningOn) selectedPubMods.add(mod);
+      else selectedPubMods.delete(mod);
+      if (builderModePref === 'compact' && selectedPubMods.size > 0 && selectedPubMods.size <= 15) {
+        builderModePref = 'auto';
+      }
+      if (!skipTileFlash) {
+        const tile = document.querySelector('#pubGrid .svc-pick[data-pub-mod="' + mod + '"]');
+        if (tile) {
+          tile.classList.remove('flash-on', 'flash-off');
+          void tile.offsetWidth;
+          tile.classList.add(turningOn ? 'flash-on' : 'flash-off');
+        }
+      }
+      renderBuilder('force');
+    }
+
+    function applyBundlePreset(preset) {
+      selectedPubMods.clear();
+      if (preset === 'all-compact') {
+        PUB_SERVICES.forEach((m) => selectedPubMods.add(m));
+        builderModePref = 'compact';
+      } else if (PUB_BUNDLES[preset]) {
+        PUB_BUNDLES[preset].forEach((m) => selectedPubMods.add(m));
+        builderModePref = 'direct';
+      } else {
+        return;
+      }
+      renderBuilder('force');
+      // Satisfying staggered flash wave across selected cards
+      let idx = 0;
+      document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod]').forEach((tile) => {
+        const mod = tile.getAttribute('data-pub-mod');
+        if (mod && selectedPubMods.has(mod)) {
+          const delay = Math.min(idx * 14, 220);
+          idx++;
+          setTimeout(() => flashEl(tile, 'flash-on'), delay);
+        }
+      });
+    }
+
+    function clearPubSelection() {
+      if (selectedPubMods.size === 0) {
+        applyBundlePreset('all-compact');
+        return;
+      }
+      selectedPubMods.clear();
+      builderModePref = 'auto';
+      renderBuilder(false);
+    }
+
+    function setBuilderMode(mode) {
+      if (mode !== 'compact' && mode !== 'direct') return;
+      builderModePref = mode;
+      renderBuilder('force');
+    }
+
+    function copyBuilderUrl() {
+      const st = computeBuilderState();
+      if (!st.url) return;
+      const btn = document.getElementById('builderCopyBtn');
+      copyText(st.url, COPY[LANG].builderCopiedCustom || COPY[LANG].copiedUrl, btn);
+      if (btn) {
+        btn.textContent = '✓ ' + COPY[LANG].copiedGeneric;
+        btn.classList.remove('popped');
+        void btn.offsetWidth;
+        btn.classList.add('popped');
+        clearTimeout(window._bc);
+        window._bc = setTimeout(() => {
+          btn.textContent = COPY[LANG].copyUrl;
+          btn.classList.remove('popped');
+        }, 1800);
+      }
+    }
+
+    function resolveSnippetCode(rawCode) {
+      return String(rawCode || '').split(MCP_URL).join(activeMcpUrl);
+    }
 
     function syncMobileServicesToggle() {
       const grid = document.getElementById('pubGrid');
@@ -4975,8 +5835,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       activeClientKey = client.id;
 
       list.forEach((cl) => {
-        const pill = document.querySelector('[data-client-pill="' + cl.id + '"]');
-        if (pill) pill.textContent = cl.name;
+        document.querySelectorAll('.client-strip [data-client-pill="' + cl.id + '"]').forEach((pill) => {
+          pill.textContent = cl.name;
+        });
         const tab = document.querySelector('[data-client-tab="' + cl.id + '"]');
         if (tab) {
           tab.textContent = cl.name;
@@ -4996,6 +5857,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       panel.appendChild(note);
 
       client.snippets.forEach((sn, idx) => {
+        const liveCode = resolveSnippetCode(sn.code);
         const block = document.createElement('div');
         const label = document.createElement('div');
         label.className = 'tech-row-label';
@@ -5004,12 +5866,12 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
         const row = document.createElement('div');
         row.className = 'install-row';
-        if (sn.code.indexOf('\\n') !== -1) row.style.alignItems = 'flex-start';
+        if (liveCode.indexOf('\\n') !== -1) row.style.alignItems = 'flex-start';
 
         const pre = document.createElement('pre');
         pre.className = 'cmd';
-        if (sn.code.indexOf('\\n') !== -1) pre.style.whiteSpace = 'pre';
-        pre.textContent = sn.code;
+        if (liveCode.indexOf('\\n') !== -1) pre.style.whiteSpace = 'pre';
+        pre.textContent = liveCode;
         row.appendChild(pre);
 
         const btn = document.createElement('button');
@@ -5033,7 +5895,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       const client = getActiveClient();
       if (!client || !client.snippets || !client.snippets[idx]) return;
       const sn = client.snippets[idx];
-      copyText(sn.code, sn.toast || COPY[LANG].copiedGeneric, btn);
+      copyText(resolveSnippetCode(sn.code), sn.toast || COPY[LANG].copiedGeneric, btn);
     }
 
     function openClientSetup(id) {
@@ -5091,7 +5953,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       syncMobileServicesToggle();
       syncShareLinks();
       if (typeof renderWorkflowGrid === 'function') renderWorkflowGrid();
-      if (typeof renderClientSetup === 'function') renderClientSetup();
+      if (typeof renderBuilder === 'function') renderBuilder(false);
+      else if (typeof renderClientSetup === 'function') renderClientSetup();
       if (typeof renderHorizonSubs === 'function') renderHorizonSubs();
       const prevBtn = document.getElementById('hzPrevBtn');
       const nextBtn = document.getElementById('hzNextBtn');
@@ -5262,8 +6125,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         row.appendChild(body);
         stepsEl.appendChild(row);
       });
-      document.getElementById('mCode').textContent = s.code;
-      document.getElementById('mCopyBtn').onclick = (ev) => copyText(s.code, COPY[LANG].copiedGeneric, ev && ev.currentTarget);
+      const liveCode = resolveSnippetCode(s.code);
+      document.getElementById('mCode').textContent = liveCode;
+      document.getElementById('mCopyBtn').onclick = (ev) => copyText(liveCode, COPY[LANG].copiedGeneric, ev && ev.currentTarget);
       const toolsEl = document.getElementById('mTools');
       toolsEl.textContent = '';
       s.tools.forEach((t) => {
@@ -5356,7 +6220,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
     function copyHeroUrl() {
       const btn = document.getElementById('heroCopyBtn');
-      copyText(MCP_URL, COPY[LANG].copiedUrl, btn);
+      copyText(activeMcpUrl, COPY[LANG].copiedUrl, btn);
       if (btn) {
         btn.textContent = '✓ ' + COPY[LANG].copiedGeneric;
         btn.classList.remove('popped');
@@ -6241,6 +7105,34 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           return;
         }
 
+        const presetBtn = target.closest('[data-bundle-preset]');
+        if (presetBtn) {
+          applyBundlePreset(presetBtn.getAttribute('data-bundle-preset'));
+          return;
+        }
+
+        if (target.closest('#builderClearBtn')) {
+          clearPubSelection();
+          return;
+        }
+
+        const modeBtn = target.closest('[data-builder-mode]');
+        if (modeBtn) {
+          setBuilderMode(modeBtn.getAttribute('data-builder-mode'));
+          return;
+        }
+
+        if (target.closest('#builderCopyBtn')) {
+          copyBuilderUrl();
+          return;
+        }
+
+        const remBtn = target.closest('[data-remove-mod]');
+        if (remBtn) {
+          togglePubMod(remBtn.getAttribute('data-remove-mod'), false);
+          return;
+        }
+
         const filterBtn = target.closest('.svc-filter[data-filter]');
         if (filterBtn) {
           filterPublicServices(filterBtn.getAttribute('data-filter'));
@@ -6250,6 +7142,19 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         const wfBtn = target.closest('[data-workflow]');
         if (wfBtn) {
           openWorkflow(wfBtn.getAttribute('data-workflow'));
+          return;
+        }
+
+        const svcInfoBtn = target.closest('[data-service-info]');
+        if (svcInfoBtn) {
+          ev.stopPropagation();
+          openService(svcInfoBtn.getAttribute('data-service-info'));
+          return;
+        }
+
+        const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
+        if (pubPickTile) {
+          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
           return;
         }
 
@@ -6306,6 +7211,19 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           closeModal();
         }
       });
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key !== ' ' && ev.key !== 'Enter') return;
+        const target = ev.target instanceof Element ? ev.target : null;
+        if (!target || target.closest('button, a')) return;
+        const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
+        if (pubPickTile) {
+          ev.preventDefault();
+          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
+        }
+      });
+
+      renderBuilder(false);
     })();
     ${SKARNLABS_SHARDS_SCRIPT}
   `;

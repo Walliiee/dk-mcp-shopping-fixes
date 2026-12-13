@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
   ALL_SERVICES,
   isWriteEnabled,
@@ -15,6 +16,7 @@ import {
   parsePublicSelection,
   parseServerMode,
   PUBLIC_BUNDLES,
+  PUBLIC_SERVICES,
 } from '../src/core/config.js';
 import { safeJsonForScript, sha256CspHash } from '../src/core/http-guard.js';
 import { prefersJson, prefersMarkdown } from '../src/discovery.js';
@@ -280,7 +282,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     const enText = await html.text();
     assert.match(enText, /Skarnlabs · DK-MCP Local Setup/);
     assert.match(enText, /all 37 DK-MCP modules/);
-    assert.match(enText, /03 \/ Connect Your AI Client/);
+    assert.match(enText, /03 \/ Pick Modules &amp; Connect Your AI Client/);
     assert.match(enText, /Copy MCP JSON/);
     assert.match(enText, /#EAFF00/);
     assert.match(enText, /Schibsted Grotesk/);
@@ -294,7 +296,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     const localDaText = await daHtml.text();
     assert.match(localDaText, /Styr dine danske AI-værktøjer\./);
     assert.match(localDaText, /alle 37 DK-MCP-moduler/);
-    assert.match(localDaText, /03 \/ Forbind din AI-klient/);
+    assert.match(localDaText, /03 \/ Vælg moduler &amp; forbind din AI-klient/);
     assert.match(localDaText, /Kopiér MCP JSON/);
 
     const st = await fetch(`http://127.0.0.1:${port}/api/status?lang=en`);
@@ -2526,9 +2528,14 @@ test('context-polite tool budget: every public module stays <= 4 tools, heavy mo
       DK_NO_UPDATE_CHECK: '1',
     };
     const leanTools = await listFromServer(createServer({ env: emptyEnv }));
-    assert.equal(leanTools.length, 62, `expected 61 public + dk_status = 62 tools when unconfigured, got ${leanTools.length}`);
+    assert.equal(
+      leanTools.length,
+      63,
+      `expected 61 public + dk_status + dk_modules = 63 tools when unconfigured, got ${leanTools.length}`,
+    );
     const leanNames = new Set(leanTools.map((t) => t.name));
     assert.ok(leanNames.has('dk_status'));
+    assert.ok(leanNames.has('dk_modules'));
     assert.ok(leanNames.has('dba_search'));
     assert.ok(!leanNames.has('bank_accounts'));
     assert.ok(!leanNames.has('aula_today'));
@@ -2576,7 +2583,7 @@ test('context-polite tool budget: every public module stays <= 4 tools, heavy mo
   }
 });
 
-test('public HTTP URL filtering, topic bundles, compact 2-tool router, and EN/DA technical details copy', async () => {
+test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compact 2-tool router, and EN/DA builder UI', async () => {
   assert.equal(parseServerMode('compact'), 'compact');
   assert.equal(parseServerMode('full'), 'full');
   assert.equal(parseServerMode('bogus'), undefined);
@@ -2585,6 +2592,21 @@ test('public HTTP URL filtering, topic bundles, compact 2-tool router, and EN/DA
   const daBundle = parsePublicSelection({ bundleRaw: 'hverdag' });
   assert.equal(daBundle.ok, true);
   if (daBundle.ok) assert.equal(daBundle.bundle, 'everyday');
+  const naturBundle = parsePublicSelection({ bundleRaw: 'natur' });
+  assert.equal(naturBundle.ok, true);
+  if (naturBundle.ok) assert.equal(naturBundle.bundle, 'nature');
+  const juraBundle = parsePublicSelection({ bundleRaw: 'jura' });
+  assert.equal(juraBundle.ok, true);
+  if (juraBundle.ok) assert.equal(juraBundle.bundle, 'legal');
+
+  // Every one of the 33 public modules belongs to at least one curated topic bundle
+  const covered = new Set<string>();
+  for (const list of Object.values(PUBLIC_BUNDLES)) {
+    for (const s of list) covered.add(s);
+  }
+  for (const svc of PUBLIC_SERVICES) {
+    assert.ok(covered.has(svc), `public module ${svc} is not covered by any bundle in PUBLIC_BUNDLES`);
+  }
 
   const stats = new PublicStatsStore({ statsFile: null });
   const app = createPublicHttpApp({
@@ -2619,16 +2641,34 @@ test('public HTTP URL filtering, topic bundles, compact 2-tool router, and EN/DA
   }
 
   try {
-    // 1. Topic bundle path route (/mcp/everyday -> 10 tools)
+    // 1. Topic bundle path routes (/mcp/everyday -> 14 tools, /mcp/nature -> 12 tools, /mcp/legal -> 11 tools)
     const everydayRes = await mcpPost('/mcp/everyday', { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
     assert.equal(everydayRes.status, 200);
     const everydayJson = extractJsonRpc(everydayRes.text) as { result: { tools: { name: string }[] } };
     const everydayNames = everydayJson.result.tools.map((t) => t.name);
-    assert.equal(everydayNames.length, 10);
+    assert.equal(everydayNames.length, 14);
     assert.ok(everydayNames.includes('elpriser_today'));
     assert.ok(everydayNames.includes('dk_weather'));
+    assert.ok(everydayNames.includes('smiley_search'));
+    assert.ok(everydayNames.includes('affald_sort'));
     assert.ok(!everydayNames.includes('bolig_search'));
     assert.ok(!everydayNames.includes('cvr_lookup'));
+
+    const natureRes = await mcpPost('/mcp/nature', { jsonrpc: '2.0', id: 101, method: 'tools/list', params: {} });
+    assert.equal(natureRes.status, 200);
+    const natureNames = (extractJsonRpc(natureRes.text) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
+    assert.equal(natureNames.length, 12);
+    assert.ok(natureNames.includes('udinaturen_nearby'));
+    assert.ok(natureNames.includes('havne_search'));
+    assert.ok(!natureNames.includes('cvr_lookup'));
+
+    const legalRes = await mcpPost('/mcp/legal', { jsonrpc: '2.0', id: 102, method: 'tools/list', params: {} });
+    assert.equal(legalRes.status, 200);
+    const legalNames = (extractJsonRpc(legalRes.text) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
+    assert.equal(legalNames.length, 11);
+    assert.ok(legalNames.includes('domme_search'));
+    assert.ok(legalNames.includes('udbud_search'));
+    assert.ok(!legalNames.includes('dk_weather'));
 
     // 2. Custom ?services= filter
     const filteredRes = await mcpPost('/mcp?services=elpriser,kalender', {
@@ -2709,20 +2749,33 @@ test('public HTTP URL filtering, topic bundles, compact 2-tool router, and EN/DA
     });
     assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
 
-    // 5. Landing page Technical Details shows context-polite note in BOTH EN and DA
+    // 5. Landing page renders interactive side-panel URL builder + smart /mcp/compact default + EN & DA i18n
     const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
+    assert.match(enHtml, /id="builderAside"/);
+    assert.match(enHtml, /id="heroModeBar"/);
+    assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
+    assert.match(enHtml, /data-i18n="builderStep1">Pick what you use</);
     assert.match(enHtml, /data-i18n="techBudgetNote"/);
     assert.match(enHtml, /Context-polite by design: public \/mcp exposes 61 tools across 33 modules/);
-    assert.match(enHtml, /\/mcp\/compact/);
+    assert.match(enHtml, /\/mcp\/nature/);
+    assert.match(enHtml, /\/mcp\/legal/);
+    // All 33 public modules rendered as selectable tiles
+    const pubTileMatches = enHtml.match(/data-pub-mod="[a-z0-9]+"/g) ?? [];
+    assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles, got ${pubTileMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
+    assert.match(daHtml, /data-i18n="builderStep1">Vælg hvad du bruger</);
     assert.match(daHtml, /Høflig mod din AI’s kontekst: offentlig \/mcp rummer 61 værktøjer på tværs af 33 moduler/);
     assert.match(daHtml, /DK_MODE=compact/);
   } finally {
     await new Promise<void>((resolve) => app.close(() => resolve()));
   }
 
-  // 6. Local stdio compact mode via DK_MODE=compact
+  // 6. Local stdio compact mode via DK_MODE=compact + buildServerEntry compact support
+  const compactEntry = buildServerEntry({ services: ['kalender', 'elpriser'], writeEnabled: false, mode: 'compact' });
+  assert.equal(compactEntry.env?.DK_MODE, 'compact');
+  assert.equal(compactEntry.env?.DK_SERVICES, 'kalender,elpriser');
+
   const localCompact = createServer({ env: { DK_MODE: 'compact', DK_SERVICES: 'kalender' } });
   const [ct, st] = InMemoryTransport.createLinkedPair();
   await localCompact.connect(st);
@@ -2740,6 +2793,103 @@ test('public HTTP URL filtering, topic bundles, compact 2-tool router, and EN/DA
   } finally {
     await lc.close();
     await localCompact.close();
+  }
+});
+
+test('local setup UI renders presets, live budget meter, and compact toggle in EN & DA', async () => {
+  const server = createLocalSetupApp(0);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  try {
+    const html = await (await fetch(`http://127.0.0.1:${port}/`)).text();
+    assert.match(html, /id="localPresets"/);
+    assert.match(html, /id="compactToggle"/);
+    assert.match(html, /id="localBudgetStats"/);
+    assert.match(html, /Compact 2-tool router mode/);
+    assert.match(html, /Kompakt 2-værktøjs router-tilstand/);
+    assert.match(html, /DK_MODE=compact/);
+    const daHtml = await (await fetch(`http://127.0.0.1:${port}/`, { headers: { 'accept-language': 'da-DK,da;q=0.9' } })).text();
+    assert.match(daHtml, /03 \/ Vælg moduler &amp; forbind din AI-klient/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('local stdio dk_modules toggles modules live and emits notifications/tools/list_changed', async () => {
+  const server = createServer({
+    services: new Set(['kalender']),
+    env: { DK_NO_UPDATE_CHECK: '1' },
+  });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  let listChangedCount = 0;
+  const client = new Client({ name: 'live-modules-test', version: '0.0.0' });
+  client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
+    listChangedCount += 1;
+  });
+  await server.connect(st);
+  await client.connect(ct);
+
+  try {
+    // Initially only dk_status + dk_modules + dk_holidays
+    const initial = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(initial, ['dk_holidays', 'dk_modules', 'dk_status']);
+
+    // Enable valuta live -> list_changed fires once and dk_currency_convert appears
+    const enableRes = await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'enable', modules: ['valuta'] },
+    });
+    const enableText = (enableRes.content as { text: string }[]).map((x) => x.text).join('\n');
+    assert.match(enableText, /Enabled 1 module\(s\): valuta/);
+    assert.match(enableText, /notifications\/tools\/list_changed/);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(listChangedCount, 1);
+
+    const afterEnable = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(afterEnable, ['dk_currency_convert', 'dk_holidays', 'dk_modules', 'dk_status']);
+
+    // Disable kalender -> dk_holidays disappears
+    await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'disable', modules: ['kalender'] },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(listChangedCount, 2);
+    const afterDisable = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(afterDisable, ['dk_currency_convert', 'dk_modules', 'dk_status']);
+
+    // Switch to bundle "natur" (Danish alias for nature -> 12 tools + dk_status + dk_modules = 14)
+    const onlyRes = await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'only', bundle: 'natur' },
+    });
+    const onlyText = (onlyRes.content as { text: string }[]).map((x) => x.text).join('\n');
+    assert.match(onlyText, /udinaturen/);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(listChangedCount, 3);
+    const afterBundle = (await client.listTools()).tools.map((t) => t.name);
+    assert.equal(afterBundle.length, 14);
+    assert.ok(afterBundle.includes('udinaturen_nearby'));
+    assert.ok(!afterBundle.includes('dk_currency_convert'));
+
+    // Enabling a personal module without write flags never registers write tools
+    await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'enable', modules: ['holdsport'] },
+    });
+    const afterPersonal = (await client.listTools()).tools.map((t) => t.name);
+    assert.ok(afterPersonal.includes('holdsport_overview'));
+    assert.ok(!afterPersonal.includes('holdsport_rsvp'));
+
+    // Unknown module is rejected cleanly
+    const bad = await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'enable', modules: ['not_a_real_mod'] },
+    });
+    assert.equal(bad.isError, true);
+  } finally {
+    await client.close();
+    await server.close();
   }
 });
 

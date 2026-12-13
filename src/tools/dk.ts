@@ -1,7 +1,15 @@
 /** Cross-service DK-MCP status tool and unified Danish weekly overview prompt. */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ALL_SERVICES, ServiceName, isWriteEnabled } from '../core/config.js';
+import { z } from 'zod';
+import {
+  ALL_SERVICES,
+  PUBLIC_BUNDLES,
+  PUBLIC_SERVICES,
+  ServiceName,
+  isWriteEnabled,
+  resolvePublicBundle,
+} from '../core/config.js';
 import { fail, ok } from '../core/result.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { loadRecord as loadAulaTokens } from '../modules/aula/store/tokens.js';
@@ -9,11 +17,31 @@ import { loadBankVault } from '../modules/bank/store.js';
 import { checkLatestPublicVersion, compareSemver } from '../update.js';
 import { VERSION } from '../version.js';
 
+export interface ModuleSnapshot {
+  active: ServiceName[];
+  inactive: ServiceName[];
+  activeToolCount: number;
+}
+
+export interface LocalModuleController {
+  list(): ModuleSnapshot;
+  enable(modules: readonly ServiceName[]): { changed: ServiceName[]; snapshot: ModuleSnapshot };
+  disable(modules: readonly ServiceName[]): { changed: ServiceName[]; snapshot: ModuleSnapshot };
+  setOnly(modules: readonly ServiceName[]): {
+    enabled: ServiceName[];
+    disabled: ServiceName[];
+    snapshot: ModuleSnapshot;
+  };
+}
+
+const VALID_SERVICE_SET = new Set<string>(ALL_SERVICES);
+
 export function registerDkTools(
   server: McpServer,
   enabled: Set<ServiceName>,
   env: NodeJS.ProcessEnv = process.env,
   skippedPersonal: ReadonlySet<string> = new Set(),
+  controller?: LocalModuleController,
 ): void {
   server.registerTool(
     'dk_status',
@@ -59,16 +87,18 @@ export function registerDkTools(
             auth = has ? `configured (${env.NEMLIG_USERNAME || env.NEMLIG_USER})` : 'not configured (set NEMLIG_USERNAME + NEMLIG_PASSWORD)';
           }
           const state = !on
-            ? 'disabled'
+            ? skipped && svc !== 'dba'
+              ? 'auto-skipped (connect to load tools)'
+              : 'disabled'
             : skipped && svc !== 'dba'
               ? 'auto-skipped (connect to load tools)'
               : 'ENABLED';
-          lines.push(`- ${svc}: ${state}${on ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : ''}`);
+          lines.push(`- ${svc}: ${state}${on || skipped ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : ''}`);
         }
         if (skippedPersonal.size > 0) {
           lines.push(
             '',
-            'Tip: Unconfigured personal modules are auto-skipped to keep your AI context window lean. After connecting a service, restart your MCP client (or set DK_INCLUDE_UNCONFIGURED=1). Use DK_MODE=compact for a 2-tool router.',
+            'Tip: Unconfigured personal modules are auto-skipped to keep your AI context window lean. After connecting a service, call `dk_modules(action="enable", modules=["..."])`, restart your MCP client, or set `DK_INCLUDE_UNCONFIGURED=1`. Use `DK_MODE=compact` for a 2-tool router.',
           );
         }
         return ok(lines.join('\n'));
@@ -77,6 +107,125 @@ export function registerDkTools(
       }
     },
   );
+
+  if (controller) {
+    server.registerTool(
+      'dk_modules',
+      {
+        title: 'Enable or disable Danish modules live in this session',
+        description:
+          'Turn DK-MCP modules on or off mid-session and emit MCP notifications/tools/list_changed so your AI client immediately loads or unloads those tools. Supports action="list" | "enable" | "disable" | "only", individual module names (e.g. ["bolig","bil"]), or a topic bundle (everyday, shopping, home, nature, legal, civic, all). Never bypasses write-permission flags.',
+        inputSchema: {
+          action: z
+            .enum(['list', 'enable', 'disable', 'only'])
+            .default('list')
+            .describe('list: show active/inactive modules; enable: load modules; disable: hide modules; only: keep only the requested modules active'),
+          modules: z
+            .array(z.string())
+            .optional()
+            .describe('Module IDs to toggle, e.g. ["bolig", "bil", "elpriser"]'),
+          bundle: z
+            .string()
+            .optional()
+            .describe('Topic bundle name: everyday, shopping, home, nature, legal, civic, or all (Danish aliases: hverdag, indkøb, bolig, natur, jura, samfund)'),
+        },
+        annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ action, modules, bundle }) => {
+        try {
+          const formatSnapshot = (header: string, snap: ModuleSnapshot, notified: boolean): string => {
+            const lines = [
+              header,
+              '',
+              `Active modules (${snap.active.length}/${ALL_SERVICES.length}, ${snap.activeToolCount} tools loaded): ${snap.active.length ? snap.active.join(', ') : '(none)'}`,
+              `Inactive modules (${snap.inactive.length}): ${snap.inactive.length ? snap.inactive.join(', ') : '(none)'}`,
+            ];
+            if (notified) {
+              lines.push('', 'Sent MCP notifications/tools/list_changed — your AI client can now use the updated tool list immediately.');
+            }
+            return lines.join('\n');
+          };
+
+          if (action === 'list') {
+            return ok(formatSnapshot('DK-MCP live module roster:', controller.list(), false));
+          }
+
+          const resolved: ServiceName[] = [];
+          const seen = new Set<ServiceName>();
+          const addSvc = (s: ServiceName) => {
+            if (!seen.has(s)) {
+              seen.add(s);
+              resolved.push(s);
+            }
+          };
+
+          if (bundle) {
+            const b = resolvePublicBundle(bundle);
+            if (!b) {
+              return fail(
+                `Unknown bundle "${bundle}". Valid bundles: ${Object.keys(PUBLIC_BUNDLES).join(', ')}, all.`,
+              );
+            }
+            const list = b === 'all' ? PUBLIC_SERVICES : PUBLIC_BUNDLES[b];
+            for (const s of list) addSvc(s);
+          }
+
+          if (modules?.length) {
+            const unknown: string[] = [];
+            for (const raw of modules) {
+              const norm = raw.trim().toLowerCase();
+              if (!norm) continue;
+              if (norm === 'all' || norm === '*') {
+                for (const s of ALL_SERVICES) addSvc(s);
+              } else if (VALID_SERVICE_SET.has(norm)) {
+                addSvc(norm as ServiceName);
+              } else {
+                unknown.push(raw);
+              }
+            }
+            if (unknown.length) {
+              return fail(
+                `Unknown module(s): ${unknown.join(', ')}. Valid modules: ${ALL_SERVICES.join(', ')}.`,
+              );
+            }
+          }
+
+          if (resolved.length === 0) {
+            return fail(
+              `Provide at least one module name in "modules" or a "bundle" (${Object.keys(PUBLIC_BUNDLES).join(', ')}, all).`,
+            );
+          }
+
+          if (action === 'enable') {
+            const res = controller.enable(resolved);
+            const hdr = res.changed.length
+              ? `Enabled ${res.changed.length} module(s): ${res.changed.join(', ')}.`
+              : `No change — requested module(s) were already active (${resolved.join(', ')}).`;
+            return ok(formatSnapshot(hdr, res.snapshot, res.changed.length > 0));
+          }
+
+          if (action === 'disable') {
+            const res = controller.disable(resolved);
+            const hdr = res.changed.length
+              ? `Disabled ${res.changed.length} module(s): ${res.changed.join(', ')}.`
+              : `No change — requested module(s) were already inactive (${resolved.join(', ')}).`;
+            return ok(formatSnapshot(hdr, res.snapshot, res.changed.length > 0));
+          }
+
+          const res = controller.setOnly(resolved);
+          const parts: string[] = [];
+          if (res.enabled.length) parts.push(`enabled ${res.enabled.join(', ')}`);
+          if (res.disabled.length) parts.push(`disabled ${res.disabled.join(', ')}`);
+          const hdr = parts.length
+            ? `Updated active modules (${parts.join('; ')}).`
+            : `No change — active modules already match ${resolved.join(', ')}.`;
+          return ok(formatSnapshot(hdr, res.snapshot, parts.length > 0));
+        } catch (e) {
+          return fail(e);
+        }
+      },
+    );
+  }
 
   server.registerPrompt(
     'dk_week_overview',

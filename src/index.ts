@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Unified DK-MCP entry point: stdio MCP server by default, or CLI subcommands. */
 
-import { ALL_SERVICES, parseEnabledServices } from './core/config.js';
+import { ALL_SERVICES, parseEnabledServices, PUBLIC_BUNDLES, resolvePublicBundle, ServiceName } from './core/config.js';
 import { runStdio } from './server.js';
 
 const HELP = `dk-mcp: One MCP server for everyday life in Denmark (37 Danish modules)
@@ -9,7 +9,8 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (37 Danish mod
   dk-mcp                            run the local MCP server on stdio
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
   dk-mcp setup [--services a,b]     configure Claude Desktop from CLI
-               [--write] [--npx]
+               [--bundle everyday|shopping|home|nature|legal|civic]
+               [--compact] [--write] [--npx]
   dk-mcp login <dba|aula>           log in to DBA (browser) or Aula (MitID) locally
   dk-mcp logout <dba|aula|bank>     delete saved encrypted session/tokens
   dk-mcp status                     show local login & configuration status for all services
@@ -54,10 +55,26 @@ async function main(args: string[]): Promise<number> {
     case 'setup': {
       const { runSetup } = await import('./setup.js');
       const svcArg = flagValue(rest, '--services');
-      const services = Array.from(parseEnabledServices(svcArg));
+      const bundleArg = flagValue(rest, '--bundle');
+      let services: ServiceName[];
+      if (bundleArg) {
+        const resolved = resolvePublicBundle(bundleArg);
+        if (!resolved) {
+          process.stderr.write(`Unknown bundle "${bundleArg}". Valid: ${Object.keys(PUBLIC_BUNDLES).join(', ')}, all.\n`);
+          return 2;
+        }
+        const picked = new Set<ServiceName>(resolved === 'all' ? ALL_SERVICES : PUBLIC_BUNDLES[resolved]);
+        if (svcArg) {
+          for (const s of parseEnabledServices(svcArg)) picked.add(s);
+        }
+        services = Array.from(picked);
+      } else {
+        services = Array.from(parseEnabledServices(svcArg));
+      }
       await runSetup({
         services,
         writeEnabled: rest.includes('--write'),
+        mode: rest.includes('--compact') ? 'compact' : 'full',
         useNpx: rest.includes('--npx'),
       });
       return 0;
