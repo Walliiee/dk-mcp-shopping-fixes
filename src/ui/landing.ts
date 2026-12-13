@@ -127,6 +127,35 @@ interface LandingCopy {
   flowCatEveryday: string;
   flowCatLocal: string;
   copiedPrompt: string;
+  whyMcpKicker: string;
+  whyMcpH2: string;
+  whyMcpSub: string;
+  whyToggleAria: string;
+  whyToggleOn: string;
+  whyToggleOff: string;
+  whyStagePlugged: string;
+  whyStageUnplugged: string;
+  whyCaptionPlugged: string;
+  whyCaptionUnplugged: string;
+  whySvgTitle: string;
+  whySvgDesc: string;
+  whySvgAiLabel: string;
+  whySvgBubbleOn: string;
+  whySvgBubbleOff: string;
+  whySvgPromptHint: string;
+  whySvgSrcPower: string;
+  whySvgSrcPowerVal: string;
+  whySvgSrcWeather: string;
+  whySvgSrcWeatherVal: string;
+  whySvgSrcLaw: string;
+  whySvgSrcLawVal: string;
+  whySvgPlugHint: string;
+  whyP1Title: string;
+  whyP1Body: string;
+  whyP2Title: string;
+  whyP2Body: string;
+  whyP3Title: string;
+  whyP3Body: string;
   moduleNames: Record<string, string>;
   copyUrl: string;
   copyShort: string;
@@ -576,6 +605,36 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowCatEveryday: 'Everyday',
       flowCatLocal: 'Local',
       copiedPrompt: 'Copied example prompt',
+      whyMcpKicker: 'What is MCP?',
+      whyMcpH2: 'Why use an MCP?',
+      whyMcpSub:
+        'MCP (Model Context Protocol) works like a USB-C port for your AI. Plug in one link and it can pull live Danish data straight from the source instead of guessing.',
+      whyToggleAria: 'Compare AI with and without MCP',
+      whyToggleOn: 'With MCP',
+      whyToggleOff: 'Without MCP',
+      whyStagePlugged: 'Plugged in · live Danish data',
+      whyStageUnplugged: 'Unplugged · guessing from memory',
+      whyCaptionPlugged: 'Plugged in: your AI fetches real Danish facts in one step. Try pulling the plug.',
+      whyCaptionUnplugged: 'Without MCP, your AI can only guess from old training data or ask you to open five tabs yourself.',
+      whySvgTitle: 'Animation showing how MCP connects an AI assistant to live Danish data sources',
+      whySvgDesc: 'An AI assistant plugs a single MCP connector into DK-MCP to receive live power prices, weather, and Danish law instead of guessing.',
+      whySvgAiLabel: 'YOUR AI',
+      whySvgBubbleOn: '02–04: 0.42 kr/kWh ✓',
+      whySvgBubbleOff: 'Hmm… maybe 2 kr?',
+      whySvgPromptHint: '“Cheap power tonight?”',
+      whySvgSrcPower: 'Power',
+      whySvgSrcPowerVal: '0.42 kr',
+      whySvgSrcWeather: 'DMI Weather',
+      whySvgSrcWeatherVal: '14° · dry',
+      whySvgSrcLaw: 'Danish Law',
+      whySvgSrcLawVal: '§ 59',
+      whySvgPlugHint: 'Click plug',
+      whyP1Title: 'Live facts, not guesses',
+      whyP1Body: 'Your AI reads today’s power prices, weather, and laws straight from the source instead of answering from memory.',
+      whyP2Title: 'One question, not five tabs',
+      whyP2Body: 'Ask about a home, car, or weekly shop and your AI checks several Danish sources at once, then gives you one answer.',
+      whyP3Title: 'One plug for every AI',
+      whyP3Body: 'The same link works in ChatGPT, Claude, Gemini, and Cursor. Switch apps tomorrow and keep all your Danish tools.',
       moduleNames: {
         dba: 'DBA.dk',
         elpriser: 'Elpriser & CO2',
@@ -1899,6 +1958,36 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowCatEveryday: 'Hverdag',
       flowCatLocal: 'Lokale konti',
       copiedPrompt: 'Eksempelprompt kopieret',
+      whyMcpKicker: 'Hvad er MCP?',
+      whyMcpH2: 'Hvorfor bruge en MCP?',
+      whyMcpSub:
+        'MCP (Model Context Protocol) er som et USB-C-stik til din AI. Med ét link kan den selv hente friske danske tal direkte ved kilden i stedet for at gætte.',
+      whyToggleAria: 'Sammenlign AI med og uden MCP',
+      whyToggleOn: 'Med MCP',
+      whyToggleOff: 'Uden MCP',
+      whyStagePlugged: 'Tilsluttet · friske danske data',
+      whyStageUnplugged: 'Afbrudt · gætter fra hukommelsen',
+      whyCaptionPlugged: 'Tilsluttet: din AI henter rigtige danske tal i ét hug. Prøv at trække stikket ud.',
+      whyCaptionUnplugged: 'Uden MCP kan din AI kun gætte ud fra gammel træning eller bede dig åbne fem faner selv.',
+      whySvgTitle: 'Animation der viser hvordan MCP forbinder en AI-assistent med live danske datakilder',
+      whySvgDesc: 'En AI-assistent sætter ét MCP-stik i DK-MCP og får friske elpriser, vejr og danske love i stedet for at gætte.',
+      whySvgAiLabel: 'DIN AI',
+      whySvgBubbleOn: '02–04: 0,42 kr/kWh ✓',
+      whySvgBubbleOff: 'Hmm… måske 2 kr?',
+      whySvgPromptHint: '“Billig strøm i nat?”',
+      whySvgSrcPower: 'Elpriser',
+      whySvgSrcPowerVal: '0,42 kr',
+      whySvgSrcWeather: 'DMI Vejr',
+      whySvgSrcWeatherVal: '14° · tør',
+      whySvgSrcLaw: 'Danske Love',
+      whySvgSrcLawVal: '§ 59',
+      whySvgPlugHint: 'Klik på stik',
+      whyP1Title: 'Friske tal, ikke gætterier',
+      whyP1Body: 'Din AI slår dagens elpriser, vejr og lovparagraffer op direkte ved kilden i stedet for at gætte ud fra hukommelsen.',
+      whyP2Title: 'Ét spørgsmål i stedet for fem faner',
+      whyP2Body: 'Spørg om en bolig, en brugt bil eller ugens indkøb, så tjekker din AI flere danske kilder på én gang og samler svaret.',
+      whyP3Title: 'Ét stik til enhver AI',
+      whyP3Body: 'Det samme link virker i ChatGPT, Claude, Gemini og Cursor. Skifter du app i morgen, følger værktøjerne bare med.',
       moduleNames: {
         dba: 'DBA.dk',
         elpriser: 'Elpriser & CO2',
@@ -4755,6 +4844,352 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     @media (max-width: 960px) { .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) { .flow-grid { grid-template-columns: minmax(0, 1fr); } }
 
+    /* Why use an MCP? (Simple explainer + whimsical plug-in animation) */
+    .why-stage {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 28px rgba(20, 20, 19, 0.03);
+    }
+    .why-stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+    .why-stage-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+    .why-stage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+      flex-shrink: 0;
+      transition: background .2s ease, box-shadow .2s ease;
+    }
+    .why-stage[data-plugged="false"] .why-stage-dot {
+      background: var(--muted);
+      box-shadow: 0 0 0 3px rgba(102, 102, 96, 0.14);
+    }
+    .why-stage-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .why-tog-btn {
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+    }
+    .why-tog-btn:hover { color: var(--ink); }
+    .why-tog-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .why-tog-btn.on {
+      background: var(--ink);
+      color: var(--on-dark);
+    }
+    .why-scene-wrap {
+      padding: 18px 18px 10px;
+      background: radial-gradient(circle at 50% 48%, rgba(234, 255, 0, 0.08), transparent 54%), var(--surface);
+      transition: background .35s ease;
+    }
+    .why-stage[data-plugged="false"] .why-scene-wrap {
+      background: var(--surface);
+    }
+    .why-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      user-select: none;
+    }
+    .why-stage-caption {
+      margin: 0;
+      padding: 11px 16px 13px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Whimsical SVG state transitions & gentle loop animations */
+    .why-bot {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: whyBotBob 3.6s ease-in-out infinite;
+    }
+    .why-stage[data-plugged="false"] .why-bot {
+      animation: whyBotBobSlow 4.8s ease-in-out infinite;
+    }
+    .why-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: whyBlink 4.6s ease-in-out infinite;
+    }
+    .why-antenna-tip {
+      fill: var(--sig);
+      stroke: var(--ink);
+      transition: fill .28s ease, stroke .28s ease;
+    }
+    .why-stage[data-plugged="false"] .why-antenna-tip {
+      fill: var(--line-strong);
+      stroke: var(--muted);
+    }
+    .why-face-on, .why-bubble-on {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: opacity .26s ease, transform .36s var(--ease-spring);
+    }
+    .why-stage[data-plugged="false"] .why-face-on,
+    .why-stage[data-plugged="false"] .why-bubble-on {
+      opacity: 0;
+      transform: translateY(4px) scale(0.92);
+      pointer-events: none;
+    }
+    .why-face-off, .why-bubble-off, .why-qmarks {
+      opacity: 0;
+      transform: translateY(4px) scale(0.92);
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transition: opacity .26s ease, transform .36s var(--ease-spring);
+      pointer-events: none;
+    }
+    .why-stage[data-plugged="false"] .why-face-off,
+    .why-stage[data-plugged="false"] .why-bubble-off,
+    .why-stage[data-plugged="false"] .why-qmarks {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .why-bubble-on {
+      animation: whyBubbleFloat 4.2s ease-in-out infinite;
+    }
+    .why-q1 { animation: whyQFloat 2.4s ease-in-out infinite; }
+    .why-q2 { animation: whyQFloat 2.4s 0.7s ease-in-out infinite; }
+
+    .why-plug-group {
+      cursor: pointer;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: translate(0, 0) rotate(0deg);
+      transition: transform .48s var(--ease-spring);
+    }
+    .why-plug-group:focus-visible { outline: none; }
+    .why-plug-group:focus-visible .why-plug-body { stroke-width: 2.6; }
+    .why-plug-group:hover .why-plug-body { fill: #fcfcf7; }
+    .why-stage[data-plugged="false"] .why-plug-group {
+      transform: translate(-34px, 12px) rotate(-10deg);
+    }
+    .why-plug-stripe {
+      fill: var(--sig);
+      transition: fill .25s ease, opacity .25s ease;
+    }
+    .why-stage[data-plugged="false"] .why-plug-stripe {
+      fill: var(--line-strong);
+      opacity: 0.5;
+    }
+    .why-cord-on {
+      opacity: 1;
+      transition: opacity .22s ease;
+    }
+    .why-stage[data-plugged="false"] .why-cord-on { opacity: 0; }
+    .why-cord-off {
+      opacity: 0;
+      transition: opacity .22s ease;
+    }
+    .why-stage[data-plugged="false"] .why-cord-off { opacity: 1; }
+
+    .why-socket-glow {
+      fill: var(--sig);
+      opacity: 0.95;
+      transition: opacity .25s ease, fill .25s ease;
+    }
+    .why-stage[data-plugged="false"] .why-socket-glow {
+      fill: var(--line);
+      opacity: 0.45;
+    }
+    .why-hub-led {
+      fill: #16a34a;
+      animation: whyLedPulse 2.4s ease-in-out infinite;
+      transition: fill .25s ease;
+    }
+    .why-stage[data-plugged="false"] .why-hub-led {
+      fill: var(--muted);
+      animation: none;
+    }
+
+    .why-sparks {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: whySparkTwinkle 2.8s ease-in-out infinite;
+      transition: opacity .2s ease;
+    }
+    .why-stage[data-plugged="false"] .why-sparks {
+      opacity: 0;
+      animation: none;
+    }
+
+    .why-pulse-main {
+      stroke-dasharray: 16 84;
+      stroke-dashoffset: 100;
+      animation: whyFlowFwd 2.8s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    .why-pulse-return {
+      stroke-dasharray: 14 86;
+      stroke-dashoffset: 0;
+      animation: whyFlowBack 2.8s 1.35s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    .why-branch-pulse {
+      stroke-dasharray: 18 82;
+      stroke-dashoffset: 100;
+      animation: whyFlowFwd 2.8s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    .why-branch-pulse.b1 { animation-delay: 0.32s; }
+    .why-branch-pulse.b2 { animation-delay: 0.52s; }
+    .why-branch-pulse.b3 { animation-delay: 0.72s; }
+    .why-branch-back {
+      stroke-dasharray: 16 84;
+      stroke-dashoffset: 0;
+      animation: whyFlowBack 2.8s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+    .why-branch-back.b1 { animation-delay: 1.05s; }
+    .why-branch-back.b2 { animation-delay: 1.2s; }
+    .why-branch-back.b3 { animation-delay: 1.35s; }
+
+    .why-stage[data-plugged="false"] .why-pulse-main,
+    .why-stage[data-plugged="false"] .why-pulse-return,
+    .why-stage[data-plugged="false"] .why-branch-pulse,
+    .why-stage[data-plugged="false"] .why-branch-back {
+      opacity: 0;
+      animation: none;
+    }
+
+    .why-src {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity .28s ease;
+    }
+    .why-src.s1 { animation: whyChipNudge 2.8s 0.85s ease-in-out infinite; }
+    .why-src.s2 { animation: whyChipNudge 2.8s 1.05s ease-in-out infinite; }
+    .why-src.s3 { animation: whyChipNudge 2.8s 1.25s ease-in-out infinite; }
+    .why-stage[data-plugged="false"] .why-src {
+      opacity: 0.48;
+      animation: none;
+    }
+
+    .why-points {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .why-point {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .why-point-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+    .why-point h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+    }
+    .why-point p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    @keyframes whyBotBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes whyBotBobSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-2px) rotate(-1.2deg); }
+    }
+    @keyframes whyBlink {
+      0%, 44%, 52%, 100% { transform: scaleY(1); }
+      48% { transform: scaleY(0.12); }
+    }
+    @keyframes whyBubbleFloat {
+      0%, 100% { transform: translateY(0px); }
+      55% { transform: translateY(-2.5px); }
+    }
+    @keyframes whyQFloat {
+      0%, 100% { transform: translateY(0px); opacity: 0.55; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+    @keyframes whySparkTwinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.84); }
+      18% { opacity: 1; transform: scale(1.08); }
+      38% { opacity: 0.2; transform: scale(0.9); }
+      68% { opacity: 0.95; transform: scale(1.04); }
+    }
+    @keyframes whyLedPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    @keyframes whyFlowFwd {
+      0% { stroke-dashoffset: 116; opacity: 0; }
+      10% { opacity: 1; }
+      60% { stroke-dashoffset: -16; opacity: 1; }
+      72%, 100% { stroke-dashoffset: -16; opacity: 0; }
+    }
+    @keyframes whyFlowBack {
+      0% { stroke-dashoffset: -16; opacity: 0; }
+      10% { opacity: 1; }
+      60% { stroke-dashoffset: 116; opacity: 1; }
+      72%, 100% { stroke-dashoffset: 116; opacity: 0; }
+    }
+    @keyframes whyChipNudge {
+      0%, 100% { transform: translateX(0px); }
+      14% { transform: translateX(3px); }
+      28% { transform: translateX(0px); }
+    }
+    @media (max-width: 760px) {
+      .why-points { grid-template-columns: minmax(0, 1fr); }
+      .why-scene-wrap { padding: 14px 10px 8px; }
+    }
+
     /* Services Directory */
     section { margin-top: 72px; }
     h2 { font-size: clamp(24px, 3.2vw, 30px); letter-spacing: -0.028em; margin: 0 0 8px; font-weight: 800; line-height: 1.15; }
@@ -5946,6 +6381,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .svc-btn, .svc-arrow, .eu-seal-svg, .eu-pop, .dk-brand { transition: none !important; }
       .eu-seal:hover .eu-seal-svg, .eu-seal:focus-visible .eu-seal-svg { transform: none !important; }
       .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
+      .why-bot, .why-eye, .why-bubble-on, .why-q1, .why-q2, .why-hub-led, .why-sparks, .why-pulse-main, .why-pulse-return, .why-branch-pulse, .why-branch-back, .why-src { animation: none !important; }
+      .why-plug-group, .why-face-on, .why-face-off, .why-bubble-on, .why-bubble-off, .why-qmarks, .why-cord-on, .why-cord-off { transition: none !important; }
+      .why-pulse-main, .why-pulse-return, .why-branch-pulse, .why-branch-back { opacity: 0 !important; }
     }
   </style>
 </head>
@@ -6341,6 +6779,211 @@ ${pubTilesHtml}
           .join('')}
       </div>
       <p class="flows-foot" data-i18n-html="flowsFooterHtml">${c.flowsFooterHtml}</p>
+    </section>
+
+    <section id="why-mcp">
+      <div class="section-kicker" data-i18n="whyMcpKicker">${c.whyMcpKicker}</div>
+      <h2 data-i18n="whyMcpH2">${c.whyMcpH2}</h2>
+      <p class="section-sub" data-i18n="whyMcpSub">${c.whyMcpSub}</p>
+
+      <div class="why-stage" id="whyMcpStage" data-plugged="true">
+        <div class="why-stage-bar">
+          <div class="why-stage-status">
+            <span class="why-stage-dot" aria-hidden="true"></span>
+            <span id="whyStageStatus">${escapeHtml(c.whyStagePlugged)}</span>
+          </div>
+          <div class="why-stage-toggle" id="whyToggleGroup" role="group" aria-label="${escapeHtml(c.whyToggleAria)}">
+            <button class="why-tog-btn on" type="button" data-why-plug="on" aria-pressed="true" data-i18n="whyToggleOn">${c.whyToggleOn}</button>
+            <button class="why-tog-btn" type="button" data-why-plug="off" aria-pressed="false" data-i18n="whyToggleOff">${c.whyToggleOff}</button>
+          </div>
+        </div>
+
+        <div class="why-scene-wrap">
+          <svg class="why-svg" viewBox="0 0 680 220" role="img" aria-labelledby="whySvgTitle whySvgDesc">
+            <title id="whySvgTitle" data-i18n="whySvgTitle">${c.whySvgTitle}</title>
+            <desc id="whySvgDesc" data-i18n="whySvgDesc">${c.whySvgDesc}</desc>
+            <defs>
+              <pattern id="whyDotGrid" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="0.9" fill="#e5e5df" />
+              </pattern>
+            </defs>
+
+            <rect x="0" y="0" width="680" height="220" rx="8" fill="url(#whyDotGrid)" opacity="0.65" />
+
+            <!-- Right branches (DK-MCP Hub -> 3 Danish live sources) -->
+            <g fill="none" stroke-linecap="round">
+              <path d="M423 93 C446 93, 446 38, 470 38" stroke="#d4d4cc" stroke-width="2" />
+              <path d="M423 109 C446 109, 446 109, 470 109" stroke="#d4d4cc" stroke-width="2" />
+              <path d="M423 125 C446 125, 446 180, 470 180" stroke="#d4d4cc" stroke-width="2" />
+
+              <path class="why-branch-pulse b1" pathLength="100" d="M423 93 C446 93, 446 38, 470 38" stroke="#141413" stroke-width="2.6" />
+              <path class="why-branch-pulse b2" pathLength="100" d="M423 109 C446 109, 446 109, 470 109" stroke="#141413" stroke-width="2.6" />
+              <path class="why-branch-pulse b3" pathLength="100" d="M423 125 C446 125, 446 180, 470 180" stroke="#141413" stroke-width="2.6" />
+
+              <path class="why-branch-back b1" pathLength="100" d="M423 93 C446 93, 446 38, 470 38" stroke="#16a34a" stroke-width="2.8" />
+              <path class="why-branch-back b2" pathLength="100" d="M423 109 C446 109, 446 109, 470 109" stroke="#16a34a" stroke-width="2.8" />
+              <path class="why-branch-back b3" pathLength="100" d="M423 125 C446 125, 446 180, 470 180" stroke="#16a34a" stroke-width="2.8" />
+            </g>
+
+            <!-- 3 Live Danish Source Chips -->
+            <g class="why-src s1">
+              <rect x="470" y="16" width="196" height="44" rx="10" fill="#ffffff" stroke="#d4d4cc" stroke-width="1.25" />
+              <circle cx="491" cy="38" r="11" fill="#EAFF00" stroke="#141413" stroke-width="1.2" />
+              <path d="M492.4 31.8 L487.4 38.6 H491.1 L489.7 44.2 L494.7 37.3 H491.1 Z" fill="#141413" />
+              <text x="509" y="42.2" fill="#141413" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="700" data-i18n="whySvgSrcPower">${escapeHtml(c.whySvgSrcPower)}</text>
+              <text x="656" y="42" text-anchor="end" fill="#15803d" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" data-i18n="whySvgSrcPowerVal">${escapeHtml(c.whySvgSrcPowerVal)}</text>
+            </g>
+
+            <g class="why-src s2">
+              <rect x="470" y="87" width="196" height="44" rx="10" fill="#ffffff" stroke="#d4d4cc" stroke-width="1.25" />
+              <circle cx="491" cy="109" r="11" fill="#f1f1ec" stroke="#d4d4cc" stroke-width="1.2" />
+              <circle cx="491" cy="109" r="3.8" fill="#141413" />
+              <g stroke="#141413" stroke-width="1.35" stroke-linecap="round">
+                <line x1="491" y1="101.8" x2="491" y2="103.3" />
+                <line x1="491" y1="114.7" x2="491" y2="116.2" />
+                <line x1="483.8" y1="109" x2="485.3" y2="109" />
+                <line x1="496.7" y1="109" x2="498.2" y2="109" />
+                <line x1="485.9" y1="103.9" x2="487" y2="105" />
+                <line x1="495" y1="113" x2="496.1" y2="114.1" />
+                <line x1="496.1" y1="103.9" x2="495" y2="105" />
+                <line x1="487" y1="113" x2="485.9" y2="114.1" />
+              </g>
+              <text x="509" y="113.2" fill="#141413" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="700" data-i18n="whySvgSrcWeather">${escapeHtml(c.whySvgSrcWeather)}</text>
+              <text x="656" y="113" text-anchor="end" fill="#666660" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" data-i18n="whySvgSrcWeatherVal">${escapeHtml(c.whySvgSrcWeatherVal)}</text>
+            </g>
+
+            <g class="why-src s3">
+              <rect x="470" y="158" width="196" height="44" rx="10" fill="#ffffff" stroke="#d4d4cc" stroke-width="1.25" />
+              <circle cx="491" cy="180" r="11" fill="#f1f1ec" stroke="#d4d4cc" stroke-width="1.2" />
+              <text x="491" y="184.4" text-anchor="middle" fill="#141413" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="800">§</text>
+              <text x="509" y="184.2" fill="#141413" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="700" data-i18n="whySvgSrcLaw">${escapeHtml(c.whySvgSrcLaw)}</text>
+              <text x="656" y="184" text-anchor="end" fill="#666660" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" data-i18n="whySvgSrcLawVal">${escapeHtml(c.whySvgSrcLawVal)}</text>
+            </g>
+
+            <!-- DK-MCP Hub / Socket (Skarnlabs chamfered plate) -->
+            <g>
+              <rect class="why-socket-glow" x="317" y="93" width="7" height="32" rx="3" />
+              <polygon points="321,74 413,74 423,84 423,144 331,144 321,134" fill="#161617" />
+              <rect x="336" y="91" width="18" height="13" rx="1.5" fill="#C8102E" />
+              <rect x="342" y="91" width="2.4" height="13" fill="#ffffff" />
+              <rect x="336" y="96.3" width="18" height="2.4" fill="#ffffff" />
+              <text x="360" y="102" fill="#f2f2ec" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="800" letter-spacing="-0.01em">DK-MCP</text>
+              <text x="336" y="126" fill="rgba(242,242,236,0.68)" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="600" letter-spacing="0.09em">MCP HUB</text>
+              <circle class="why-hub-led" cx="408" cy="88" r="3.5" />
+              <circle cx="423" cy="93" r="2.2" fill="#f2f2ec" />
+              <circle cx="423" cy="109" r="2.2" fill="#f2f2ec" />
+              <circle cx="423" cy="125" r="2.2" fill="#f2f2ec" />
+            </g>
+
+            <!-- Whimsical contact sparks at plug seam -->
+            <g class="why-sparks" stroke-linecap="round">
+              <line x1="319" y1="88" x2="319" y2="80" stroke="#141413" stroke-width="1.8" />
+              <line x1="312" y1="91" x2="306" y2="85" stroke="#141413" stroke-width="1.6" />
+              <line x1="326" y1="90" x2="331" y2="84" stroke="#EAFF00" stroke-width="2.2" />
+              <line x1="319" y1="130" x2="319" y2="138" stroke="#141413" stroke-width="1.8" />
+              <line x1="312" y1="127" x2="306" y2="133" stroke="#EAFF00" stroke-width="2.2" />
+              <line x1="326" y1="128" x2="331" y2="134" stroke="#141413" stroke-width="1.6" />
+            </g>
+
+            <!-- Flexible cords between AI Bot and MCP Plug -->
+            <g class="why-cord-on" fill="none" stroke-linecap="round">
+              <path d="M148 109 C174 109, 182 126, 208 126 C224 126, 228 109, 244 109" stroke="#141413" stroke-width="2.6" />
+              <path class="why-pulse-main" pathLength="100" d="M148 109 C174 109, 182 126, 208 126 C224 126, 228 109, 244 109" stroke="#EAFF00" stroke-width="4.2" />
+              <path class="why-pulse-return" pathLength="100" d="M148 109 C174 109, 182 126, 208 126 C224 126, 228 109, 244 109" stroke="#16a34a" stroke-width="3.2" />
+            </g>
+            <g class="why-cord-off" fill="none" stroke-linecap="round">
+              <path d="M148 109 C168 109, 174 148, 194 140 C204 136, 208 126, 214 121" stroke="#b8b8ae" stroke-width="2.4" stroke-dasharray="5 4" />
+            </g>
+
+            <!-- Clickable MCP Plug -->
+            <g class="why-plug-group" id="whyPlugHit" tabindex="0" role="button" aria-pressed="true" aria-label="${escapeHtml(c.whyToggleAria)}">
+              <rect x="307" y="100" width="13" height="5" rx="2" fill="#141413" />
+              <rect x="307" y="113" width="13" height="5" rx="2" fill="#141413" />
+              <rect x="300" y="96" width="8" height="26" rx="2" fill="#e5e5df" stroke="#141413" stroke-width="1.4" />
+              <rect class="why-plug-body" x="244" y="91" width="57" height="36" rx="8" fill="#ffffff" stroke="#141413" stroke-width="1.8" />
+              <rect class="why-plug-stripe" x="292" y="95" width="4" height="28" rx="2" />
+              <text x="268" y="113.5" text-anchor="middle" fill="#141413" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12.5" font-weight="800" letter-spacing="0.06em">MCP</text>
+              <text x="272" y="143" text-anchor="middle" fill="#666660" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" font-weight="600" data-i18n="whySvgPlugHint">${escapeHtml(c.whySvgPlugHint)}</text>
+            </g>
+
+            <!-- Left Actor: Friendly Little AI Bot -->
+            <g>
+              <!-- Speech bubble: Plugged in (live answer) -->
+              <g class="why-bubble-on">
+                <rect x="10" y="10" width="182" height="34" rx="17" fill="#ffffff" stroke="#141413" stroke-width="1.35" />
+                <polygon points="95,44 107,44 101,51" fill="#ffffff" stroke="#141413" stroke-width="1.35" stroke-linejoin="round" />
+                <rect x="93" y="41" width="16" height="4" fill="#ffffff" />
+                <circle cx="25" cy="27" r="3.5" fill="#16a34a" />
+                <text x="108" y="31" text-anchor="middle" fill="#141413" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" data-i18n="whySvgBubbleOn">${escapeHtml(c.whySvgBubbleOn)}</text>
+              </g>
+
+              <!-- Speech bubble: Unplugged (guessing) -->
+              <g class="why-bubble-off">
+                <rect x="18" y="10" width="166" height="34" rx="17" fill="#f1f1ec" stroke="#b8b8ae" stroke-width="1.35" stroke-dasharray="4 3" />
+                <polygon points="95,44 107,44 101,51" fill="#f1f1ec" stroke="#b8b8ae" stroke-width="1.35" stroke-linejoin="round" />
+                <rect x="93" y="41" width="16" height="4" fill="#f1f1ec" />
+                <text x="101" y="31.2" text-anchor="middle" fill="#666660" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="600" data-i18n="whySvgBubbleOff">${escapeHtml(c.whySvgBubbleOff)}</text>
+              </g>
+
+              <!-- Floating '?' marks when unplugged -->
+              <g class="why-qmarks" fill="#666660" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="700">
+                <text class="why-q1" x="48" y="75" font-size="14">?</text>
+                <text class="why-q2" x="148" y="71" font-size="12">?</text>
+              </g>
+
+              <!-- Bot Character -->
+              <g class="why-bot">
+                <line x1="101" y1="65" x2="101" y2="78" stroke="#141413" stroke-width="2" stroke-linecap="round" />
+                <circle class="why-antenna-tip" cx="101" cy="61" r="4.8" stroke-width="1.5" />
+                <rect x="55" y="100" width="6" height="18" rx="3" fill="#161617" />
+                <rect x="141" y="101" width="7" height="16" rx="2.5" fill="#161617" />
+                <rect x="61" y="78" width="80" height="62" rx="16" fill="#161617" />
+                <rect x="71" y="88" width="60" height="38" rx="9" fill="#f8f8f5" />
+
+                <!-- Happy plugged-in face -->
+                <g class="why-face-on">
+                  <ellipse class="why-eye" cx="90" cy="104" rx="3.8" ry="4.5" fill="#141413" />
+                  <ellipse class="why-eye" cx="112" cy="104" rx="3.8" ry="4.5" fill="#141413" />
+                  <circle cx="88.8" cy="102.4" r="1.2" fill="#ffffff" />
+                  <circle cx="110.8" cy="102.4" r="1.2" fill="#ffffff" />
+                  <path d="M93 115 Q101 121 109 115" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round" />
+                </g>
+
+                <!-- Puzzled unplugged face -->
+                <g class="why-face-off">
+                  <circle cx="90" cy="104" r="2.6" fill="#141413" />
+                  <circle cx="112" cy="103" r="4.6" fill="none" stroke="#141413" stroke-width="1.8" />
+                  <circle cx="112" cy="103" r="1.4" fill="#141413" />
+                  <path d="M93 116 Q97 113 101 116 T109 116" fill="none" stroke="#141413" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <text x="101" y="164" text-anchor="middle" fill="#141413" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" letter-spacing="0.09em" data-i18n="whySvgAiLabel">${escapeHtml(c.whySvgAiLabel)}</text>
+              <text x="101" y="182" text-anchor="middle" fill="#666660" font-family="Schibsted Grotesk, Helvetica Neue, Arial, sans-serif" font-size="11.5" data-i18n="whySvgPromptHint">${escapeHtml(c.whySvgPromptHint)}</text>
+            </g>
+          </svg>
+        </div>
+
+        <p class="why-stage-caption" id="whyStageCaption">${escapeHtml(c.whyCaptionPlugged)}</p>
+      </div>
+
+      <div class="why-points">
+        <div class="why-point">
+          <span class="why-point-num">01</span>
+          <h3 data-i18n="whyP1Title">${c.whyP1Title}</h3>
+          <p data-i18n="whyP1Body">${c.whyP1Body}</p>
+        </div>
+        <div class="why-point">
+          <span class="why-point-num">02</span>
+          <h3 data-i18n="whyP2Title">${c.whyP2Title}</h3>
+          <p data-i18n="whyP2Body">${c.whyP2Body}</p>
+        </div>
+        <div class="why-point">
+          <span class="why-point-num">03</span>
+          <h3 data-i18n="whyP3Title">${c.whyP3Title}</h3>
+          <p data-i18n="whyP3Body">${c.whyP3Body}</p>
+        </div>
+      </div>
     </section>
 
     <section id="privacy">
@@ -7051,6 +7694,40 @@ ${pubTilesHtml}
       if (copyBtn) copyBtn.hidden = !headHidden;
     }
 
+    let whyMcpPlugged = true;
+
+    function syncWhyMcpStage() {
+      const stage = document.getElementById('whyMcpStage');
+      if (!stage) return;
+      const dict = COPY[LANG] || {};
+      stage.setAttribute('data-plugged', whyMcpPlugged ? 'true' : 'false');
+      const statusEl = document.getElementById('whyStageStatus');
+      if (statusEl) {
+        statusEl.textContent = whyMcpPlugged ? (dict.whyStagePlugged || '') : (dict.whyStageUnplugged || '');
+      }
+      const capEl = document.getElementById('whyStageCaption');
+      if (capEl) {
+        capEl.textContent = whyMcpPlugged ? (dict.whyCaptionPlugged || '') : (dict.whyCaptionUnplugged || '');
+      }
+      const togGroup = document.getElementById('whyToggleGroup');
+      if (togGroup && dict.whyToggleAria) togGroup.setAttribute('aria-label', dict.whyToggleAria);
+      const plugHit = document.getElementById('whyPlugHit');
+      if (plugHit) {
+        plugHit.setAttribute('aria-pressed', whyMcpPlugged ? 'true' : 'false');
+        if (dict.whyToggleAria) plugHit.setAttribute('aria-label', dict.whyToggleAria);
+      }
+      stage.querySelectorAll('[data-why-plug]').forEach((btn) => {
+        const on = (btn.getAttribute('data-why-plug') === 'on') === whyMcpPlugged;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function setWhyMcpPlugged(next) {
+      whyMcpPlugged = Boolean(next);
+      syncWhyMcpStage();
+    }
+
     function applyLang(next) {
       if (!COPY[next]) return;
       LANG = next;
@@ -7068,6 +7745,7 @@ ${pubTilesHtml}
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
       syncShareLinks();
+      syncWhyMcpStage();
       const flowFiltersEl = document.getElementById('flowFilters');
       if (flowFiltersEl && dict.flowFilterAria) flowFiltersEl.setAttribute('aria-label', dict.flowFilterAria);
       if (typeof renderWorkflowGrid === 'function') renderWorkflowGrid();
@@ -8322,6 +9000,17 @@ ${pubTilesHtml}
           return;
         }
 
+        const whyPlugBtn = target.closest('[data-why-plug]');
+        if (whyPlugBtn) {
+          setWhyMcpPlugged(whyPlugBtn.getAttribute('data-why-plug') === 'on');
+          return;
+        }
+
+        if (target.closest('#whyPlugHit')) {
+          setWhyMcpPlugged(!whyMcpPlugged);
+          return;
+        }
+
         const svcInfoBtn = target.closest('[data-service-info]');
         if (svcInfoBtn) {
           ev.stopPropagation();
@@ -8388,6 +9077,11 @@ ${pubTilesHtml}
         if (ev.key !== ' ' && ev.key !== 'Enter') return;
         const target = ev.target instanceof Element ? ev.target : null;
         if (!target || target.closest('button, a')) return;
+        if (target.closest('#whyPlugHit')) {
+          ev.preventDefault();
+          setWhyMcpPlugged(!whyMcpPlugged);
+          return;
+        }
         const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
         if (pubPickTile) {
           ev.preventDefault();

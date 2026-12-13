@@ -2828,9 +2828,17 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
       enHtml.indexOf('id="proofStrip"') < enHtml.indexOf('id="connect"') &&
         enHtml.indexOf('id="connect"') < enHtml.indexOf('id="services"') &&
         enHtml.indexOf('id="services"') < enHtml.indexOf('id="stats"') &&
-        enHtml.indexOf('id="stats"') < enHtml.indexOf('id="workflows"'),
-      'expected Option 1 flow: #proofStrip -> #connect (Step 1) -> #services (Step 2) -> #stats -> #workflows',
+        enHtml.indexOf('id="stats"') < enHtml.indexOf('id="workflows"') &&
+        enHtml.indexOf('id="workflows"') < enHtml.indexOf('id="why-mcp"') &&
+        enHtml.indexOf('id="why-mcp"') < enHtml.indexOf('id="privacy"'),
+      'expected Option 1 flow: #proofStrip -> #connect (Step 1) -> #services (Step 2) -> #stats -> #workflows -> #why-mcp -> #privacy',
     );
+    assert.match(enHtml, /data-i18n="whyMcpH2">Why use an MCP\?</);
+    assert.match(enHtml, /id="whyMcpStage"/);
+    assert.match(enHtml, /id="whyPlugHit"/);
+    assert.match(enHtml, /data-why-plug="on"/);
+    assert.match(enHtml, /data-why-plug="off"/);
+    assert.match(enHtml, /Live facts, not guesses/);
     assert.doesNotMatch(enHtml, /id="heroModeBar"/);
     assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
     assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
@@ -2850,6 +2858,10 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(daHtml, /0 bytes brugerdata/);
     assert.match(daHtml, /1\. Vælg DK-MCP-udgave/);
     assert.match(daHtml, /2\. Tilføj personlige konti — 100 % lokalt/);
+    assert.match(daHtml, /data-i18n="whyMcpH2">Hvorfor bruge en MCP\?</);
+    assert.match(daHtml, /Friske tal, ikke gætterier/);
+    assert.match(daHtml, /data-i18n="whyToggleOn">Med MCP</);
+    assert.match(daHtml, /data-i18n="whyToggleOff">Uden MCP</);
     assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);
     assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
     assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
