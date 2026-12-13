@@ -509,7 +509,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
     assert.match(daText, /Færdige danske flows/);
-    assert.match(daText, /Alle flows/);
+    assert.match(daText, /data-i18n="flowCatAll">Alle</);
     assert.match(daText, /Bolig &amp; energi|Bolig & energi/);
     assert.match(daText, /Boligtjek før køb/);
     assert.match(daText, /Købstjek \(ny vs\. brugt vs\. lån\)/);

@@ -1873,7 +1873,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsFooterHtml:
         'Bruger du Claude Code, Cursor eller Antigravity? Se alle 29 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       flowFilterAria: 'Filtrér danske flows efter kategori',
-      flowCatAll: 'Alle flows',
+      flowCatAll: 'Alle',
       flowCatHome: 'Bolig & energi',
       flowCatShop: 'Indkøb & bil',
       flowCatCivic: 'Lov & samfund',
@@ -3606,7 +3606,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     a { color: inherit; text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .wrap { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 28px max(20px, 4vw) 96px; }
+    .wrap { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 44px) 96px; }
     ${SKARNLABS_SHARDS_CSS}
 
     .plate {
@@ -4351,9 +4351,17 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .wiz-client-tabs {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      align-items: center;
       gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px;
+      margin: -2px;
     }
+    .wiz-client-tabs::-webkit-scrollbar { display: none; }
     .wiz-client-tab {
       background: var(--bg);
       color: var(--muted);
@@ -4363,6 +4371,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       transition: background var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
     }
@@ -4787,9 +4797,15 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px;
+      margin: -2px -2px 14px;
     }
+    .svc-filters::-webkit-scrollbar { display: none; }
     .svc-filter {
       display: inline-flex;
       align-items: center;
@@ -4798,7 +4814,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       color: var(--muted);
       border: 1px solid var(--line);
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       min-height: 34px;
       font-family: var(--font-sans);
       font-size: 12.5px;
@@ -5364,8 +5380,15 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px;
+      margin: -2px;
     }
+    .share-row::-webkit-scrollbar { display: none; }
     .share-pill {
       display: inline-flex;
       align-items: center;
@@ -5380,6 +5403,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       font-weight: 600;
       line-height: 1;
       text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       transition: transform .15s ease, border-color .15s ease, background .15s ease, color .15s ease;
     }
