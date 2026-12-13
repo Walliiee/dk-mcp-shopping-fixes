@@ -221,7 +221,7 @@ export function budgetAuditPromptText(days = 90): string {
     `Run a private, read-only Danish household spending & mortgage sanity check ("Økonomitjek") over the last ${days} days.`,
     '',
     'Follow this cross-service chain (100% local personal bank data + official Danish macro benchmarks):',
-    '1. **Check bank status**: Call `bank_status` and `bank_accounts` + `bank_balances` to see connected Danish accounts.',
+    '1. **Check bank status**: Call `bank_accounts` and `bank_balances` to see connected Danish banks, consent expiry, and balances.',
     `2. **Spending & subscriptions**: Call \`bank_spending_summary\` (last ${days} days) to group Danish merchants by category and detect recurring subscriptions.`,
     '3. **Macro & financing context**: Call `bolig_mortgage_rates` (live Danish fastforrentet/F-kort/F3/F5 rates) and optionally `dst_search_tables` (`"inflation"`) + `elpriser_today` + `fjernvarme_priser` so the user can compare fixed housing/energy costs against current Danish market rates.',
     '4. **Actionable summary**: Highlight top 3 spending categories, recurring subscriptions worth reviewing, and any potential savings (power shifting, grocery flyers, or mortgage rate context). Never give regulated financial advice.',

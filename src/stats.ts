@@ -12,8 +12,13 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { copenhagenYmd, formatCopenhagenDateTime } from './core/format.js';
+import { BoligClient } from './modules/bolig/client.js';
+import { Http as DbaHttp } from './modules/dba/http.js';
+import { filterComparable, priceStats } from './modules/dba/price.js';
+import { search as searchDba } from './modules/dba/search.js';
 import { ElpriserClient, findCheapestWindow } from './modules/elpriser/client.js';
 import { KalenderClient, isoWeekNumber } from './modules/kalender/tools.js';
+import { TilbudClient } from './modules/tilbud/client.js';
 import { ValutaClient } from './modules/valuta/tools.js';
 
 export type PublicModuleId =
@@ -51,7 +56,7 @@ export type PublicModuleId =
   | 'auktioner'
   | 'affald';
 
-/** Explicit allowlist mapping all 62 public tools to their 33 modules. Arbitrary names are ignored. */
+/** Explicit allowlist mapping all 61 public tools to their 33 modules. Arbitrary names are ignored. */
 export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = Object.freeze({
   dba_search: 'dba',
   dba_get_listing: 'dba',
@@ -81,7 +86,6 @@ export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = O
   bolig_search: 'bolig',
   bolig_bbr: 'bolig',
   bolig_rentals: 'bolig',
-  bolig_rental_details: 'bolig',
   bolig_mortgage_rates: 'bolig',
   bil_lookup: 'bil',
   tilbud_search: 'tilbud',
@@ -168,6 +172,23 @@ export interface DenmarkPulseSnapshot {
     spot: string;
     celsius: number;
     waveHeightM?: number;
+  };
+  mortgage?: {
+    fixed30CouponPct: number;
+    fixed30OfferPrice?: number;
+    fKortPct?: number;
+  };
+  coffeeDeal?: {
+    store: string;
+    heading: string;
+    priceDkk: number;
+    offerCount: number;
+  };
+  dbaBike?: {
+    query: string;
+    medianDkk: number;
+    count: number;
+    total: number;
   };
   eurDkk?: number;
 }
@@ -358,6 +379,9 @@ export interface DenmarkPulseOptions {
   elpriser?: ElpriserClient;
   kalender?: KalenderClient;
   valuta?: ValutaClient;
+  bolig?: BoligClient;
+  tilbud?: TilbudClient;
+  dbaHttp?: DbaHttp;
   fetchImpl?: typeof fetch;
   ttlMs?: number;
   timeoutMs?: number;
@@ -380,10 +404,30 @@ function daysBetweenYmd(fromYmd: string, toYmd: string): number {
   return Math.max(0, Math.round((b - a) / 86_400_000));
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    t.unref?.();
+    promise.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
 export class DenmarkPulseService {
   private readonly elpriser: ElpriserClient;
   private readonly kalender: KalenderClient;
   private readonly valuta: ValutaClient;
+  private readonly bolig: BoligClient;
+  private readonly tilbud: TilbudClient;
+  private readonly dbaHttp: DbaHttp;
   private readonly fetchImpl: typeof fetch;
   private readonly ttlMs: number;
   private readonly timeoutMs: number;
@@ -395,6 +439,15 @@ export class DenmarkPulseService {
     this.elpriser = opts.elpriser ?? new ElpriserClient(this.fetchImpl);
     this.kalender = opts.kalender ?? new KalenderClient(this.fetchImpl);
     this.valuta = opts.valuta ?? new ValutaClient(this.fetchImpl);
+    this.bolig = opts.bolig ?? new BoligClient(this.fetchImpl);
+    this.tilbud = opts.tilbud ?? new TilbudClient(this.fetchImpl);
+    this.dbaHttp =
+      opts.dbaHttp ??
+      new DbaHttp({
+        fetchImpl: this.fetchImpl,
+        minGapMs: opts.fetchImpl ? 0 : 1500,
+        timeoutMs: opts.timeoutMs ?? 4000,
+      });
     this.ttlMs = opts.ttlMs ?? 15 * 60_000;
     this.timeoutMs = opts.timeoutMs ?? 4000;
   }
@@ -435,25 +488,29 @@ export class DenmarkPulseService {
     const year = Number(today.slice(0, 4)) || now.getUTCFullYear();
     const { week } = isoWeekNumber(now);
 
-    const [dk2Res, co2Res, seaRes, weatherRes, holidayRes, eurRes] = await Promise.allSettled([
-      this.elpriser.todayAndTomorrow('DK2', now),
-      this.fetchJson<{ records?: { CO2Emission?: number }[] }>(
-        `https://api.energidataservice.dk/dataset/CO2EmisProg?filter=${encodeURIComponent(JSON.stringify({ PriceArea: ['DK2'] }))}&sort=Minutes5DK%20DESC&limit=1`,
-      ),
-      this.fetchJson<{ current?: { sea_surface_temperature?: number | null; wave_height?: number | null } }>(
-        'https://marine-api.open-meteo.com/v1/marine?latitude=55.656&longitude=12.648&current=sea_surface_temperature,wave_height&timezone=Europe%2FCopenhagen',
-      ),
-      this.fetchJson<{ current?: { temperature_2m?: number | null; wind_speed_10m?: number | null } }>(
-        'https://api.open-meteo.com/v1/forecast?latitude=55.6761&longitude=12.5683&models=dmi_seamless&timezone=Europe%2FCopenhagen&wind_speed_unit=ms&current=temperature_2m,wind_speed_10m',
-      ),
-      this.kalender.holidays(year).then(async (list) => {
-        const hit = list.find((h) => h.date >= today);
-        if (hit) return hit;
-        const nextYear = await this.kalender.holidays(year + 1);
-        return nextYear[0];
-      }),
-      this.valuta.rates('EUR', ['DKK']),
-    ]);
+    const [dk2Res, co2Res, seaRes, weatherRes, holidayRes, eurRes, mortgageRes, coffeeRes, dbaRes] =
+      await Promise.allSettled([
+        this.elpriser.todayAndTomorrow('DK2', now),
+        this.fetchJson<{ records?: { CO2Emission?: number }[] }>(
+          `https://api.energidataservice.dk/dataset/CO2EmisProg?filter=${encodeURIComponent(JSON.stringify({ PriceArea: ['DK2'] }))}&sort=Minutes5DK%20DESC&limit=1`,
+        ),
+        this.fetchJson<{ current?: { sea_surface_temperature?: number | null; wave_height?: number | null } }>(
+          'https://marine-api.open-meteo.com/v1/marine?latitude=55.656&longitude=12.648&current=sea_surface_temperature,wave_height&timezone=Europe%2FCopenhagen',
+        ),
+        this.fetchJson<{ current?: { temperature_2m?: number | null; wind_speed_10m?: number | null } }>(
+          'https://api.open-meteo.com/v1/forecast?latitude=55.6761&longitude=12.5683&models=dmi_seamless&timezone=Europe%2FCopenhagen&wind_speed_unit=ms&current=temperature_2m,wind_speed_10m',
+        ),
+        this.kalender.holidays(year).then(async (list) => {
+          const hit = list.find((h) => h.date >= today);
+          if (hit) return hit;
+          const nextYear = await this.kalender.holidays(year + 1);
+          return nextYear[0];
+        }),
+        this.valuta.rates('EUR', ['DKK']),
+        withTimeout(this.bolig.getMortgageRates(), this.timeoutMs),
+        withTimeout(this.tilbud.searchOffers({ query: 'kaffe', city: 'København', limit: 6 }), this.timeoutMs),
+        withTimeout(searchDba(this.dbaHttp, { query: 'christianiacykel', tradeType: 'for_sale', page: 1 }), this.timeoutMs),
+      ]);
 
     const snapshot: DenmarkPulseSnapshot = {
       updatedAt: now.toISOString(),
@@ -529,6 +586,51 @@ export class DenmarkPulseService {
       const r = eurRes.value.rates.DKK;
       if (typeof r === 'number' && Number.isFinite(r)) {
         snapshot.eurDkk = Math.round(r * 10000) / 10000;
+      }
+    }
+
+    if (mortgageRes.status === 'fulfilled') {
+      const m = mortgageRes.value;
+      const fixed30 = m.fixed.find((b) => b.tenorYears === 30 && !b.interestOnlyYears) ?? m.fixed[0];
+      const fKort = m.floating[0];
+      if (fixed30) {
+        snapshot.mortgage = {
+          fixed30CouponPct: Math.round(fixed30.couponPct * 100) / 100,
+          ...(typeof fixed30.offerPrice === 'number' && Number.isFinite(fixed30.offerPrice)
+            ? { fixed30OfferPrice: Math.round(fixed30.offerPrice * 100) / 100 }
+            : {}),
+          ...(fKort && Number.isFinite(fKort.couponPct)
+            ? { fKortPct: Math.round(fKort.couponPct * 100) / 100 }
+            : {}),
+        };
+      }
+    }
+
+    if (coffeeRes.status === 'fulfilled') {
+      const priced = coffeeRes.value.offers
+        .filter((o) => typeof o.pricing?.price === 'number' && Number.isFinite(o.pricing.price) && o.pricing.price > 0)
+        .sort((a, b) => (a.pricing!.price! - b.pricing!.price!));
+      const best = priced[0];
+      if (best && typeof best.pricing?.price === 'number') {
+        snapshot.coffeeDeal = {
+          store: best.dealer?.name ?? 'Tilbud',
+          heading: best.heading,
+          priceDkk: Math.round(best.pricing.price * 100) / 100,
+          offerCount: coffeeRes.value.offers.length,
+        };
+      }
+    }
+
+    if (dbaRes.status === 'fulfilled') {
+      const { kept } = filterComparable(dbaRes.value.listings, { dropAccessories: true });
+      const stats = priceStats(kept);
+      if (stats) {
+        snapshot.dbaBike = {
+          query: 'christianiacykel',
+          medianDkk: stats.median,
+          count: stats.count,
+          total: dbaRes.value.total,
+        };
       }
     }
 

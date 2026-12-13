@@ -3,7 +3,7 @@
  *   - Calm editorial light canvas (#f8f8f5) with anchored, gently morphing grey shards
  *   - Restrained Skarnlabs craft: official shattered SL mark, chamfered plate accents, Schibsted Grotesk + JetBrains Mono
  *   - Bilingual EN + DA following browser language with instant DA / EN switcher
- *   - All 37 Danish modules (33 public / 62 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
+ *   - All 37 Danish modules (33 public / 61 tools + 4 personal local + DBA seller), 1-line /install.sh installer,
  *     quiet prompt-first live test, and interactive module guides
  */
 
@@ -17,7 +17,6 @@ import {
 import type { UiLang } from './i18n.js';
 import { escapeHtml, safeJsonForScript, sha256CspHash } from '../core/http-guard.js';
 import { formatHourShort } from '../modules/elpriser/client.js';
-import { isoWeekNumber } from '../modules/kalender/tools.js';
 import type { DenmarkPulseSnapshot, PublicStatsResponse } from '../stats.js';
 
 const SKARNLABS_UTM_BASE = 'https://skarnlabs.dk/?utm_source=dk-mcp&amp;utm_medium=referral&amp;utm_campaign=mcp_landing';
@@ -81,11 +80,16 @@ interface LandingCopy {
   worksLine: string;
   worksWithLabel: string;
   horizonKicker: string;
+  hzDeals: string;
+  hzMortgage: string;
   hzPower: string;
-  hzWeather: string;
-  hzSea: string;
-  hzTime: string;
-  hzWeekPrefix: string;
+  hzDba: string;
+  hzLove: string;
+  hzRent: string;
+  hzCvr: string;
+  hzNews: string;
+  hzPrevAria: string;
+  hzNextAria: string;
   statsKicker: string;
   statsCallsLabel: string;
   statsCallsSinceBoot: string;
@@ -168,6 +172,7 @@ interface LandingCopy {
   techEndpointLabel: string;
   techCliLabel: string;
   techJsonLabel: string;
+  techBudgetNote: string;
   techProtoNote: string;
   clients: ClientGuide[];
   svcDbaPubName: string;
@@ -427,10 +432,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       stageSub: 'One MCP link that gives ChatGPT, Claude, Gemini, Cursor, and any MCP client live Danish data.',
       lead: 'Electricity prices, DBA, CVR, weather, news, and your own personal accounts — directly inside the AI you already use.',
       decodeItems: [
-        { label: 'Power', sig: 'DK2 · ENERGINET', q: 'When is electricity cheapest tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
-        { label: 'Weather', sig: 'DMI · 55.68°N', q: 'Do the kids need rain gear tomorrow?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
-        { label: 'Sea', sig: 'SEA · AMAGER', q: 'Is the water warm enough for a dip today?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
-        { label: 'Denmark', sig: 'DK · CALENDAR', q: 'What week is it, and when is the next holiday?', tool: 'dk_holidays', args: {} },
+        { label: 'Deals', sig: 'TILBUDSAVISER · DK', q: 'Where is coffee cheapest across Danish supermarkets this week?', tool: 'tilbud_search', args: { query: 'kaffe', city: 'København', limit: 6 } },
+        { label: 'Mortgage', sig: 'TOTALKREDIT · NYKREDIT', q: 'What does a 4M DKK mortgage cost at today’s Danish rates?', tool: 'bolig_mortgage_rates', args: { priceDkk: 4000000 } },
+        { label: 'Power', sig: 'DK2 · ENERGINET', q: 'When is it cheapest to charge the EV tonight?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { label: 'DBA', sig: 'DBA.DK · PRICE CHECK', q: 'What’s a fair price for a used Christiania bike on DBA?', tool: 'dba_price_check', args: { query: 'christianiacykel', pages: 1 } },
+        { label: 'Law', sig: 'RETSINFORMATION · § 59', q: 'What does the Danish Rent Act actually say about deposits?', tool: 'love_read', args: { eliLink: '/eli/lta/2022/341', section: '59', maxSections: 1 } },
+        { label: 'Rent', sig: 'LEJEBOLIG · 2100 Ø', q: 'What’s the median apartment rent in Østerbro right now?', tool: 'bolig_rentals', args: { zipCode: '2100', limit: 3 } },
+        { label: 'CVR', sig: 'CVR · 24256790', q: 'Look up Novo Nordisk in CVR — owners, board & staff', tool: 'cvr_lookup', args: { cvr: '24256790' } },
+        { label: 'News', sig: 'DR NYHEDER · LIVE', q: 'What are Denmark’s top news headlines right now?', tool: 'dk_news', args: { section: 'allenyheder', limit: 4 } },
       ],
       how1: '1. Copy the link',
       how2: '2. Paste in ChatGPT, Claude, Gemini, or any MCP client',
@@ -438,11 +447,16 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       worksLine: 'No login, no tracking. Live in 10 seconds.',
       worksWithLabel: 'Setup guides:',
       horizonKicker: 'Denmark, right now — live through this server',
+      hzDeals: 'Weekly deals',
+      hzMortgage: 'Mortgage · 30y',
       hzPower: 'Power · DK2',
-      hzWeather: 'Copenhagen',
-      hzSea: 'Amager Sea',
-      hzTime: 'Denmark',
-      hzWeekPrefix: 'Week',
+      hzDba: 'DBA · Used',
+      hzLove: 'Danish Law',
+      hzRent: 'Rent · 2100 Ø',
+      hzCvr: 'CVR · Company',
+      hzNews: 'DR News',
+      hzPrevAria: 'Previous example',
+      hzNextAria: 'Next example',
       statsKicker: 'Public MCP counter · Zero tracking',
       statsCallsLabel: 'Public tool calls',
       statsCallsSinceBoot: 'since last restart',
@@ -462,7 +476,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Built-in MCP prompts & portable agent skills',
       flowsH2: 'Ready-made Danish flows',
       flowsSub:
-        'The real value isn’t 62 isolated tools — it’s chaining them together. All 15 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
+        'The real value isn’t 61 isolated tools — it’s chaining them together. All 15 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
       flowsFooterHtml:
         'Using Claude Code, Cursor, or Antigravity? Browse all 19 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       copiedPrompt: 'Copied example prompt',
@@ -519,7 +533,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Fetching',
       servicesH2: 'What it connects',
       servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
-      pubTag: 'Hosted · 33 modules · 62 tools · 15 flows',
+      pubTag: 'Hosted · 33 modules · 61 tools · 15 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -562,6 +576,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techEndpointLabel: 'Streamable HTTP endpoint',
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
+      techBudgetNote:
+        'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). For a tiny context footprint, connect the 2-tool compact router (/mcp/compact, ~600 tokens), lean topic bundles (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/civic), or ?services=elpriser,bolig,cvr. Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
       clients: buildClientGuides(mcpUrl, 'en'),
       svcDbaPubName: 'DBA.dk',
@@ -658,7 +674,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Post copied — paste it into a Theta group or message',
       shareCopiedMeningspunktet: 'Post copied — paste it on Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Everyday Denmark, connected. 33 public Danish MCP modules (62 tools) + 100% local personal mode.',
+        'DK-MCP — Everyday Denmark, connected. 33 public Danish MCP modules (61 tools) + 100% local personal mode.',
       seoKeywords:
         'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Medicin.dk, Bibliotek.dk, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hosted · GDPR',
@@ -816,7 +832,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Compare buy vs. rent', 'Ask: "Hvad koster 4 mio. kr. om måneden med dagens realkreditrenter sammenlignet med huslejemedianen i 2100?"'],
           ],
           code: mcpUrl,
-          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details', 'bolig_mortgage_rates'],
+          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_mortgage_rates'],
         },
         bil: {
           badge: 'Hosted · Motorregister (DMR)',
@@ -1080,7 +1096,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Authorize with MitID', 'Keys stay AES-256-GCM encrypted in your local Keychain.'],
           ],
           code: 'curl -fsSL https://dkmcp.dk/install.sh | sh',
-          tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect'],
+          tools: ['bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary'],
         },
         dba_local: {
           badge: 'Local · Human-in-the-loop',
@@ -1452,10 +1468,14 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       stageSub: 'Ét MCP-link der giver ChatGPT, Claude, Gemini, Cursor og enhver MCP-klient live danske data.',
       lead: 'Elpriser, DBA, CVR, vejr, nyheder og dine egne personlige konti — direkte i den AI, du allerede bruger.',
       decodeItems: [
-        { label: 'Strøm', sig: 'DK2 · ENERGINET', q: 'Hvornår er strømmen billigst i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
-        { label: 'Vejr', sig: 'DMI · 55.68°N', q: 'Skal børnene have regntøj med i morgen?', tool: 'dk_weather', args: { place: 'København', days: 2 } },
-        { label: 'Hav', sig: 'HAV · AMAGER', q: 'Er vandet varmt nok til et dyp ved Amager?', tool: 'dk_sea_temp', args: { spot: 'amager strand' } },
-        { label: 'Danmark', sig: 'DK · KALENDER', q: 'Hvilken uge er det, og hvornår er næste helligdag?', tool: 'dk_holidays', args: {} },
+        { label: 'Tilbud', sig: 'TILBUDSAVISER · DK', q: 'Hvor er kaffe billigst i tilbudsaviserne i denne uge?', tool: 'tilbud_search', args: { query: 'kaffe', city: 'København', limit: 6 } },
+        { label: 'Realkredit', sig: 'TOTALKREDIT · NYKREDIT', q: 'Hvad koster et boliglån på 4 mio. kr. med dagens renter?', tool: 'bolig_mortgage_rates', args: { priceDkk: 4000000 } },
+        { label: 'Strøm', sig: 'DK2 · ENERGINET', q: 'Hvornår er det billigst at lade elbilen i nat?', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { label: 'DBA', sig: 'DBA.DK · PRISTJEK', q: 'Hvad er en fair pris for en brugt Christianiacykel på DBA?', tool: 'dba_price_check', args: { query: 'christianiacykel', pages: 1 } },
+        { label: 'Love', sig: 'RETSINFORMATION · § 59', q: 'Hvad siger Lejeloven præcis om depositum og forudbetalt leje?', tool: 'love_read', args: { eliLink: '/eli/lta/2022/341', section: '59', maxSections: 1 } },
+        { label: 'Husleje', sig: 'LEJEBOLIG · 2100 Ø', q: 'Hvad er den typiske husleje for en lejlighed på Østerbro?', tool: 'bolig_rentals', args: { zipCode: '2100', limit: 3 } },
+        { label: 'CVR', sig: 'CVR · 24256790', q: 'Slå Novo Nordisk op i CVR — ejere, ledelse og ansatte', tool: 'cvr_lookup', args: { cvr: '24256790' } },
+        { label: 'Nyheder', sig: 'DR NYHEDER · LIVE', q: 'Hvad er de vigtigste danske nyheder lige nu?', tool: 'dk_news', args: { section: 'allenyheder', limit: 4 } },
       ],
       how1: '1. Kopiér linket',
       how2: '2. Indsæt i ChatGPT, Claude, Gemini eller en anden MCP-klient',
@@ -1463,11 +1483,16 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       worksLine: 'Ingen konto, ingen tracking. Klar på 10 sekunder.',
       worksWithLabel: 'Opsætningsguides:',
       horizonKicker: 'Danmark lige nu — live gennem denne server',
+      hzDeals: 'Ugens tilbud',
+      hzMortgage: 'Realkredit · 30 år',
       hzPower: 'Strøm · DK2',
-      hzWeather: 'København',
-      hzSea: 'Amager Hav',
-      hzTime: 'Danmark',
-      hzWeekPrefix: 'Uge',
+      hzDba: 'DBA · Brugt',
+      hzLove: 'Danske Love',
+      hzRent: 'Husleje · 2100 Ø',
+      hzCvr: 'CVR · Register',
+      hzNews: 'DR Nyheder',
+      hzPrevAria: 'Forrige eksempel',
+      hzNextAria: 'Næste eksempel',
       statsKicker: 'Offentlig MCP-tæller · Ingen sporing',
       statsCallsLabel: 'Offentlige kald',
       statsCallsSinceBoot: 'siden seneste genstart',
@@ -1487,7 +1512,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Indbyggede MCP-prompts & bærbare agent-skills',
       flowsH2: 'Færdige danske flows',
       flowsSub:
-        'Den virkelige værdi er ikke 62 enkelte værktøjer — det er at kæde dem sammen. Alle 15 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
+        'Den virkelige værdi er ikke 61 enkelte værktøjer — det er at kæde dem sammen. Alle 15 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
       flowsFooterHtml:
         'Bruger du Claude Code, Cursor eller Antigravity? Se alle 19 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       copiedPrompt: 'Eksempelprompt kopieret',
@@ -1544,7 +1569,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoCalling: 'Henter',
       servicesH2: 'Hvad den forbinder',
       servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 33 moduler · 62 værktøjer · 15 flows',
+      pubTag: 'Hostet · 33 moduler · 61 værktøjer · 15 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -1587,6 +1612,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techEndpointLabel: 'Streamable HTTP-endpoint',
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
+      techBudgetNote:
+        'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). For minimal kontekst: brug 2-værktøjs kompakt-routeren (/mcp/compact, ~600 tokens), temapakker (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/civic) eller ?services=elpriser,bolig,cvr. Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
       clients: buildClientGuides(mcpUrl, 'da'),
       svcDbaPubName: 'DBA.dk',
@@ -1683,7 +1710,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       shareCopiedTheta: 'Tekst og link kopieret — indsæt i en gruppe eller besked på Theta',
       shareCopiedMeningspunktet: 'Tekst og link kopieret — indsæt på Meningspunktet',
       ogImageAlt:
-        'DK-MCP — Hverdagens Danmark, forbundet. 33 åbne danske MCP-moduler (62 værktøjer) + 100 % lokal privat tilstand.',
+        'DK-MCP — Hverdagens Danmark, forbundet. 33 åbne danske MCP-moduler (61 værktøjer) + 100 % lokal privat tilstand.',
       seoKeywords:
         'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Medicin.dk, Bibliotek.dk, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hostet · GDPR',
@@ -1841,7 +1868,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Sammenlign køb vs. leje', 'Spørg: "Hvad koster 4 mio. kr. om måneden med dagens realkreditrenter sammenlignet med huslejemedianen i 2100?"'],
           ],
           code: mcpUrl,
-          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_rental_details', 'bolig_mortgage_rates'],
+          tools: ['bolig_search', 'bolig_bbr', 'bolig_rentals', 'bolig_mortgage_rates'],
         },
         bil: {
           badge: 'Hostet · Motorregister (DMR)',
@@ -2105,7 +2132,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
             ['Godkend med MitID', 'Nøgler krypteres med AES-256-GCM lokalt i din Nøglering.'],
           ],
           code: 'curl -fsSL https://dkmcp.dk/install.sh | sh',
-          tools: ['bank_status', 'bank_list_banks', 'bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary', 'bank_disconnect'],
+          tools: ['bank_accounts', 'bank_balances', 'bank_transactions', 'bank_spending_summary'],
         },
         dba_local: {
           badge: 'Lokalt · Manuel godkendelse',
@@ -2528,27 +2555,9 @@ function buildSsrPowerStage(pulse: DenmarkPulseSnapshot | null | undefined, lang
   return { tileVal: '—', tileSub: 'Energinet', live: false };
 }
 
-function formatSsrClock(now: Date, weekPrefix: string): { timeHtml: string; sub: string } {
-  const parts = new Intl.DateTimeFormat('da-DK', {
-    timeZone: 'Europe/Copenhagen',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-    .format(now)
-    .replace('.', ':')
-    .split(':');
-  const tzPart =
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Copenhagen',
-      timeZoneName: 'short',
-    })
-      .formatToParts(now)
-      .find((p) => p.type === 'timeZoneName')?.value ?? 'CET';
-  const { week } = isoWeekNumber(now);
-  return {
-    timeHtml: `${escapeHtml(parts[0] ?? '')}<span class="clk-colon">:</span>${escapeHtml(parts[1] ?? '')}`,
-    sub: `${weekPrefix} ${week} · ${tzPart}`,
-  };
+function fmtDkkShort(n: number): string {
+  const isInt = Math.abs(n - Math.round(n)) < 0.005;
+  return `${n.toLocaleString('da-DK', { minimumFractionDigits: isInt ? 0 : 2, maximumFractionDigits: isInt ? 0 : 2 })} kr.`;
 }
 
 function formatSsrUptime(sec: number, lang: UiLang): string {
@@ -2571,22 +2580,72 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
   const lang: UiLang = opts.lang ?? 'en';
   const allCopy = buildCopy(mcpUrl, opts.version);
   const c = allCopy[lang];
-  const now = opts.now ?? new Date();
   const pulse = opts.pulse ?? null;
   const statsSnap = opts.stats ?? null;
 
   const ssrPower = buildSsrPowerStage(pulse, lang);
-  const ssrWeatherVal = pulse?.weather ? `${fmtComma(pulse.weather.tempC, 1)}°C` : '—';
-  const ssrWeatherSub =
-    pulse?.weather?.windMs !== undefined ? `${fmtComma(pulse.weather.windMs, 1)} m/s · DMI` : 'DMI Harmonie';
-  const ssrWeatherLive = Boolean(pulse?.weather);
 
-  const ssrSeaVal = pulse?.seaTemp ? `${fmtComma(pulse.seaTemp.celsius, 1)}°C` : '—';
-  const ssrSeaSub =
-    pulse?.seaTemp?.waveHeightM !== undefined ? `${fmtComma(pulse.seaTemp.waveHeightM, 1)} m · Amager` : 'Amager Strand';
-  const ssrSeaLive = Boolean(pulse?.seaTemp);
+  const ssrDealsLive = Boolean(pulse?.coffeeDeal);
+  const ssrDealsVal = pulse?.coffeeDeal ? fmtDkkShort(pulse.coffeeDeal.priceDkk) : '—';
+  const ssrDealsSubDa = pulse?.coffeeDeal ? `${pulse.coffeeDeal.store} · kaffe` : 'Tilbudsaviser · DK';
+  const ssrDealsSubEn = pulse?.coffeeDeal ? `${pulse.coffeeDeal.store} · coffee` : 'Weekly flyers · DK';
+  const ssrDealsSub = lang === 'da' ? ssrDealsSubDa : ssrDealsSubEn;
 
-  const ssrClock = formatSsrClock(now, c.hzWeekPrefix);
+  const ssrMortgageLive = Boolean(pulse?.mortgage);
+  const ssrMortgageVal = pulse?.mortgage ? `${fmtComma(pulse.mortgage.fixed30CouponPct, 2)}%` : '—';
+  const ssrMortgageSubDa = pulse?.mortgage
+    ? [
+        pulse.mortgage.fixed30OfferPrice !== undefined ? `Kurs ${fmtComma(pulse.mortgage.fixed30OfferPrice, 2)}` : undefined,
+        pulse.mortgage.fKortPct !== undefined ? `F-kort ${fmtComma(pulse.mortgage.fKortPct, 2)}%` : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Totalkredit · Nykredit'
+    : 'Totalkredit · Nykredit';
+  const ssrMortgageSubEn = pulse?.mortgage
+    ? [
+        pulse.mortgage.fixed30OfferPrice !== undefined ? `Bond ${fmtComma(pulse.mortgage.fixed30OfferPrice, 2)}` : undefined,
+        pulse.mortgage.fKortPct !== undefined ? `F-kort ${fmtComma(pulse.mortgage.fKortPct, 2)}%` : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Totalkredit · Nykredit'
+    : 'Totalkredit · Nykredit';
+  const ssrMortgageSub = lang === 'da' ? ssrMortgageSubDa : ssrMortgageSubEn;
+
+  const ssrDbaLive = Boolean(pulse?.dbaBike);
+  const ssrDbaVal = pulse?.dbaBike ? fmtDkkShort(pulse.dbaBike.medianDkk) : '—';
+  const ssrDbaSubDa = pulse?.dbaBike ? `Christianiacykel · ${pulse.dbaBike.count} stk.` : 'Christianiacykel · DBA';
+  const ssrDbaSubEn = pulse?.dbaBike ? `Christiania bike · ${pulse.dbaBike.count} ads` : 'Christiania bike · DBA';
+  const ssrDbaSub = lang === 'da' ? ssrDbaSubDa : ssrDbaSubEn;
+
+  const ssrLoveVal = '§ 59';
+  const ssrLoveSubDa = 'Lejeloven · depositum';
+  const ssrLoveSubEn = 'Rent Act · deposit';
+  const ssrLoveSub = lang === 'da' ? ssrLoveSubDa : ssrLoveSubEn;
+
+  const ssrRentVal = 'Østerbro';
+  const ssrRentSubDa = 'Medianleje · 2100 Ø';
+  const ssrRentSubEn = 'Median rent · 2100 Ø';
+  const ssrRentSub = lang === 'da' ? ssrRentSubDa : ssrRentSubEn;
+
+  const ssrCvrVal = 'Novo Nordisk';
+  const ssrCvrSubDa = 'CVR 24256790 · live';
+  const ssrCvrSubEn = 'CVR 24256790 · live';
+  const ssrCvrSub = lang === 'da' ? ssrCvrSubDa : ssrCvrSubEn;
+
+  const ssrNewsVal = 'DR.dk';
+  const ssrNewsSubDa = 'Seneste overskrifter';
+  const ssrNewsSubEn = 'Latest headlines';
+  const ssrNewsSub = lang === 'da' ? ssrNewsSubDa : ssrNewsSubEn;
+
+  const initialHorizonPayload = {
+    deals: { da: ssrDealsSubDa, en: ssrDealsSubEn },
+    mortgage: { da: ssrMortgageSubDa, en: ssrMortgageSubEn },
+    dba: { da: ssrDbaSubDa, en: ssrDbaSubEn },
+    love: { da: ssrLoveSubDa, en: ssrLoveSubEn },
+    rent: { da: ssrRentSubDa, en: ssrRentSubEn },
+    cvr: { da: ssrCvrSubDa, en: ssrCvrSubEn },
+    news: { da: ssrNewsSubDa, en: ssrNewsSubEn },
+  };
 
   const statLoc = lang === 'da' ? 'da-DK' : 'en-GB';
   const ssrCallsVal = statsSnap ? statsSnap.counters.totalToolCalls.toLocaleString(statLoc) : '—';
@@ -2606,11 +2665,22 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         : `Power DK2: ${ssrPower.tileVal} (${ssrPower.tileSub})`,
     );
   }
-  if (ssrWeatherLive) {
-    previewBits.push(`${lang === 'da' ? 'København' : 'Copenhagen'}: ${ssrWeatherVal}`);
+  if (ssrMortgageLive) {
+    previewBits.push(
+      lang === 'da' ? `Realkredit 30 år: ${ssrMortgageVal}` : `30y Mortgage: ${ssrMortgageVal}`,
+    );
   }
-  if (ssrSeaLive) {
-    previewBits.push(`Amager Strand: ${ssrSeaVal}`);
+  if (ssrDealsLive) {
+    previewBits.push(
+      lang === 'da'
+        ? `Kaffetilbud: ${ssrDealsVal} (${pulse!.coffeeDeal!.store})`
+        : `Coffee deal: ${ssrDealsVal} (${pulse!.coffeeDeal!.store})`,
+    );
+  }
+  if (ssrDbaLive) {
+    previewBits.push(
+      lang === 'da' ? `DBA Christianiacykel: ${ssrDbaVal}` : `DBA Christiania bike: ${ssrDbaVal}`,
+    );
   }
   const metaDescription = previewBits.length ? `${previewBits.join(' · ')} — ${c.description}` : c.description;
   const canonicalOrigin = mcpUrl.replace(/\/mcp\/?$/, '');
@@ -2666,7 +2736,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       ? [
           {
             q: 'Hvad er DK-MCP?',
-            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 33 offentlige danske datakilder (62 værktøjer) som elpriser, nettariffer & fjernvarme, Boligsiden/BBR, Motorregister, Udinaturen & shelters, FindSmiley, Domsdatabasen, Statstidende, Danske Priser, CVR, DMI vejr, Retsinformation og DBA.',
+            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 33 offentlige danske datakilder (61 værktøjer) som elpriser, nettariffer & fjernvarme, Boligsiden/BBR, Motorregister, Udinaturen & shelters, FindSmiley, Domsdatabasen, Statstidende, Danske Priser, CVR, DMI vejr, Retsinformation og DBA.',
           },
           {
             q: 'Gemmer dkmcp.dk persondata eller cookies?',
@@ -2680,7 +2750,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       : [
           {
             q: 'What is DK-MCP?',
-            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 33 public Danish data sources (62 tools), including electricity prices, grid tariffs & district heating, Boligsiden/BBR, Motorregister, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Danish Prices, CVR, DMI weather, Retsinformation, and DBA.',
+            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 33 public Danish data sources (61 tools), including electricity prices, grid tariffs & district heating, Boligsiden/BBR, Motorregister, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Danish Prices, CVR, DMI weather, Retsinformation, and DBA.',
           },
           {
             q: 'Does dkmcp.dk store personal data or use cookies?',
@@ -2746,7 +2816,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         documentation: `${canonicalOrigin}/llms.txt`,
         termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
         description:
-          'Public stateless read-only Model Context Protocol server exposing 33 Danish public data modules (62 tools) with zero login, zero cookies, and zero user tracking.',
+          'Public stateless read-only Model Context Protocol server exposing 33 Danish public data modules (61 tools) with zero login, zero cookies, and zero user tracking.',
         provider: { '@id': 'https://skarnlabs.dk/#organization' },
       },
       {
@@ -3194,10 +3264,6 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       45% { transform: translateY(-2px) scale(1.015); }
       100% { transform: translateY(0) scale(1); }
     }
-    @keyframes clockBlink {
-      0%, 45%, 100% { opacity: 1; }
-      55%, 88% { opacity: 0.28; }
-    }
     @keyframes tabPop {
       0% { transform: scale(0.95); }
       60% { transform: scale(1.03); }
@@ -3215,7 +3281,6 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       z-index: 90;
       animation: sparkFly .52s cubic-bezier(.16,1,.3,1) forwards;
     }
-    .clk-colon { display: inline-block; animation: clockBlink 2s ease-in-out infinite; }
     .hero h1 { animation: maskRise .75s cubic-bezier(.16,1,.3,1) both; }
     .hero .lead { animation: fadeLift .7s .1s cubic-bezier(.16,1,.3,1) both; }
     .hero .connect { animation: fadeLift .7s .18s cubic-bezier(.16,1,.3,1) both; }
@@ -3237,7 +3302,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
     .rule-draw.in { transform: scaleX(1); }
 
-    /* Live "Denmark, right now" Horizon Instrument */
+    /* Live "Denmark, right now" Fading Carousel */
     .horizon {
       margin-top: 44px;
     }
@@ -3248,13 +3313,58 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       margin-bottom: 12px;
       gap: 12px;
     }
-    .horizon-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
+    .horizon-carousel {
+      position: relative;
+      min-width: 0;
+      max-width: 100%;
     }
+    .horizon-grid {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-behavior: smooth;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 56px 12px;
+      margin: -6px 0 -12px;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 54px, #000 calc(100% - 54px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 54px, #000 calc(100% - 54px), transparent 100%);
+    }
+    .horizon-grid::-webkit-scrollbar { display: none; }
+    .hz-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 3;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(20, 20, 19, 0.08);
+      opacity: 0.78;
+      transition: opacity .2s ease, transform .2s cubic-bezier(.34,1.56,.64,1), background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .hz-nav:hover { opacity: 1; background: var(--ink); color: var(--on-dark); border-color: var(--ink); transform: translateY(-50%) scale(1.06); }
+    .hz-nav:active { transform: translateY(-50%) scale(0.94); }
+    .hz-nav:focus-visible { opacity: 1; outline: 2px solid var(--ink); outline-offset: 2px; }
+    .hz-prev { left: 4px; }
+    .hz-next { right: 4px; }
     .hz-tile {
       position: relative;
+      flex: 0 0 208px;
+      scroll-snap-align: center;
       text-align: left;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -3290,6 +3400,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 600;
@@ -3301,6 +3412,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .hz-sig {
       width: 6px;
       height: 6px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: var(--line-strong);
       transition: background .4s ease, box-shadow .4s ease;
@@ -3316,6 +3428,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       letter-spacing: -0.025em;
       line-height: 1.15;
       min-height: 24px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: opacity .35s ease, transform .35s cubic-bezier(.16,1,.3,1);
     }
     .hz-val.updating { opacity: 0.35; transform: translateY(4px); }
@@ -4230,7 +4345,14 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .privacy-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
       .local-install { max-width: none; flex-basis: 100%; }
       .verify-bar { white-space: normal; }
-      .horizon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .horizon-grid {
+        padding: 6px 32px 12px;
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, #000 32px, #000 calc(100% - 32px), transparent 100%);
+      }
+      .hz-tile { flex: 0 0 184px; padding: 13px 14px; }
+      .hz-val { font-size: 18px; }
+      .hz-nav { display: none; }
       header { flex-direction: column; align-items: flex-start; gap: 14px; }
       .nav { flex-wrap: wrap; gap: 14px; }
       .hero { padding: 40px 0 28px; }
@@ -4258,7 +4380,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .clk-colon, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
+      .hero h1, .hero .decode, .hero .connect, .hero .works-line, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before { animation: none !important; }
+      .horizon-grid { scroll-behavior: auto; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
@@ -4300,33 +4423,57 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       </div>
 
       <div class="stage-wrap" id="decodeBox">
-        <div class="horizon-grid" role="tablist" aria-label="Live Danish signals">
-          <button class="hz-tile on${ssrPower.live ? ' live' : ''}" type="button" data-tile="0" id="hzPowerTile">
-            <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzPowerVal">${escapeHtml(ssrPower.tileVal)}</div>
-            <div class="hz-sub" id="hzPowerSub">${escapeHtml(ssrPower.tileSub)}</div>
-          </button>
-          <button class="hz-tile${ssrWeatherLive ? ' live' : ''}" type="button" data-tile="1" id="hzWeatherTile">
-            <div class="hz-label"><span data-i18n="hzWeather">${c.hzWeather}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzWeatherVal">${escapeHtml(ssrWeatherVal)}</div>
-            <div class="hz-sub" id="hzWeatherSub">${escapeHtml(ssrWeatherSub)}</div>
-          </button>
-          <button class="hz-tile${ssrSeaLive ? ' live' : ''}" type="button" data-tile="2" id="hzSeaTile">
-            <div class="hz-label"><span data-i18n="hzSea">${c.hzSea}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzSeaVal">${escapeHtml(ssrSeaVal)}</div>
-            <div class="hz-sub" id="hzSeaSub">${escapeHtml(ssrSeaSub)}</div>
-          </button>
-          <button class="hz-tile live" type="button" data-tile="3" id="hzTimeTile">
-            <div class="hz-label"><span data-i18n="hzTime">${c.hzTime}</span><span class="hz-sig"></span></div>
-            <div class="hz-val" id="hzTimeVal">${ssrClock.timeHtml}</div>
-            <div class="hz-sub" id="hzTimeSub">${escapeHtml(ssrClock.sub)}</div>
-          </button>
+        <div class="horizon-carousel">
+          <button class="hz-nav hz-prev" type="button" id="hzPrevBtn" aria-label="${escapeHtml(c.hzPrevAria)}">‹</button>
+          <div class="horizon-grid" id="horizonTrack" role="tablist" aria-label="Live Danish signals">
+            <button class="hz-tile${ssrDealsLive ? ' live' : ''}" type="button" role="tab" aria-selected="false" data-tile="0" id="hzDealsTile">
+              <div class="hz-label"><span data-i18n="hzDeals">${c.hzDeals}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzDealsVal">${escapeHtml(ssrDealsVal)}</div>
+              <div class="hz-sub" id="hzDealsSub">${escapeHtml(ssrDealsSub)}</div>
+            </button>
+            <button class="hz-tile${ssrMortgageLive ? ' live' : ''}" type="button" role="tab" aria-selected="false" data-tile="1" id="hzMortgageTile">
+              <div class="hz-label"><span data-i18n="hzMortgage">${c.hzMortgage}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzMortgageVal">${escapeHtml(ssrMortgageVal)}</div>
+              <div class="hz-sub" id="hzMortgageSub">${escapeHtml(ssrMortgageSub)}</div>
+            </button>
+            <button class="hz-tile on${ssrPower.live ? ' live' : ''}" type="button" role="tab" aria-selected="true" data-tile="2" id="hzPowerTile">
+              <div class="hz-label"><span data-i18n="hzPower">${c.hzPower}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzPowerVal">${escapeHtml(ssrPower.tileVal)}</div>
+              <div class="hz-sub" id="hzPowerSub">${escapeHtml(ssrPower.tileSub)}</div>
+            </button>
+            <button class="hz-tile${ssrDbaLive ? ' live' : ''}" type="button" role="tab" aria-selected="false" data-tile="3" id="hzDbaTile">
+              <div class="hz-label"><span data-i18n="hzDba">${c.hzDba}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzDbaVal">${escapeHtml(ssrDbaVal)}</div>
+              <div class="hz-sub" id="hzDbaSub">${escapeHtml(ssrDbaSub)}</div>
+            </button>
+            <button class="hz-tile live" type="button" role="tab" aria-selected="false" data-tile="4" id="hzLoveTile">
+              <div class="hz-label"><span data-i18n="hzLove">${c.hzLove}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzLoveVal">${escapeHtml(ssrLoveVal)}</div>
+              <div class="hz-sub" id="hzLoveSub">${escapeHtml(ssrLoveSub)}</div>
+            </button>
+            <button class="hz-tile" type="button" role="tab" aria-selected="false" data-tile="5" id="hzRentTile">
+              <div class="hz-label"><span data-i18n="hzRent">${c.hzRent}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzRentVal">${escapeHtml(ssrRentVal)}</div>
+              <div class="hz-sub" id="hzRentSub">${escapeHtml(ssrRentSub)}</div>
+            </button>
+            <button class="hz-tile" type="button" role="tab" aria-selected="false" data-tile="6" id="hzCvrTile">
+              <div class="hz-label"><span data-i18n="hzCvr">${c.hzCvr}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzCvrVal">${escapeHtml(ssrCvrVal)}</div>
+              <div class="hz-sub" id="hzCvrSub">${escapeHtml(ssrCvrSub)}</div>
+            </button>
+            <button class="hz-tile" type="button" role="tab" aria-selected="false" data-tile="7" id="hzNewsTile">
+              <div class="hz-label"><span data-i18n="hzNews">${c.hzNews}</span><span class="hz-sig"></span></div>
+              <div class="hz-val" id="hzNewsVal">${escapeHtml(ssrNewsVal)}</div>
+              <div class="hz-sub" id="hzNewsSub">${escapeHtml(ssrNewsSub)}</div>
+            </button>
+          </div>
+          <button class="hz-nav hz-next" type="button" id="hzNextBtn" aria-label="${escapeHtml(c.hzNextAria)}">›</button>
         </div>
 
         <div class="stage">
           <div class="stage-prompt">
-            <div class="decode-q" id="decodeQ">${c.decodeItems[0]!.q}</div>
-            <div class="stage-sig" id="decodeSig">${c.decodeItems[0]!.sig}</div>
+            <div class="decode-q" id="decodeQ">${c.decodeItems[2]!.q}</div>
+            <div class="stage-sig" id="decodeSig">${c.decodeItems[2]!.sig}</div>
           </div>
           <div class="stage-answer">
             ${
@@ -4666,6 +4813,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           <div class="client-panel" id="clientSetupPanel" role="tabpanel">
             ${initialClientPanelHtml}
           </div>
+          <p class="tech-note" data-i18n="techBudgetNote">${c.techBudgetNote}</p>
           <p class="tech-note" data-i18n="techProtoNote">${c.techProtoNote}</p>
         </div>
       </details>
@@ -4769,6 +4917,9 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     const CANONICAL_ORIGIN = ${safeJsonForScript(canonicalOrigin)};
     const COPY = ${safeJsonForScript(allCopy)};
     const INITIAL_STAGE = ${safeJsonForScript(initialStagePayload)};
+    const INITIAL_HORIZON = ${safeJsonForScript(initialHorizonPayload)};
+    const hzSubs = Object.assign({}, INITIAL_HORIZON);
+    const toolCache = new Map();
     let LANG = ${safeJsonForScript(lang)};
     let activeClientKey = 'chatgpt';
     let activeServiceKey = null;
@@ -4941,7 +5092,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       syncShareLinks();
       if (typeof renderWorkflowGrid === 'function') renderWorkflowGrid();
       if (typeof renderClientSetup === 'function') renderClientSetup();
-      if (typeof updateDenmarkClock === 'function') updateDenmarkClock();
+      if (typeof renderHorizonSubs === 'function') renderHorizonSubs();
+      const prevBtn = document.getElementById('hzPrevBtn');
+      const nextBtn = document.getElementById('hzNextBtn');
+      if (prevBtn && dict.hzPrevAria) prevBtn.setAttribute('aria-label', dict.hzPrevAria);
+      if (nextBtn && dict.hzNextAria) nextBtn.setAttribute('aria-label', dict.hzNextAria);
       if (typeof renderDecode === 'function') renderDecode(false, false);
       if (typeof renderVerificationStatus === 'function' && statusSnapshot) renderVerificationStatus(statusSnapshot);
       if (typeof renderPublicStats === 'function' && statsSnapshot) renderPublicStats(statsSnapshot);
@@ -5164,6 +5319,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } })
       });
       const raw = await res.text();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const dataLine = raw.split('\\n').find(l => l.startsWith('data: '));
       const parsed = JSON.parse(dataLine ? dataLine.slice(6) : raw);
       if (!isBg && typeof loadPublicStats === 'function') void loadPublicStats(true);
@@ -5225,73 +5381,166 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       });
     }
 
-    /* Live Copenhagen clock + ISO week */
-    function updateDenmarkClock() {
-      const now = new Date();
-      const parts = new Intl.DateTimeFormat('da-DK', {
-        timeZone: 'Europe/Copenhagen',
-        hour: '2-digit',
-        minute: '2-digit'
-      }).format(now).replace('.', ':').split(':');
-      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-      const dayNum = d.getUTCDay() || 7;
-      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-      const week = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-      const vEl = document.getElementById('hzTimeVal');
-      const sEl = document.getElementById('hzTimeSub');
-      if (vEl) {
-        vEl.textContent = '';
-        vEl.appendChild(document.createTextNode(parts[0] || ''));
-        const colon = document.createElement('span');
-        colon.className = 'clk-colon';
-        colon.textContent = ':';
-        vEl.appendChild(colon);
-        vEl.appendChild(document.createTextNode(parts[1] || ''));
-      }
-      if (sEl) sEl.textContent = COPY[LANG].hzWeekPrefix + ' ' + week + ' · CET';
+    function renderHorizonSubs() {
+      const map = {
+        deals: 'hzDealsSub',
+        mortgage: 'hzMortgageSub',
+        dba: 'hzDbaSub',
+        love: 'hzLoveSub',
+        rent: 'hzRentSub',
+        cvr: 'hzCvrSub',
+        news: 'hzNewsSub',
+      };
+      Object.keys(map).forEach((k) => {
+        const el = document.getElementById(map[k]);
+        const entry = hzSubs[k];
+        if (el && entry && entry[LANG]) el.textContent = entry[LANG];
+      });
     }
-    updateDenmarkClock();
-    setInterval(updateDenmarkClock, 15000);
 
-    /* Silently hydrate live Danish signals through this server's own /mcp endpoint */
-    (function hydrateHorizon() {
-      const setTile = (tileId, valId, subId, val, sub) => {
-        const tile = document.getElementById(tileId);
-        const vEl = document.getElementById(valId);
-        const sEl = document.getElementById(subId);
-        if (!vEl) return;
-        vEl.classList.add('updating');
-        setTimeout(() => {
-          vEl.textContent = val;
-          if (sub && sEl) sEl.textContent = sub;
-          vEl.classList.remove('updating');
-          if (tile) {
-            tile.classList.add('live');
+    function setHorizonTile(tileId, valId, subId, val, subKey, subDa, subEn) {
+      const tile = document.getElementById(tileId);
+      const vEl = document.getElementById(valId);
+      const sEl = document.getElementById(subId);
+      if (subKey && (subDa || subEn)) {
+        hzSubs[subKey] = { da: subDa || subEn, en: subEn || subDa };
+      }
+      if (!vEl) return;
+      const nextSub = subKey && hzSubs[subKey] ? hzSubs[subKey][LANG] : (subDa || subEn || '');
+      const changed = vEl.textContent !== val;
+      if (changed) vEl.classList.add('updating');
+      setTimeout(() => {
+        vEl.textContent = val;
+        if (nextSub && sEl) sEl.textContent = nextSub;
+        vEl.classList.remove('updating');
+        if (tile) {
+          tile.classList.add('live');
+          if (changed) {
             tile.classList.remove('arrived');
             void tile.offsetWidth;
             tile.classList.add('arrived');
           }
-        }, 120);
-      };
+        }
+      }, changed ? 120 : 0);
+    }
 
-      callMcpTool('elpriser_cheapest', { area: 'DK2', hours: 2 }, true).then((txt) => {
+    function syncTileFromOutput(toolName, txt) {
+      if (!txt) return;
+      if (toolName === 'elpriser_cheapest') {
         const m = txt.match(/([0-9]+[.,][0-9]+)\\s*(?:DKK|kr)[/]kWh/i);
         const hr = txt.match(/(\\d{2}:\\d{2})[^\\n]*?(\\d{2}:\\d{2})/);
-        if (m) setTile('hzPowerTile', 'hzPowerVal', 'hzPowerSub', m[1].replace('.', ',') + ' kr/kWh', hr ? hr[1] + '–' + hr[2] : 'Energinet DK2');
-      }).catch(() => {});
+        if (m) {
+          const sub = hr ? hr[1] + '–' + hr[2] : 'Energinet DK2';
+          setHorizonTile('hzPowerTile', 'hzPowerVal', 'hzPowerSub', m[1].replace('.', ',') + ' kr/kWh', null, sub, sub);
+        }
+        return;
+      }
+      if (toolName === 'bolig_mortgage_rates') {
+        const fixed = txt.match(/30\\s*år\\)[^\\n]*?Kupon\\s*([0-9]+[.,][0-9]+)%[^\\n]*?Kurs\\s*([0-9]+[.,][0-9]+)/i);
+        const fkort = txt.match(/F-kort[^\\n]*?\\n-\\s*[^\\n]*?\\|\\s*Aktuel rente\\s*([0-9]+[.,][0-9]+)%/i);
+        if (fixed) {
+          const coupon = Number(fixed[1].replace(',', '.')).toFixed(2).replace('.', ',') + '%';
+          const kurs = Number(fixed[2].replace(',', '.')).toFixed(2).replace('.', ',');
+          const fk = fkort ? Number(fkort[1].replace(',', '.')).toFixed(2).replace('.', ',') + '%' : '';
+          setHorizonTile(
+            'hzMortgageTile',
+            'hzMortgageVal',
+            'hzMortgageSub',
+            coupon,
+            'mortgage',
+            'Kurs ' + kurs + (fk ? ' · F-kort ' + fk : ''),
+            'Bond ' + kurs + (fk ? ' · F-kort ' + fk : ''),
+          );
+        }
+        return;
+      }
+      if (toolName === 'tilbud_search') {
+        const lines = txt.split('\\n');
+        let bestPrice = Infinity;
+        let bestLabel = '';
+        let bestStore = '';
+        for (const l of lines) {
+          const m = /^-\\s*\\*\\*([^*]+)\\*\\*:\\s*[^—]+—\\s*\\*\\*([0-9.,]+)\\s*kr\\./.exec(l);
+          if (!m) continue;
+          const num = parseFloat(m[2].replace(/\\./g, '').replace(',', '.'));
+          if (isFinite(num) && num > 0 && num < bestPrice) {
+            bestPrice = num;
+            bestLabel = m[2] + ' kr.';
+            bestStore = m[1].trim();
+          }
+        }
+        if (bestLabel) {
+          setHorizonTile('hzDealsTile', 'hzDealsVal', 'hzDealsSub', bestLabel, 'deals', bestStore + ' · kaffe', bestStore + ' · coffee');
+        }
+        return;
+      }
+      if (toolName === 'dba_price_check') {
+        const med = txt.match(/median\\s+([0-9.,]+\\s*kr\\.)/i);
+        const cnt = txt.match(/Asking prices of\\s+(\\d+)\\s+comparable/i);
+        if (med) {
+          const n = cnt ? cnt[1] : '';
+          setHorizonTile(
+            'hzDbaTile',
+            'hzDbaVal',
+            'hzDbaSub',
+            med[1].trim(),
+            'dba',
+            n ? ('Christianiacykel · ' + n + ' stk.') : 'Christianiacykel · DBA',
+            n ? ('Christiania bike · ' + n + ' ads') : 'Christiania bike · DBA',
+          );
+        }
+        return;
+      }
+      if (toolName === 'bolig_rentals') {
+        const med = txt.match(/Lejlighed \\(median\\):\\s*([0-9.,]+\\s*kr\\.)/i);
+        const cnt = txt.match(/Aktivitet:\\s*(\\d+)\\s*ledige/i);
+        if (med) {
+          const n = cnt ? cnt[1] : '';
+          setHorizonTile(
+            'hzRentTile',
+            'hzRentVal',
+            'hzRentSub',
+            med[1].trim(),
+            'rent',
+            n ? ('2100 Ø · ' + n + ' ledige') : 'Medianleje · 2100 Ø',
+            n ? ('2100 Ø · ' + n + ' listed') : 'Median rent · 2100 Ø',
+          );
+        }
+        return;
+      }
+      if (toolName === 'cvr_lookup') {
+        const emp = txt.match(/Employees:\\s*(\\d+)/i);
+        if (emp) {
+          const formatted = Number(emp[1]).toLocaleString('da-DK');
+          setHorizonTile('hzCvrTile', 'hzCvrVal', 'hzCvrSub', formatted, 'cvr', 'Novo Nordisk · ansatte', 'Novo Nordisk · staff');
+        }
+        return;
+      }
+      if (toolName === 'dk_news') {
+        const first = txt.match(/^-\\s+(.+)$/m);
+        if (first) {
+          const shortHead = first[1].trim().slice(0, 34);
+          setHorizonTile('hzNewsTile', 'hzNewsVal', 'hzNewsSub', 'DR.dk', 'news', shortHead, shortHead);
+        }
+      }
+    }
 
-      callMcpTool('dk_weather', { place: 'København', days: 1 }, true).then((txt) => {
-        const temp = txt.match(/(-?\\d+(?:[.,]\\d+)?)\\s*°C/);
-        const wind = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m[/]s/);
-        if (temp) setTile('hzWeatherTile', 'hzWeatherVal', 'hzWeatherSub', temp[1].replace('.', ',') + '°C', wind ? wind[1].replace('.', ',') + ' m/s · DMI' : 'DMI Harmonie');
-      }).catch(() => {});
-
-      callMcpTool('dk_sea_temp', { spot: 'amager strand' }, true).then((txt) => {
-        const temp = txt.match(/(-?\\d+(?:[.,]\\d+)?)\\s*°C/);
-        const wave = txt.match(/(\\d+(?:[.,]\\d+)?)\\s*m\\b/);
-        if (temp) setTile('hzSeaTile', 'hzSeaVal', 'hzSeaSub', temp[1].replace('.', ',') + '°C', wave ? wave[1].replace('.', ',') + ' m · Amager' : 'Amager Strand');
-      }).catch(() => {});
+    /* Silently hydrate any leading carousel tiles not already pre-rendered via SSR */
+    (function hydrateHorizon() {
+      const checks = [
+        { id: 'hzDealsTile', tool: 'tilbud_search', args: { query: 'kaffe', city: 'København', limit: 6 } },
+        { id: 'hzMortgageTile', tool: 'bolig_mortgage_rates', args: { priceDkk: 4000000 } },
+        { id: 'hzPowerTile', tool: 'elpriser_cheapest', args: { area: 'DK2', hours: 2 } },
+        { id: 'hzDbaTile', tool: 'dba_price_check', args: { query: 'christianiacykel', pages: 1 } },
+      ];
+      checks.forEach((c) => {
+        const el = document.getElementById(c.id);
+        if (el && el.classList.contains('live')) return;
+        callMcpTool(c.tool, c.args, true).then((txt) => {
+          toolCache.set(c.tool + ':' + JSON.stringify(c.args), txt);
+          syncTileFromOutput(c.tool, txt);
+        }).catch(() => {});
+      });
     })();
 
     function formatRelativeChecked(iso) {
@@ -5429,13 +5678,26 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
       targets.forEach((el) => io.observe(el));
     })();
-    /* Unified Live Stage + Signal Decode ("Kodespor") */
-    const toolCache = new Map();
-    let decodeIdx = 0;
+    /* Unified Live Stage + Fading Carousel + Signal Decode ("Kodespor") */
+    const INITIAL_DECODE_IDX = 2;
+    let decodeIdx = INITIAL_DECODE_IDX;
     let decodeTimer = null;
     let decodeIv = null;
     let decodePaused = false;
     const decodeReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function centerHorizonTile(idx, smooth) {
+      const track = document.getElementById('horizonTrack');
+      if (!track) return;
+      const tile = track.querySelector('.hz-tile[data-tile="' + idx + '"]');
+      if (!tile) return;
+      const target = Math.max(0, tile.offsetLeft - (track.clientWidth - tile.offsetWidth) / 2);
+      if (typeof track.scrollTo === 'function') {
+        track.scrollTo({ left: target, behavior: smooth && !decodeReduced ? 'smooth' : 'auto' });
+      } else {
+        track.scrollLeft = target;
+      }
+    }
 
     function animateDecodeText(el, target, animate) {
       clearInterval(decodeIv);
@@ -5461,74 +5723,199 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     }
 
     let streamRunId = 0;
+    let stageReqId = 0;
     let streamDoneTimer = null;
     let lastStage = null;
+    let stageBusy = false;
+    let pendingReadMs = 6000;
+
+    function computeReadMs(text) {
+      const chars = String(text || '').trim().length;
+      return Math.min(9500, Math.max(5500, Math.round(3200 + chars * 16)));
+    }
+
+    function cancelNextDecode() {
+      clearTimeout(decodeTimer);
+      decodeTimer = null;
+    }
+
+    function scheduleNextDecode(delayMs) {
+      cancelNextDecode();
+      if (decodeReduced || decodePaused || document.hidden || stageBusy) return;
+      const ms = typeof delayMs === 'number' ? delayMs : pendingReadMs;
+      decodeTimer = setTimeout(() => {
+        decodeTimer = null;
+        if (decodePaused || document.hidden || stageBusy) return;
+        const items = COPY[LANG].decodeItems || [];
+        if (!items.length) return;
+        decodeIdx = (decodeIdx + 1) % items.length;
+        renderDecode(true, true, true, true);
+      }, ms);
+    }
 
     function localizeStageText(toolName, rawText, lang) {
       let txt = String(rawText || '').trim();
       if (!txt) return txt;
-      if (lang !== 'da') {
-        return txt.replace(/^- /gm, '• ');
-      }
+
       if (toolName === 'elpriser_cheapest') {
-        txt = txt
+        if (lang !== 'da') return txt.replace(/^- /gm, '• ');
+        return txt
           .replace(/Cheapest (\\d+)-hour window in (DK\\d) \\(pure spot price excl\\. tariffs[/]VAT\\):/i, 'Billigste $1-timers vindue i $2 (ren spotpris ekskl. tariffer og moms):')
           .replace(/\\(avg ([^)]+)\\)/gi, '(gns. $1)')
           .replace(/^- /gm, '• ');
-        return txt;
       }
-      if (toolName === 'dk_weather') {
-        txt = txt
-          .replace(/DMI Harmonie forecast for ([^(\\n]+?)(?:\\s*\\([^)]*\\))?:/i, 'DMI Harmonie-prognose for $1:')
-          .replace(/Now \\([^)]*\\):/gi, 'Lige nu:')
-          .replace(/\\(feels like ([^)]+)\\)/gi, '(føles som $1)')
-          .replace(/\\|\\s*Wind /gi, '· Vind ')
-          .replace(/\\|\\s*Rain /gi, '· Regn ')
-          .replace(/\\|\\s*Max wind /gi, '· Maks. vind ')
-          .replace(/\\s*\\|\\s*/g, ' · ')
-          .replace(/^Daily:/gm, 'Kommende dage:')
-          .replace(/(-?\\d+)\\.(\\d+)\\.\\./g, '$1,$2 til ')
-          .replace(/\\.\\./g, ' til ')
-          .replace(/(-?\\d+)\\.(\\d+)°C/g, '$1,$2°C')
-          .replace(/(\\d+)\\.(\\d+) m[/]s/g, '$1,$2 m/s')
-          .replace(/^- /gm, '• ');
-        return txt;
-      }
-      if (toolName === 'dk_sea_temp') {
-        txt = txt
-          .replace(/Danish sea conditions — ([^\\n]+?)\\s*\\(\\d{4}-[^)]*\\):/i, 'Havforhold — $1:')
-          .replace(/^- Sea temperature:/gm, '• Vandtemperatur:')
-          .replace(/^- Wave height:/gm, '• Bølgehøjde:')
-          .replace(/^- Wave period:/gm, '• Bølgeperiode:')
-          .replace(/(-?\\d+)\\.(\\d+)(°C| m\\b| s\\b)/g, '$1,$2$3');
-        return txt;
-      }
-      if (toolName === 'dk_holidays') {
-        const lines = txt.split('\\n');
-        const outLines = [];
-        let holidayCount = 0;
-        const todayIso = new Date().toISOString().slice(0, 10);
-        for (const rawLine of lines) {
-          let line = rawLine
-            .replace(/Denmark — today is ([^ (]+) \\(([^)]+)\\)\\./i, 'Danmark — i dag er det $1 ($2).')
-            .replace(/Next public holiday in (\\d{4}):/i, 'Næste helligdag i $1:')
-            .replace(/Danish public holidays (\\d{4}):/i, 'Kommende helligdage $1:')
-            .replace(/Typical Danish school breaks:/i, 'Typiske skoleferier:')
-            .replace(/depending on municipality/gi, 'afhængigt af kommune')
-            .replace(/ or /g, ' eller ');
-          const hMatch = /^- (\\d{4}-\\d{2}-\\d{2}):\\s*(.+)$/.exec(line);
-          if (hMatch) {
-            if (hMatch[1] >= todayIso && holidayCount < 5) {
-              const cleanName = hMatch[2].replace(/\\s*\\([^)]*\\)\\s*$/, '');
-              outLines.push('• ' + hMatch[1] + ': ' + cleanName);
-              holidayCount++;
+
+      if (toolName === 'bolig_mortgage_rates') {
+        const idx = txt.indexOf('Vejledende månedlig ydelse');
+        if (idx !== -1) {
+          const lines = txt.slice(idx).split('\\n').filter((l) => l.trim() && !/^Note:/i.test(l.trim()));
+          const head = lang === 'da'
+            ? 'Dagens realkreditlån for 3.200.000 kr. (80% af 4 mio. kr.) — Totalkredit / Nykredit:'
+            : 'Today’s Danish mortgage for 3.2M DKK (80% of 4M DKK) — Totalkredit / Nykredit:';
+          const items = lines.slice(1, 6).map((l) => {
+            let clean = l.replace(/^- /, '• ').replace(/\\s*\\(hovedstol[^)]+\\)/i, '');
+            if (lang !== 'da') {
+              clean = clean
+                .replace(/Fast /g, 'Fixed ')
+                .replace(/30 år m\\. afdrag, kurs /g, '30y amort., bond ')
+                .replace(/30 år, 10 års afdragsfri, kurs /g, '30y, 10y IO, bond ')
+                .replace(/ med afdrag /g, ' amort. ')
+                .replace(/kr\\.\\/md\\. før skat/g, 'DKK/mo gross')
+                .replace(/kr\\.\\/md\\. efter skat/g, 'DKK/mo after tax');
             }
-            continue;
-          }
-          outLines.push(line.replace(/^- /, '• '));
+            return clean;
+          });
+          return [head, ...items].join('\\n');
         }
-        return outLines.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+        return txt.replace(/^- /gm, '• ');
       }
+
+      if (toolName === 'tilbud_search') {
+        const lines = txt.split('\\n');
+        const offers = [];
+        for (const l of lines) {
+          const m = /^-\\s*\\*\\*([^*]+)\\*\\*:\\s*([^—]+?)\\s*—\\s*\\*\\*([0-9.,]+\\s*kr\\.)\\*\\*(?:\\s*\\([^)]*\\))?\\s*\\((\\d{4}-\\d{2}-\\d{2})\\s*→\\s*(\\d{4}-\\d{2}-\\d{2})\\)/.exec(l);
+          if (!m) continue;
+          const num = parseFloat(m[3].replace(/[^0-9,]/g, '').replace(',', '.')) || 9999;
+          const shortDate = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+          offers.push({
+            num,
+            line: '• ' + m[1].trim() + ': ' + m[2].trim().slice(0, 48) + ' — ' + m[3].trim() + ' (' + shortDate(m[4]) + ' → ' + shortDate(m[5]) + ')',
+          });
+        }
+        if (offers.length) {
+          offers.sort((a, b) => a.num - b.num);
+          const head = lang === 'da'
+            ? 'Ugens kaffetilbud i København (billigste først):'
+            : 'Active coffee deals in Copenhagen (cheapest first):';
+          return [head, ...offers.slice(0, 5).map((o) => o.line)].join('\\n');
+        }
+        return txt.replace(/\\*\\*/g, '').replace(/^- /gm, '• ');
+      }
+
+      if (toolName === 'dba_price_check') {
+        const lines = txt.split('\\n');
+        const summary = lines[0] || '';
+        const med = txt.match(/median\\s+([0-9.,]+\\s*kr\\.)\\s*\\(middle half\\s+([0-9.,]+\\s*kr\\.)\\s+to\\s+([0-9.,]+\\s*kr\\.)\\)/i);
+        const rng = txt.match(/range\\s+([0-9.,]+\\s*kr\\.)\\s+to\\s+([0-9.,]+\\s*kr\\.)/i);
+        const samples = [];
+        for (const l of lines) {
+          const sm = /^-\\s*\\[\\d+\\]\\s*([^|]+)\\|\\s*([^|]+)\\|\\s*([^|]+)/.exec(l);
+          if (sm && samples.length < 3) {
+            samples.push('• ' + sm[1].trim() + ' — ' + sm[2].trim() + ' · ' + sm[3].trim());
+          }
+        }
+        if (med) {
+          const totalM = summary.match(/^([0-9.,]+)\\s+matching/);
+          const compM = txt.match(/Asking prices of\\s+(\\d+)\\s+comparable/i);
+          const out = lang === 'da'
+            ? [
+                'DBA pristjek — ' + (totalM ? totalM[1] + ' annoncer, ' : '') + (compM ? compM[1] + ' sammenlignelige:' : 'sammenlignelige annoncer:'),
+                '• Medianpris: ' + med[1] + ' (midterste halvdel ' + med[2] + ' – ' + med[3] + ')',
+                rng ? ('• Spænd: ' + rng[1] + ' – ' + rng[2]) : '',
+                samples.length ? '' : '',
+                ...samples,
+              ]
+            : [
+                'DBA price check — ' + (totalM ? totalM[1] + ' listings, ' : '') + (compM ? compM[1] + ' comparable:' : 'comparable listings:'),
+                '• Median asking price: ' + med[1] + ' (middle half ' + med[2] + ' – ' + med[3] + ')',
+                rng ? ('• Range: ' + rng[1] + ' – ' + rng[2]) : '',
+                ...samples,
+              ];
+          return out.filter(Boolean).join('\\n');
+        }
+        return txt.replace(/^- /gm, '• ');
+      }
+
+      if (toolName === 'love_read') {
+        const bodyIdx = txt.indexOf('### ');
+        const body = bodyIdx !== -1 ? txt.slice(bodyIdx).replace(/^###\\s*§\\s*\\d+\\.?\\s*\\n§\\s*\\d+\\.?\\s*\\n?/i, '').trim() : txt;
+        const head = lang === 'da'
+          ? 'Lejeloven § 59 (officiel lovtekst fra Retsinformation.dk):'
+          : 'Danish Rent Act (Lejeloven) § 59 — verbatim official statute from Retsinformation.dk:';
+        const shortBody = body.split('\\n').slice(0, 6).join(' ').replace(/\\s+/g, ' ').slice(0, 420);
+        return head + '\\n' + shortBody + (body.length > 420 ? '…' : '');
+      }
+
+      if (toolName === 'bolig_rentals') {
+        const lines = txt.split('\\n');
+        const statsLines = lines.filter((l) => /^-\\s+(Lejlighed|Værelse|Median m²-pris|Aktivitet):/i.test(l));
+        if (statsLines.length) {
+          const head = lang === 'da'
+            ? 'Lejemarkedet på Østerbro (2100) — Lejebolig.dk (90 dages median):'
+            : 'Østerbro (2100) rental market — Lejebolig.dk (90-day medians):';
+          const mapped = statsLines.map((l) => {
+            let s = l.replace(/^- /, '• ');
+            if (lang !== 'da') {
+              s = s
+                .replace(/Lejlighed \\(median\\):/i, 'Apartment (median):')
+                .replace(/Værelse \\(median\\):/i, 'Room (median):')
+                .replace(/Median m²-pris:/i, 'Median per m²:')
+                .replace(/Aktivitet:/i, 'Activity:')
+                .replace(/kr\\.\\/md\\./g, 'DKK/mo')
+                .replace(/kr\\.\\/m²\\/md\\./g, 'DKK/m²/mo')
+                .replace(/ledige/g, 'listed')
+                .replace(/nye\\/md\\./g, 'new/mo')
+                .replace(/median liggetid/g, 'median time on market')
+                .replace(/dage/g, 'days')
+                .replace(/efterspørgselsindeks/g, 'demand index')
+                .replace(/hele landet = 100/g, 'DK avg = 100')
+                .replace(/på 1 år/g, 'YoY');
+            }
+            return s;
+          });
+          return [head, ...mapped].join('\\n');
+        }
+        return txt.replace(/^- /gm, '• ');
+      }
+
+      if (toolName === 'cvr_lookup') {
+        const lines = txt.split('\\n').filter((l) => l.trim() && !/^Production units|^Marketing protection|^Contact:/i.test(l.trim()));
+        const clean = lines.slice(0, 6).map((l, i) => {
+          if (i === 0) return l.replace(/^#\\s*/, '');
+          if (lang !== 'da') return '• ' + l;
+          return '• ' + l
+            .replace(/^Status:/, 'Status:')
+            .replace(/\\|\\s*Type:/, '· Virksomhedsform:')
+            .replace(/^Address:/, 'Adresse:')
+            .replace(/^Industry:/, 'Branche:')
+            .replace(/^Founded:/, 'Stiftet:')
+            .replace(/^Employees:/, 'Ansatte:')
+            .replace(/^Management:/, 'Direktion:')
+            .replace(/^Owners:/, 'Ejere:');
+        });
+        return clean.join('\\n');
+      }
+
+      if (toolName === 'dk_news') {
+        const lines = txt.split('\\n').filter((l) => /^-\\s+/.test(l)).slice(0, 4);
+        if (lines.length) {
+          const head = lang === 'da' ? 'Seneste overskrifter fra DR Nyheder:' : 'Latest headlines from DR Nyheder:';
+          return [head, ...lines.map((l) => l.replace(/^- /, '• '))].join('\\n');
+        }
+        return txt.replace(/^- /gm, '• ');
+      }
+
       return txt.replace(/^- /gm, '• ');
     }
 
@@ -5536,6 +5923,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       streamRunId++;
       const runId = streamRunId;
       clearTimeout(streamDoneTimer);
+      cancelNextDecode();
+      pendingReadMs = computeReadMs(text);
       const wrap = out.closest('.stage-answer');
       out.classList.remove('muted', 'fresh');
       out.textContent = '';
@@ -5543,9 +5932,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       if (decodeReduced) {
         out.textContent = text;
         if (wrap) wrap.classList.remove('streaming');
+        stageBusy = false;
         return;
       }
 
+      stageBusy = true;
       if (wrap) wrap.classList.add('streaming');
       const frag = document.createDocumentFragment();
       const parts = text.split(/(\\s+)/);
@@ -5570,21 +5961,28 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       }
       out.appendChild(frag);
       streamDoneTimer = setTimeout(() => {
-        if (runId === streamRunId && wrap) wrap.classList.remove('streaming');
+        if (runId !== streamRunId) return;
+        if (wrap) wrap.classList.remove('streaming');
+        stageBusy = false;
+        scheduleNextDecode(pendingReadMs);
       }, maxDelay + 480);
     }
 
     async function loadStageAnswer(toolName, args, isBg) {
       const out = document.getElementById('demoOut');
       if (!out) return;
+      const reqId = ++stageReqId;
       const wrap = out.closest('.stage-answer');
       const key = toolName + ':' + JSON.stringify(args);
+      cancelNextDecode();
       if (toolCache.has(key)) {
         const raw = toolCache.get(key);
         lastStage = { toolName, rawText: raw };
+        syncTileFromOutput(toolName, raw);
         streamSiriText(out, localizeStageText(toolName, raw, LANG));
         return;
       }
+      stageBusy = true;
       if (wrap) wrap.classList.add('streaming');
       out.classList.remove('fresh');
       out.classList.add('muted');
@@ -5592,16 +5990,22 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       try {
         const text = await callMcpTool(toolName, args, isBg);
         toolCache.set(key, text);
+        syncTileFromOutput(toolName, text);
+        if (reqId !== stageReqId) return;
         lastStage = { toolName, rawText: text };
         streamSiriText(out, localizeStageText(toolName, text, LANG));
       } catch (e) {
+        if (reqId !== stageReqId) return;
+        stageBusy = false;
+        lastStage = null;
         if (wrap) wrap.classList.remove('streaming');
         out.classList.remove('muted');
         out.textContent = 'Error: ' + e.message;
+        scheduleNextDecode(5500);
       }
     }
 
-    function renderDecode(animate, fetchLive, isBg) {
+    function renderDecode(animate, fetchLive, isBg, scrollTile) {
       const items = COPY[LANG].decodeItems || [];
       if (!items.length) return;
       if (decodeIdx >= items.length) decodeIdx = 0;
@@ -5612,26 +6016,45 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
       sigEl.textContent = item.sig;
       document.querySelectorAll('.hz-tile[data-tile]').forEach((tile) => {
-        tile.classList.toggle('on', Number(tile.getAttribute('data-tile')) === decodeIdx);
+        const active = Number(tile.getAttribute('data-tile')) === decodeIdx;
+        tile.classList.toggle('on', active);
+        tile.setAttribute('aria-selected', active ? 'true' : 'false');
       });
+      if (scrollTile !== false) centerHorizonTile(decodeIdx, animate);
       animateDecodeText(qEl, item.q, animate);
       if (fetchLive !== false) {
         loadStageAnswer(item.tool, item.args, isBg);
-      } else if (lastStage) {
+      } else if (lastStage && lastStage.toolName === item.tool) {
         const out = document.getElementById('demoOut');
-        if (out) streamSiriText(out, localizeStageText(lastStage.toolName, lastStage.rawText, LANG));
+        if (out) {
+          const localized = localizeStageText(lastStage.toolName, lastStage.rawText, LANG);
+          if (animate) {
+            streamSiriText(out, localized);
+          } else {
+            out.textContent = localized;
+            pendingReadMs = computeReadMs(localized);
+            stageBusy = false;
+            scheduleNextDecode(pendingReadMs);
+          }
+        }
       }
     }
 
     function pickDecode(i) {
-      decodeIdx = i;
-      clearInterval(decodeTimer);
-      renderDecode(true, true, false);
+      const items = COPY[LANG].decodeItems || [];
+      if (!items.length) return;
+      decodeIdx = ((i % items.length) + items.length) % items.length;
+      cancelNextDecode();
+      renderDecode(true, true, false, true);
       if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function stepDecode(delta) {
+      pickDecode(decodeIdx + delta);
+    }
+
     function triggerCustomStage(sig, q, tool, args) {
-      clearInterval(decodeTimer);
+      cancelNextDecode();
       const sigEl = document.getElementById('decodeSig');
       const qEl = document.getElementById('decodeQ');
       document.querySelectorAll('.stage-tab').forEach(b => b.classList.remove('on'));
@@ -5641,23 +6064,43 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function resetDecodeTimer() {
-      clearInterval(decodeTimer);
-      if (decodeReduced) return;
-      decodeTimer = setInterval(() => {
-        if (decodePaused || document.hidden) return;
-        const items = COPY[LANG].decodeItems || [];
-        if (!items.length) return;
-        decodeIdx = (decodeIdx + 1) % items.length;
-        renderDecode(true, true, true);
-      }, 6500);
-    }
-
     (function initDecode() {
       const box = document.getElementById('decodeBox');
       if (box) {
-        box.addEventListener('mouseenter', () => { decodePaused = true; });
-        box.addEventListener('mouseleave', () => { decodePaused = false; });
+        box.addEventListener('mouseenter', () => {
+          decodePaused = true;
+          cancelNextDecode();
+        });
+        box.addEventListener('mouseleave', () => {
+          decodePaused = false;
+          if (!stageBusy) scheduleNextDecode(Math.min(pendingReadMs, 3600));
+        });
+        box.addEventListener('focusin', () => {
+          decodePaused = true;
+          cancelNextDecode();
+        });
+        box.addEventListener('focusout', () => {
+          requestAnimationFrame(() => {
+            if (!box.contains(document.activeElement) && !box.matches(':hover')) {
+              decodePaused = false;
+              if (!stageBusy) scheduleNextDecode(Math.min(pendingReadMs, 3600));
+            }
+          });
+        });
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          cancelNextDecode();
+        } else if (!decodePaused && !stageBusy) {
+          scheduleNextDecode(Math.min(pendingReadMs, 3600));
+        }
+      });
+      const track = document.getElementById('horizonTrack');
+      if (track) {
+        track.addEventListener('keydown', (ev) => {
+          if (ev.key === 'ArrowRight') { ev.preventDefault(); stepDecode(1); }
+          if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepDecode(-1); }
+        });
       }
       if (INITIAL_STAGE && INITIAL_STAGE.toolName && INITIAL_STAGE.rawText) {
         const key = INITIAL_STAGE.toolName + ':' + JSON.stringify(INITIAL_STAGE.args || {});
@@ -5665,11 +6108,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         lastStage = { toolName: INITIAL_STAGE.toolName, rawText: INITIAL_STAGE.rawText };
         const out = document.getElementById('demoOut');
         if (out) out.textContent = localizeStageText(INITIAL_STAGE.toolName, INITIAL_STAGE.rawText, LANG);
-        renderDecode(false, false, true);
+        renderDecode(false, false, true, true);
       } else {
-        renderDecode(false, true, true);
+        renderDecode(false, true, true, true);
       }
-      resetDecodeTimer();
+      requestAnimationFrame(() => centerHorizonTile(decodeIdx, false));
     })();
     (function initWebMcp() {
       const mc = (typeof document !== 'undefined' && document.modelContext) || (typeof navigator !== 'undefined' && navigator.modelContext);
@@ -5762,6 +6205,16 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         const tileBtn = target.closest('.hz-tile[data-tile]');
         if (tileBtn) {
           pickDecode(Number(tileBtn.getAttribute('data-tile')));
+          return;
+        }
+
+        if (target.closest('#hzPrevBtn')) {
+          stepDecode(-1);
+          return;
+        }
+
+        if (target.closest('#hzNextBtn')) {
+          stepDecode(1);
           return;
         }
 

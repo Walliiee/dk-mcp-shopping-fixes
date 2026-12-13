@@ -1,10 +1,16 @@
 /**
- * Service selection and write-mode configuration for dk-mcp.
+ * Service selection, topic bundles, compact mode, and write-mode configuration for dk-mcp.
  *
- *   DK_SERVICES=dba,aula,holdsport,nemlig,elpriser  (default: all)
+ *   DK_SERVICES=dba,aula,holdsport,nemlig,elpriser  (default: all public + configured personal)
+ *   DK_INCLUDE_UNCONFIGURED=1                       (register personal tools even when not logged in)
+ *   DK_MODE=compact                                 (expose only dk_find_tool + dk_call router)
  *   DK_ENABLE_WRITE=1                               (enables write tools for all enabled services)
  *   Or per-service: DBA_ENABLE_WRITE, AULA_ENABLE_WRITE, HOLDSPORT_ENABLE_WRITE, NEMLIG_ENABLE_WRITE
  */
+
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 export const ALL_SERVICES = [
   'dba',
@@ -47,7 +53,7 @@ export const ALL_SERVICES = [
 ] as const;
 export type ServiceName = (typeof ALL_SERVICES)[number];
 
-export const PUBLIC_SERVICES: readonly ServiceName[] = [
+export const PUBLIC_SERVICES = [
   'dba',
   'elpriser',
   'cvr',
@@ -81,7 +87,128 @@ export const PUBLIC_SERVICES: readonly ServiceName[] = [
   'udbud',
   'auktioner',
   'affald',
-];
+] as const;
+export type PublicServiceName = (typeof PUBLIC_SERVICES)[number];
+
+export const PERSONAL_SERVICES = ['bank', 'aula', 'holdsport', 'nemlig'] as const;
+export type PersonalServiceName = (typeof PERSONAL_SERVICES)[number];
+export type PersonalAccountService = 'dba' | PersonalServiceName;
+
+export type ServerMode = 'full' | 'compact';
+
+/** Curated public topic bundles (10–13 tools each) for lean HTTP subscriptions. */
+export const PUBLIC_BUNDLES = {
+  everyday: ['elpriser', 'vejr', 'hav', 'luft', 'kalender', 'dr', 'svoemmehal'],
+  shopping: ['dba', 'guloggratis', 'priser', 'tilbud', 'rema'],
+  home: ['bolig', 'adresser', 'elpriser', 'love', 'cvr'],
+  civic: ['cvr', 'love', 'folketinget', 'dst', 'valuta', 'adresser', 'bil'],
+} as const satisfies Record<string, readonly PublicServiceName[]>;
+export type PublicBundleName = keyof typeof PUBLIC_BUNDLES;
+
+const BUNDLE_ALIASES: Readonly<Record<string, PublicBundleName>> = Object.freeze({
+  everyday: 'everyday',
+  hverdag: 'everyday',
+  shopping: 'shopping',
+  indkoeb: 'shopping',
+  'indkøb': 'shopping',
+  home: 'home',
+  bolig: 'home',
+  civic: 'civic',
+  samfund: 'civic',
+});
+
+export function resolvePublicBundle(raw: string | undefined): PublicBundleName | 'all' | undefined {
+  const v = (raw ?? '').trim().toLowerCase();
+  if (!v) return undefined;
+  if (v === 'all' || v === '*') return 'all';
+  return BUNDLE_ALIASES[v];
+}
+
+export type PublicSelectionResult =
+  | { ok: true; services: Set<PublicServiceName>; bundle?: PublicBundleName; filtered: boolean }
+  | { ok: false; error: string };
+
+/**
+ * Parse and strictly validate `?bundle=` / `?services=` (or `?modules=`) for public HTTP `/mcp`.
+ * Never permits personal services over HTTP; rejects unknown module or bundle names with a clear error.
+ */
+export function parsePublicSelection(opts: { servicesRaw?: string; bundleRaw?: string }): PublicSelectionResult {
+  const servicesRaw = (opts.servicesRaw ?? '').trim();
+  const bundleRaw = (opts.bundleRaw ?? '').trim();
+  if (!servicesRaw && !bundleRaw) {
+    return { ok: true, services: new Set<PublicServiceName>(PUBLIC_SERVICES), filtered: false };
+  }
+
+  const picked = new Set<PublicServiceName>();
+  let resolvedBundle: PublicBundleName | undefined;
+
+  if (bundleRaw) {
+    const b = resolvePublicBundle(bundleRaw);
+    if (!b) {
+      return {
+        ok: false,
+        error: `Unknown bundle "${bundleRaw}". Valid bundles: ${Object.keys(PUBLIC_BUNDLES).join(', ')}, all.`,
+      };
+    }
+    if (b === 'all') {
+      for (const s of PUBLIC_SERVICES) picked.add(s);
+    } else {
+      resolvedBundle = b;
+      for (const s of PUBLIC_BUNDLES[b]) picked.add(s);
+    }
+  }
+
+  if (servicesRaw) {
+    const low = servicesRaw.toLowerCase();
+    if (low === 'all' || low === '*') {
+      for (const s of PUBLIC_SERVICES) picked.add(s);
+    } else {
+      const tokens = low
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const invalid: string[] = [];
+      for (const tok of tokens) {
+        if ((PUBLIC_SERVICES as readonly string[]).includes(tok)) {
+          picked.add(tok as PublicServiceName);
+        } else {
+          invalid.push(tok);
+        }
+      }
+      if (invalid.length > 0) {
+        const personalHint = invalid.some((x) => (PERSONAL_SERVICES as readonly string[]).includes(x))
+          ? ' Personal modules (bank, aula, holdsport, nemlig) run 100% locally via stdio, never over public HTTP.'
+          : '';
+        return {
+          ok: false,
+          error: `Unknown or non-public module(s): ${invalid.join(', ')}.${personalHint} Valid public modules: ${PUBLIC_SERVICES.join(', ')}.`,
+        };
+      }
+    }
+  }
+
+  if (picked.size === 0) {
+    return {
+      ok: false,
+      error: `No public modules selected. Valid public modules: ${PUBLIC_SERVICES.join(', ')}.`,
+    };
+  }
+
+  const filtered = picked.size < PUBLIC_SERVICES.length;
+  return { ok: true, services: picked, ...(resolvedBundle ? { bundle: resolvedBundle } : {}), filtered };
+}
+
+export function parseServerMode(raw: string | undefined): ServerMode | undefined {
+  const v = (raw ?? '').trim().toLowerCase();
+  if (!v || v === 'full' || v === 'standard') return 'full';
+  if (v === 'compact' || v === 'router') return 'compact';
+  return undefined;
+}
+
+export function hasExplicitServiceSelection(raw?: string): boolean {
+  const v = (raw ?? '').trim().toLowerCase();
+  return Boolean(v && v !== 'all' && v !== '*');
+}
 
 export function parseEnabledServices(raw?: string): Set<ServiceName> {
   const v = (raw ?? '').trim().toLowerCase();
@@ -93,12 +220,39 @@ export function parseEnabledServices(raw?: string): Set<ServiceName> {
   return new Set(picked.length ? picked : ALL_SERVICES);
 }
 
+/**
+ * Synchronous, zero-I/O-content check for whether a local personal account is configured.
+ * Used by local stdio mode to avoid registering 30+ unused personal tools into AI context.
+ */
+export function isPersonalServiceConfigured(service: PersonalAccountService, env: NodeJS.ProcessEnv = process.env): boolean {
+  const home = env.HOME || homedir();
+  switch (service) {
+    case 'dba': {
+      const dir = env.DBA_MCP_DIR || join(home, '.config', 'dba-mcp');
+      return existsSync(join(dir, 'session.enc'));
+    }
+    case 'bank': {
+      const dir = env.DK_MCP_DIR || join(home, '.config', 'dk-mcp');
+      if (existsSync(join(dir, 'bank.enc'))) return true;
+      return Boolean(env.ENABLE_BANKING_APP_ID && (env.ENABLE_BANKING_PRIVATE_KEY_PATH || env.ENABLE_BANKING_PRIVATE_KEY));
+    }
+    case 'aula': {
+      const dir = env.AULA_MCP_DIR || join(home, '.config', 'aula-mcp');
+      return existsSync(join(dir, 'tokens.enc'));
+    }
+    case 'holdsport':
+      return Boolean((env.HOLDSPORT_USER || env.HOLDSPORT_USERNAME) && env.HOLDSPORT_PASSWORD);
+    case 'nemlig':
+      return Boolean((env.NEMLIG_USERNAME || env.NEMLIG_USER) && env.NEMLIG_PASSWORD);
+  }
+}
+
 export function isTruthyEnv(value: string | undefined): boolean {
   return /^(1|true|yes|on|all)$/i.test((value ?? '').trim());
 }
 
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (service === 'bank' || (PUBLIC_SERVICES.includes(service) && service !== 'dba')) {
+  if (service === 'bank' || ((PUBLIC_SERVICES as readonly string[]).includes(service) && service !== 'dba')) {
     return false;
   }
   if (isTruthyEnv(env.DK_ENABLE_WRITE)) return true;
