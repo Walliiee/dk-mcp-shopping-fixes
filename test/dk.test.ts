@@ -2798,6 +2798,12 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(enHtml, /Lean ✓/);
     assert.match(enHtml, /Heavy/);
     assert.match(enHtml, /id="builderTipPop"/);
+    assert.match(enHtml, /id="modeCompactTip"/);
+    assert.match(enHtml, /id="modeDirectTip"/);
+    assert.match(enHtml, /id="modeCompactCount">2 tools</);
+    assert.match(enHtml, /id="modeDirectCount">61 tools</);
+    assert.doesNotMatch(enHtml, /id="wizHeavyNudge"/);
+    assert.doesNotMatch(enHtml, /Compact \(2t\)/);
     assert.match(enHtml, /id="wizConnectTip"/);
     assert.match(enHtml, /id="wizGuidePanel"/);
     assert.match(enHtml, /Missing a Danish source\?/);
@@ -2833,6 +2839,10 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);
     assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
     assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
+    assert.match(daHtml, /id="modeCompactCount">2 værktøjer</);
+    assert.match(daHtml, /id="modeDirectCount">61 værktøjer</);
+    assert.doesNotMatch(daHtml, /Kompakt \(2v\)/);
+    assert.doesNotMatch(daHtml, /id="wizHeavyNudge"/);
     assert.match(daHtml, /~13,7K tok/);
     assert.match(daHtml, /Let ✓/);
     assert.match(daHtml, /Tung/);
@@ -2885,6 +2895,8 @@ test('local setup UI renders presets, live budget meter, and compact toggle in E
     assert.match(html, /id="localPresets"/);
     assert.match(html, /id="compactToggle"/);
     assert.match(html, /id="localBudgetStats"/);
+    assert.match(html, /All 37 \(Compact · 2 tools\)/);
+    assert.match(html, /Alle 37 \(Kompakt · 2 værktøjer\)/);
     assert.match(html, /Compact 2-tool router mode/);
     assert.match(html, /Kompakt 2-værktøjs router-tilstand/);
     assert.match(html, /DK_MODE=compact/);

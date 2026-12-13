@@ -229,10 +229,10 @@ interface LandingCopy {
   builderAsideSub: string;
   builderModeCompact: string;
   builderModeDirect: string;
+  builderModeAria: string;
   builderCompactTip: string;
   builderDirectTip: string;
   builderHeavyTip: string;
-  builderSwitchCompact: string;
   builderStatusLean: string;
   builderStatusGood: string;
   builderStatusHeavy: string;
@@ -703,12 +703,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderSelectAll: 'All',
       builderAsideKicker: 'Your MCP URL',
       builderAsideSub: 'Click any module to toggle — your link updates live.',
-      builderModeCompact: 'Compact (2t)',
+      builderModeCompact: 'Compact',
       builderModeDirect: 'Direct',
-      builderCompactTip: '2 router tools reach every selected module (~430 tokens).',
-      builderDirectTip: 'Direct single-hop tools — fast and zero router overhead.',
-      builderHeavyTip: 'Over 40 direct tools can crowd ChatGPT or Claude Desktop.',
-      builderSwitchCompact: 'Switch to Compact (2t) →',
+      builderModeAria: 'Tool mode',
+      builderCompactTip: '2 router tools reach every selected module (~430 tokens). Recommended when selecting many modules.',
+      builderDirectTip: 'Each selected module exposes its own tools directly — zero extra lookup. Best for a few modules.',
+      builderHeavyTip: 'Over 40 direct tools can crowd ChatGPT or Claude Desktop. Pick Compact for just 2 router tools (~430 tokens).',
       builderStatusLean: 'Lean ✓',
       builderStatusGood: 'Good',
       builderStatusHeavy: 'Heavy',
@@ -2017,12 +2017,12 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderSelectAll: 'Alle',
       builderAsideKicker: 'Din MCP-URL',
       builderAsideSub: 'Klik på moduler for at vælge — dit link opdateres live.',
-      builderModeCompact: 'Kompakt (2v)',
+      builderModeCompact: 'Kompakt',
       builderModeDirect: 'Direkte',
-      builderCompactTip: '2 router-værktøjer når alle valgte moduler (~430 tokens).',
-      builderDirectTip: 'Direkte 1-trins værktøjer — hurtigt og uden ekstra opslag.',
-      builderHeavyTip: 'Over 40 direkte værktøjer kan fylde meget i ChatGPT eller Claude Desktop.',
-      builderSwitchCompact: 'Skift til Kompakt (2v) →',
+      builderModeAria: 'Værktøjstilstand',
+      builderCompactTip: '2 router-værktøjer dækker alle valgte moduler (~430 tokens). Anbefalet ved mange moduler.',
+      builderDirectTip: 'Hvert valgt modul giver sine egne værktøjer direkte — ingen ekstra opslag. Bedst ved få moduler.',
+      builderHeavyTip: 'Over 40 direkte værktøjer kan fylde meget i ChatGPT eller Claude Desktop. Vælg Kompakt for kun 2 router-værktøjer (~430 tokens).',
       builderStatusLean: 'Let ✓',
       builderStatusGood: 'Fin',
       builderStatusHeavy: 'Tung',
@@ -4214,13 +4214,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 14px;
+      gap: 8px 10px;
       flex-wrap: wrap;
     }
     .wiz-custom-meta {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
       min-width: 0;
     }
@@ -5054,47 +5054,71 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .budget-fill.good { background: var(--ink); }
     .budget-fill.heavy { background: #d97706; }
     .mode-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
       padding: 3px;
       border-radius: 8px;
       background: var(--bg);
       border: 1px solid var(--line);
     }
     .mode-opt {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       border: 0;
       border-radius: 6px;
-      padding: 6px 9px;
+      padding: 6px 8px;
       background: transparent;
       color: var(--muted);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-family: var(--font-sans);
+      font-size: 12px;
       font-weight: 600;
+      line-height: 1.2;
       cursor: pointer;
-      transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+      transition: background var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
       white-space: nowrap;
     }
+    .mode-opt:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .mode-opt .mode-sep,
+    .mode-opt .mode-count {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.78;
+    }
+    .mode-opt .mode-sep[hidden],
+    .mode-opt .mode-count:empty { display: none; }
     .mode-opt:hover { color: var(--ink); }
     .mode-opt.on {
       background: var(--ink);
       color: var(--on-dark);
     }
-    .mode-nudge-btn {
-      display: inline-block;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: #b45309;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-      white-space: nowrap;
+    .mode-opt.on .mode-sep,
+    .mode-opt.on .mode-count { opacity: 0.76; }
+    .mode-opt.nudge {
+      background: rgba(217, 119, 6, 0.11);
+      color: #92400e;
+      box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.36);
     }
-    .mode-nudge-btn[hidden] { display: none; }
+    .mode-opt.nudge:hover {
+      background: rgba(217, 119, 6, 0.18);
+      color: #78350f;
+    }
+    .mode-opt .cost-pop {
+      left: auto;
+      right: 0;
+      bottom: calc(100% + 9px);
+    }
+    .mode-opt:hover .cost-pop,
+    .mode-opt:focus-visible .cost-pop {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
     .url-box.flash {
       animation: urlFlash .46s var(--ease-out);
     }
@@ -5715,7 +5739,12 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .wiz-slide { padding: 14px; }
       .wiz-mod-wrap { max-height: 356px; }
       .wiz-custom-actions { width: 100%; margin-left: 0; justify-content: space-between; }
-      .wiz-custom-actions .btn { flex: 1 1 auto; }
+      .wiz-custom-actions .btn { flex: 1 1 auto; min-height: 44px; }
+      .mode-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .mode-opt { flex-direction: column; gap: 2px; padding: 7px 8px; min-height: 44px; }
+      .mode-opt .mode-sep { display: none; }
+      #modeCompactBtn .cost-pop { left: 0; right: auto; }
+      #modeDirectBtn .cost-pop { right: 0; left: auto; }
       .wiz-url-bar { padding: 8px 10px; gap: 8px; }
       .wiz-url-bar .url-box { flex-basis: 100%; }
       .wiz-url-bar .btn { width: 100%; }
@@ -5977,12 +6006,21 @@ ${pubTilesHtml}
                     <span class="budget-badge" id="builderBadge">${c.builderStatusLean}</span>
                     <span class="cost-pop" id="builderTipPop" role="tooltip">${c.builderCompactTip}</span>
                   </span>
-                  <button class="mode-nudge-btn" type="button" id="wizHeavyNudge" data-builder-mode="compact" hidden data-i18n="builderSwitchCompact">${c.builderSwitchCompact}</button>
                 </div>
                 <div class="wiz-custom-actions">
-                  <div class="mode-switch" role="group" aria-label="MCP mode">
-                    <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
-                    <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct">${c.builderModeDirect} (61${lang === 'da' ? 'v' : 't'})</button>
+                  <div class="mode-switch" id="builderModeSwitch" role="group" aria-label="${c.builderModeAria}">
+                    <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" aria-pressed="true" aria-describedby="modeCompactTip">
+                      <span class="mode-name" data-i18n="builderModeCompact">${c.builderModeCompact}</span>
+                      <span class="mode-sep" id="modeCompactSep" aria-hidden="true">·</span>
+                      <span class="mode-count" id="modeCompactCount">2 ${c.builderToolsWord}</span>
+                      <span class="cost-pop" id="modeCompactTip" role="tooltip" data-i18n="builderCompactTip">${c.builderCompactTip}</span>
+                    </button>
+                    <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct" aria-pressed="false" aria-describedby="modeDirectTip">
+                      <span class="mode-name" data-i18n="builderModeDirect">${c.builderModeDirect}</span>
+                      <span class="mode-sep" id="modeDirectSep" aria-hidden="true">·</span>
+                      <span class="mode-count" id="modeDirectCount">61 ${c.builderToolsWord}</span>
+                      <span class="cost-pop" id="modeDirectTip" role="tooltip" data-i18n="builderDirectTip">${c.builderDirectTip}</span>
+                    </button>
                   </div>
                   <button class="btn" type="button" id="wizCustomNextBtn" data-i18n="wizCustomContinue">${c.wizCustomContinue}</button>
                 </div>
@@ -6497,25 +6535,44 @@ ${pubTilesHtml}
       const statsEl = document.getElementById('builderStats');
       const fill = document.getElementById('builderBarFill');
       const tipPop = document.getElementById('builderTipPop');
-      const heavyNudge = document.getElementById('wizHeavyNudge');
+      const modeSwitch = document.getElementById('builderModeSwitch');
       const compactBtn = document.getElementById('modeCompactBtn');
       const directBtn = document.getElementById('modeDirectBtn');
-
-      const unit = LANG === 'da' ? 'v' : 't';
-      if (compactBtn) {
-        compactBtn.classList.toggle('on', st.effectiveMode === 'compact');
-        compactBtn.textContent = dict.builderModeCompact;
-      }
-      if (directBtn) {
-        directBtn.classList.toggle('on', st.effectiveMode === 'direct');
-        directBtn.textContent = dict.builderModeDirect + ' (' + st.directTools + unit + ')';
-      }
+      const compactSep = document.getElementById('modeCompactSep');
+      const directSep = document.getElementById('modeDirectSep');
+      const compactCount = document.getElementById('modeCompactCount');
+      const directCount = document.getElementById('modeDirectCount');
 
       let tier = 'lean';
       if (st.modCount === 0) tier = 'good';
       else if (st.effectiveMode === 'compact' || st.effectiveTools <= 25) tier = 'lean';
       else if (st.effectiveTools <= 40) tier = 'good';
       else tier = 'heavy';
+
+      const isCompact = st.effectiveMode === 'compact';
+      const isDirect = st.effectiveMode === 'direct';
+      const isHeavyDirect = st.modCount > 0 && isDirect && tier === 'heavy';
+
+      if (modeSwitch && dict.builderModeAria) {
+        modeSwitch.setAttribute('aria-label', dict.builderModeAria);
+      }
+      if (compactBtn) {
+        compactBtn.classList.toggle('on', isCompact);
+        compactBtn.classList.toggle('nudge', isHeavyDirect);
+        compactBtn.setAttribute('aria-pressed', isCompact ? 'true' : 'false');
+      }
+      if (compactSep) compactSep.hidden = st.modCount === 0;
+      if (compactCount) {
+        compactCount.textContent = st.modCount > 0 ? '2 ' + dict.builderToolsWord : '';
+      }
+      if (directBtn) {
+        directBtn.classList.toggle('on', isDirect);
+        directBtn.setAttribute('aria-pressed', isDirect ? 'true' : 'false');
+      }
+      if (directSep) directSep.hidden = st.modCount === 0;
+      if (directCount) {
+        directCount.textContent = st.modCount > 0 ? st.directTools + ' ' + toolWordDirect : '';
+      }
 
       const statusText =
         st.modCount === 0
@@ -6529,7 +6586,7 @@ ${pubTilesHtml}
       const tipText =
         st.modCount === 0
           ? dict.builderEmptySub
-          : st.effectiveMode === 'compact'
+          : isCompact
             ? dict.builderCompactTip
             : tier === 'heavy'
               ? dict.builderHeavyTip
@@ -6540,9 +6597,6 @@ ${pubTilesHtml}
         badge.textContent = statusText;
       }
       if (tipPop) tipPop.textContent = tipText;
-      if (heavyNudge) {
-        heavyNudge.hidden = !(st.modCount > 0 && st.effectiveMode === 'direct' && tier === 'heavy');
-      }
       if (statsEl) {
         if (st.modCount === 0) {
           statsEl.textContent = dict.builderEmptyTitle;

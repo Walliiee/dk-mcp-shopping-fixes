@@ -124,7 +124,7 @@ const LOCAL_COPY: Record<
     sec3H2: '03 / Pick Modules & Connect Your AI Client',
     sec3SubHtml:
       'Tick only the modules you want (or enable Compact 2-tool mode), then save directly to <code>claude_desktop_config.json</code> or copy the local stdio MCP JSON.',
-    presetAllCompact: 'All 37 (Compact · 2t)',
+    presetAllCompact: 'All 37 (Compact · 2 tools)',
     presetPersonal: 'Personal only',
     presetEveryday: 'Everyday',
     presetShopping: 'Shopping',
@@ -179,7 +179,7 @@ const LOCAL_COPY: Record<
     sec3H2: '03 / Vælg moduler & forbind din AI-klient',
     sec3SubHtml:
       'Vælg kun de moduler du bruger (eller slå Kompakt 2-værktøjs tilstand til), og gem direkte i <code>claude_desktop_config.json</code> eller kopiér lokal stdio MCP JSON.',
-    presetAllCompact: 'Alle 37 (Kompakt · 2v)',
+    presetAllCompact: 'Alle 37 (Kompakt · 2 værktøjer)',
     presetPersonal: 'Kun personlige',
     presetEveryday: 'Hverdag',
     presetShopping: 'Indkøb',
