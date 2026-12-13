@@ -2749,17 +2749,27 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     });
     assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
 
-    // 5. Landing page renders Connect Wizard (Full/Compact/Custom + inline guide), 1-line pack strip, 3-column grid, and floating #urlDock in EN & DA
+    // 5. Landing page renders single-place Connect Wizard (cost/verdict + hover tips, all 33 modules, starter packs, missing source link, inline guide) with NO bottom picker (#pubCard) and NO floating dock (#urlDock)
     const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
     assert.match(enHtml, /id="connectWizard"/);
     assert.match(enHtml, /data-wiz-edition="full"/);
     assert.match(enHtml, /data-wiz-edition="compact"/);
     assert.match(enHtml, /data-wiz-edition="custom"/);
+    assert.match(enHtml, /id="wizFullTip"/);
+    assert.match(enHtml, /id="wizCompactTip"/);
+    assert.match(enHtml, /id="wizCustomTip"/);
+    assert.match(enHtml, /~13\.7K tok/);
+    assert.match(enHtml, /~430 tok/);
+    assert.match(enHtml, /Lean ✓/);
+    assert.match(enHtml, /Heavy/);
+    assert.match(enHtml, /id="builderTipPop"/);
+    assert.match(enHtml, /id="wizConnectTip"/);
     assert.match(enHtml, /id="wizGuidePanel"/);
-    assert.match(enHtml, /id="urlDock"/);
-    assert.match(enHtml, /id="dockPopover"/);
-    assert.match(enHtml, /id="dockMoreBtn"/);
-    assert.match(enHtml, /class="pack-strip"/);
+    assert.match(enHtml, /Missing a Danish source\?/);
+    assert.doesNotMatch(enHtml, /id="urlDock"/);
+    assert.doesNotMatch(enHtml, /id="dockPopover"/);
+    assert.doesNotMatch(enHtml, /id="dockMoreBtn"/);
+    assert.doesNotMatch(enHtml, /id="pubCard"/);
     assert.doesNotMatch(enHtml, /id="heroModeBar"/);
     assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
     assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
@@ -2770,17 +2780,21 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(enHtml, /Context-polite by design: public \/mcp exposes 61 tools across 33 modules/);
     assert.match(enHtml, /\/mcp\/nature/);
     assert.match(enHtml, /\/mcp\/legal/);
-    // All 33 public modules rendered in both #pubGrid and #wizModGrid
+    // All 33 separate public MCP modules rendered once inside #wizModGrid
     const pubTileMatches = enHtml.match(/data-pub-mod="[a-z0-9]+"/g) ?? [];
-    assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles, got ${pubTileMatches.length}`);
-    const wizModMatches = enHtml.match(/data-wiz-mod="[a-z0-9]+"/g) ?? [];
-    assert.equal(wizModMatches.length, 33, `expected 33 wizard custom chips, got ${wizModMatches.length}`);
+    assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles inside wizard, got ${pubTileMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
     assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);
     assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
     assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
+    assert.match(daHtml, /~13,7K tok/);
+    assert.match(daHtml, /Let ✓/);
+    assert.match(daHtml, /Tung/);
+    assert.match(daHtml, /Mangler en dansk kilde\?/);
     assert.match(daHtml, /data-i18n="wizGuideLabel">Opsætningsguide</);
+    assert.doesNotMatch(daHtml, /id="urlDock"/);
+    assert.doesNotMatch(daHtml, /id="pubCard"/);
     assert.doesNotMatch(daHtml, /Ingen konto, ingen tracking\. Klar på 10 sekunder\./);
     assert.match(daHtml, /data-bundle-preset="all-compact"[^>]*>Alle</);
     assert.match(daHtml, /data-bundle-preset="home"[^>]*>Bolig</);

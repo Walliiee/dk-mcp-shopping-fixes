@@ -181,13 +181,19 @@ interface LandingCopy {
   wizEditModules: string;
   wizFullTitle: string;
   wizFullDesc: string;
+  wizFullCost: string;
+  wizFullTip: string;
   wizFullCta: string;
   wizCompactTitle: string;
   wizCompactBadge: string;
   wizCompactDesc: string;
+  wizCompactCost: string;
+  wizCompactTip: string;
   wizCompactCta: string;
   wizCustomTitle: string;
   wizCustomDesc: string;
+  wizCustomCost: string;
+  wizCustomTip: string;
   wizCustomCta: string;
   wizCustomContinue: string;
   wizGuideLabel: string;
@@ -586,8 +592,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoBtnDba: 'DBA cargo bikes',
       demoIdle: 'Pick a prompt above to query live Danish data.',
       demoCalling: 'Fetching',
-      servicesH2: 'What it connects',
-      servicesSub: 'Public Danish data runs hosted with zero login. Personal accounts stay encrypted on your own machine.',
+      servicesH2: 'Personal accounts, 100% local',
+      servicesSub: 'Public Danish data is configured in the wizard above. Personal accounts stay encrypted on your own machine.',
       pubTag: 'Hosted · 33 modules · 61 tools · 15 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
@@ -641,13 +647,19 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       wizEditModules: 'Edit modules',
       wizFullTitle: 'Full',
       wizFullDesc: 'All 61 tools directly',
+      wizFullCost: '~13.7K tok',
+      wizFullTip: 'Exposes all 61 tools directly with zero router overhead. Can crowd smaller ChatGPT or Claude windows.',
       wizFullCta: 'Get link →',
       wizCompactTitle: 'Compact',
       wizCompactBadge: 'Recommended',
       wizCompactDesc: 'All 33 modules, lightweight',
+      wizCompactCost: '~430 tok',
+      wizCompactTip: '2 smart router tools reach all 33 modules while using ~97% fewer tokens — keeps any AI fast.',
       wizCompactCta: 'Get link →',
       wizCustomTitle: 'Custom',
       wizCustomDesc: 'Pick only what you use',
+      wizCustomCost: '~0.2–4K tok',
+      wizCustomTip: 'Pick individual Danish modules or start from a fast pack for a lean, direct link.',
       wizCustomCta: 'Select modules →',
       wizCustomContinue: 'Get link & guide →',
       wizGuideLabel: 'Setup guide',
@@ -1677,8 +1689,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoBtnDba: 'DBA ladcykler',
       demoIdle: 'Vælg et spørgsmål ovenfor for at hente live danske data.',
       demoCalling: 'Henter',
-      servicesH2: 'Hvad den forbinder',
-      servicesSub: 'Offentlige danske data kører hostet uden login. Personlige konti forbliver krypteret på din egen maskine.',
+      servicesH2: 'Personlige konti, 100 % lokalt',
+      servicesSub: 'Offentlige danske data vælges i guiden ovenfor. Personlige konti forbliver krypteret på din egen maskine.',
       pubTag: 'Hostet · 33 moduler · 61 værktøjer · 15 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
@@ -1732,13 +1744,19 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       wizEditModules: 'Redigér moduler',
       wizFullTitle: 'Fuld',
       wizFullDesc: 'Alle 61 værktøjer direkte',
+      wizFullCost: '~13,7K tok',
+      wizFullTip: 'Giver alle 61 værktøjer direkte uden ekstra opslag. Kan fylde meget i mindre ChatGPT- eller Claude-vinduer.',
       wizFullCta: 'Få link →',
       wizCompactTitle: 'Kompakt',
       wizCompactBadge: 'Anbefalet',
       wizCompactDesc: 'Alle 33 moduler, let for din AI',
+      wizCompactCost: '~430 tok',
+      wizCompactTip: '2 smarte router-værktøjer når alle 33 moduler med ~97 % færre tokens — holder enhver AI hurtig.',
       wizCompactCta: 'Få link →',
       wizCustomTitle: 'Tilpas',
       wizCustomDesc: 'Vælg kun de moduler du bruger',
+      wizCustomCost: '~0,2–4K tok',
+      wizCustomTip: 'Vælg præcis de danske moduler du bruger, eller start med en hurtig startpakke.',
       wizCustomCta: 'Vælg moduler →',
       wizCustomContinue: 'Få link & guide →',
       wizGuideLabel: 'Opsætningsguide',
@@ -3055,10 +3073,6 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
                 <span class="svc-desc" data-i18n="${t.descKey}">${descText}</span>
               </div>`;
   }).join('\n');
-  const wizCustomModPillsHtml = PUBLIC_TILE_SPECS.map((t) => {
-    const shortName = c.moduleNames[t.mod] ?? String(c[t.nameKey]);
-    return `              <button class="wiz-mod-chip selected" type="button" role="checkbox" aria-checked="true" data-wiz-mod="${t.mod}"><span class="wiz-mod-name" data-mod-label="${t.mod}">${escapeHtml(shortName)}</span><span class="wiz-mod-check" aria-hidden="true">✓</span></button>`;
-  }).join('\n');
 
   const htmlHeadAndBody = `<!doctype html>
 <html lang="${lang}">
@@ -3404,11 +3418,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
     /* Hero Connect Wizard */
     .wizard {
+      position: relative;
+      z-index: 4;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 12px;
       box-shadow: 0 10px 28px rgba(20, 20, 19, 0.035);
-      overflow: hidden;
+      overflow: visible;
       animation: fadeLift .65s .14s var(--ease-out) both;
     }
     .wiz-top {
@@ -3418,6 +3434,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       gap: 12px;
       padding: 12px 18px;
       border-bottom: 1px solid var(--line);
+      border-radius: 11px 11px 0 0;
       background: #fcfcfa;
       min-height: 46px;
     }
@@ -3502,9 +3519,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
     .wiz-viewport {
       position: relative;
-      overflow: hidden;
+      overflow: visible;
       transition: height var(--dur-mid) var(--ease-out);
     }
+    .wiz-viewport.animating { overflow: hidden; }
     .wiz-slide {
       display: none;
       padding: 18px;
@@ -3521,7 +3539,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .wiz-slide.enter-next { animation: wizSlideInNext var(--dur-mid) var(--ease-out) both; }
     .wiz-slide.enter-prev { animation: wizSlideInPrev var(--dur-mid) var(--ease-out) both; }
 
-    /* Slide 1: 3 direct Edition cards */
+    /* Slide 1: 3 direct Edition cards with token cost, verdict & hover explainer */
     .wiz-editions {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3548,9 +3566,10 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       border-color: var(--ink);
       transform: translateY(-2px);
       box-shadow: 0 10px 24px rgba(20, 20, 19, 0.06);
+      z-index: 6;
     }
     .wiz-ed-card:active { transform: translateY(0) scale(0.98); }
-    .wiz-ed-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .wiz-ed-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 6; }
     .wiz-ed-card.featured {
       background: var(--plate-bg);
       color: var(--on-dark);
@@ -3590,8 +3609,45 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1.4;
     }
     .wiz-ed-card.featured .wiz-ed-desc { color: var(--on-dark-muted); }
+    .wiz-ed-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .wiz-ed-cost {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .wiz-ed-card.featured .wiz-ed-cost { color: rgba(242, 242, 236, 0.8); }
+    .wiz-verdict {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .wiz-verdict.lean {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+    .wiz-verdict.heavy {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
+    }
+    .wiz-ed-card.featured .wiz-verdict.lean {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+    }
     .wiz-ed-cta {
-      margin-top: 6px;
+      margin-top: auto;
+      padding-top: 6px;
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 700;
@@ -3601,95 +3657,114 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .wiz-ed-card.featured .wiz-ed-cta { color: var(--sig); }
     .wiz-ed-card:hover .wiz-ed-cta { transform: translateX(3px); }
 
-    /* Slide 2B: Inline Custom Module Picker */
+    /* Hover / focus explainer popovers (edition cards + verdict badges) */
+    .wiz-ed-tip, .cost-pop {
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 0;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(20, 20, 19, 0.11);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.45;
+      text-align: left;
+      white-space: normal;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(4px);
+      transition: opacity var(--dur-fast) ease, transform var(--dur-mid) var(--ease-out), visibility var(--dur-fast) ease;
+      z-index: 30;
+    }
+    .wiz-ed-tip { right: 0; }
+    .cost-pop { width: min(264px, calc(100vw - 44px)); }
+    .wiz-ed-card:hover .wiz-ed-tip,
+    .wiz-ed-card:focus-visible .wiz-ed-tip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .cost-tip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: help;
+      border-radius: 999px;
+      outline: none;
+    }
+    .cost-tip-wrap:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .cost-tip-wrap:hover .cost-pop,
+    .cost-tip-wrap:focus-visible .cost-pop {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    /* Slide 2B: Full 33-Module Picker + Fast Starter Packs + Cost/Verdict Footer */
     .wiz-packs {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       gap: 6px;
       margin-bottom: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    .wiz-mod-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 6px;
-      max-height: 214px;
+    .wiz-packs::-webkit-scrollbar { display: none; }
+    .wiz-mod-wrap {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      max-height: 404px;
+      overflow-x: hidden;
       overflow-y: auto;
-      padding: 2px;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
       margin-bottom: 14px;
     }
-    .wiz-mod-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      min-height: 36px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--muted);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 500;
-      text-align: left;
-      cursor: pointer;
-      transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+    .wiz-mod-wrap .svc-grid {
+      margin-right: -1px;
+      margin-bottom: -1px;
     }
-    .wiz-mod-chip:hover { border-color: var(--line-strong); color: var(--ink); background: var(--surface); }
-    .wiz-mod-chip:active { transform: scale(0.97); }
-    .wiz-mod-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-    .wiz-mod-chip.selected {
-      background: rgba(22, 163, 74, 0.08);
-      border-color: rgba(22, 163, 74, 0.42);
-      color: var(--ink);
-      font-weight: 600;
+    .wiz-mod-wrap .svc-btn {
+      padding: 12px 14px 13px;
     }
-    .wiz-mod-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-width: 0;
-    }
-    .wiz-mod-check {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 16px;
-      height: 16px;
-      border-radius: 4px;
-      border: 1.5px solid var(--line-strong);
-      background: var(--surface);
-      color: transparent;
-      font-size: 10px;
-      font-weight: 800;
-      flex-shrink: 0;
-      transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
-    }
-    .wiz-mod-chip.selected .wiz-mod-check {
-      background: #16a34a;
-      border-color: #16a34a;
-      color: #ffffff;
-    }
-    .wiz-mod-chip.flash-on .wiz-mod-check { animation: checkPop .28s var(--ease-spring); }
+    .wiz-mod-wrap .svc-name { font-size: 13px; }
+    .wiz-mod-wrap .svc-desc { font-size: 12px; line-height: 1.38; }
+
     .wiz-custom-foot {
+      display: grid;
+      gap: 11px;
+    }
+    .wiz-custom-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px 14px;
       flex-wrap: wrap;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
     }
     .wiz-custom-meta {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink);
+      min-width: 0;
+    }
+    .wiz-custom-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
     }
 
     /* Slide 2A / 3: Connect URL + Integrated Setup Guide */
@@ -3700,6 +3775,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       gap: 10px;
       flex-wrap: wrap;
       margin-bottom: 10px;
+    }
+    .wiz-connect-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
     }
     .wiz-edition-tag {
       display: inline-flex;
@@ -3716,6 +3798,13 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       border-radius: 50%;
       background: #16a34a;
       flex-shrink: 0;
+    }
+    .wiz-connect-cost {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
     .wiz-connect-actions {
       display: inline-flex;
@@ -4325,18 +4414,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .svc-dot.ok { background: #1e9e56; }
     .svc-dot.degraded { background: #d97706; }
 
-    /* Single-line pack strip directly above the 3-column grid */
-    .pack-strip {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 6px;
-      margin: 0 0 14px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .pack-strip::-webkit-scrollbar { display: none; }
+    /* Starter pack pills & tactile selectable module tiles */
     .bundle-pill {
       display: inline-flex;
       align-items: center;
@@ -4352,7 +4430,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background .14s ease, color .14s ease, border-color .14s ease, transform .14s cubic-bezier(.34,1.56,.64,1);
+      transition: background var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
     }
     .bundle-pill:hover { border-color: var(--ink); background: var(--bg); }
     .bundle-pill:active { transform: scale(0.96); }
@@ -4395,28 +4473,24 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       0% { background: rgba(22, 163, 74, 0.22); border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
       100% { background: var(--bg); border-color: var(--line); box-shadow: 0 0 0 0 transparent; }
     }
-    @keyframes dockFlash {
-      0% { color: #EAFF00; }
-      100% { color: rgba(255, 255, 255, 0.86); }
-    }
     .svc-pick {
       user-select: none;
-      transition: background .16s ease, opacity .16s ease;
+      transition: background var(--dur-fast) ease, opacity var(--dur-fast) ease;
     }
     .svc-pick.selected {
-      background: rgba(22, 163, 74, 0.055);
+      background: rgba(22, 163, 74, 0.06);
     }
     .svc-pick.selected:hover {
-      background: rgba(22, 163, 74, 0.095);
+      background: rgba(22, 163, 74, 0.1);
     }
     .svc-pick:not(.selected) {
-      opacity: 0.72;
+      opacity: 0.86;
     }
     .svc-pick:not(.selected):hover {
       opacity: 1;
     }
     .svc-pick.flash-on {
-      animation: tileFlashOn .42s cubic-bezier(.16,1,.3,1);
+      animation: tileFlashOn .42s var(--ease-out);
     }
     .svc-pick.flash-off {
       animation: tileFlashOff .28s ease-out;
@@ -4441,7 +4515,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1;
       cursor: pointer;
       padding: 0;
-      transition: color .14s ease, border-color .14s ease, background .14s ease;
+      transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease, background var(--dur-fast) ease;
     }
     .svc-info-btn:hover {
       color: var(--ink);
@@ -4461,7 +4535,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       font-size: 11px;
       font-weight: 800;
       line-height: 1;
-      transition: background .14s ease, border-color .14s ease, color .14s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
+      transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform .18s var(--ease-spring);
     }
     .svc-pick.selected .svc-check {
       background: #16a34a;
@@ -4469,157 +4543,32 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       color: #ffffff;
     }
     .svc-pick.flash-on .svc-check {
-      animation: checkPop .28s cubic-bezier(.34,1.56,.64,1);
+      animation: checkPop .28s var(--ease-spring);
     }
 
-    /* Floating bottom URL dock + calm upward popover */
-    .url-dock {
-      position: fixed;
-      left: 50%;
-      bottom: 18px;
-      transform: translateX(-50%) translateY(18px);
-      width: min(740px, calc(100vw - 24px));
-      z-index: 40;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .22s ease, transform .26s cubic-bezier(.16,1,.3,1);
-    }
-    .url-dock.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(-50%) translateY(0);
-    }
-    .url-dock-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 8px 8px 14px;
-      border-radius: 14px;
-      background: #111110;
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 18px 42px rgba(20, 20, 19, 0.28), 0 2px 8px rgba(20, 20, 19, 0.14);
-    }
-    .dock-count {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      color: #ffffff;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .dock-status {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.2);
-      color: #86efac;
-    }
-    .dock-status.good { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.86); }
-    .dock-status.heavy { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
-    .dock-url {
-      flex: 1 1 auto;
-      min-width: 0;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.86);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.06);
-      cursor: pointer;
-      border: 0;
-      text-align: left;
-    }
-    .dock-url:hover { background: rgba(255, 255, 255, 0.11); color: #ffffff; }
-    .dock-url.flash { animation: dockFlash .46s cubic-bezier(.16,1,.3,1); }
-    .dock-copy-btn {
-      flex-shrink: 0;
-      border: 0;
-      border-radius: 9px;
-      padding: 9px 16px;
-      background: #EAFF00;
-      color: #111110;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform .14s ease, filter .14s ease, opacity .14s ease;
-    }
-    .dock-copy-btn:hover { filter: brightness(0.95); }
-    .dock-copy-btn:active { transform: scale(0.97); }
-    .dock-copy-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
-    .dock-copy-btn:focus-visible, .dock-more-btn:focus-visible, .dock-url:focus-visible {
-      outline: 2px solid #EAFF00;
-      outline-offset: 2px;
-    }
-    .dock-more-btn {
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.06);
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 13px;
-      cursor: pointer;
-      transition: background .14s ease, transform .18s ease, border-color .14s ease;
-    }
-    .dock-more-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); }
-    .dock-more-btn[aria-expanded="true"] {
-      background: rgba(255, 255, 255, 0.18);
-      transform: rotate(180deg);
-    }
-    .dock-popover {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: calc(100% + 10px);
-      background: var(--surface);
-      color: var(--ink);
-      border: 1px solid var(--line-strong);
-      border-radius: 13px;
-      padding: 15px 16px;
-      box-shadow: 0 20px 50px rgba(20, 20, 19, 0.2);
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-    .dock-popover[hidden] { display: none; }
-    .dock-pop-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
+    /* Token budget badge, animated fill bar & mode toggle inside wizard */
     .budget-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2.5px 8px;
       border-radius: 999px;
       background: rgba(22, 163, 74, 0.12);
       color: #15803d;
       white-space: nowrap;
+      transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
     }
-    .budget-badge.good { background: rgba(20, 20, 19, 0.07); color: var(--ink); }
+    .budget-badge.good { background: rgba(20, 20, 19, 0.08); color: var(--ink); }
     .budget-badge.heavy { background: rgba(217, 119, 6, 0.14); color: #b45309; }
     .budget-stats {
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
       color: var(--ink);
+      font-variant-numeric: tabular-nums;
     }
     .budget-track {
       height: 4px;
@@ -4632,7 +4581,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       border-radius: 999px;
       background: #16a34a;
       width: 6%;
-      transition: width .24s cubic-bezier(.16,1,.3,1), background .2s ease;
+      transition: width var(--dur-mid) var(--ease-out), background var(--dur-fast) ease;
     }
     .budget-fill.good { background: var(--ink); }
     .budget-fill.heavy { background: #d97706; }
@@ -4648,14 +4597,14 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .mode-opt {
       border: 0;
       border-radius: 6px;
-      padding: 6px 8px;
+      padding: 6px 9px;
       background: transparent;
       color: var(--muted);
       font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: background .14s ease, color .14s ease;
+      transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
       white-space: nowrap;
     }
     .mode-opt:hover { color: var(--ink); }
@@ -4663,15 +4612,8 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       background: var(--ink);
       color: var(--on-dark);
     }
-    .mode-tip {
-      margin: -3px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
     .mode-nudge-btn {
       display: inline-block;
-      margin-left: 4px;
       padding: 0;
       border: 0;
       background: transparent;
@@ -4682,51 +4624,15 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       cursor: pointer;
       text-decoration: underline;
       text-underline-offset: 2px;
+      white-space: nowrap;
     }
-    .builder-url {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      line-height: 1.45;
-      color: var(--ink);
-      overflow-wrap: anywhere;
-      word-break: break-word;
-      max-height: 82px;
-      overflow-y: auto;
+    .mode-nudge-btn[hidden] { display: none; }
+    .url-box.flash {
+      animation: urlFlash .46s var(--ease-out);
     }
-    .builder-url.flash, .url-box.flash {
-      animation: urlFlash .46s cubic-bezier(.16,1,.3,1);
-    }
-    .builder-clients {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding-top: 9px;
-      border-top: 1px solid var(--line);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .builder-client-btn {
-      border: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--ink);
-      border-radius: 6px;
-      padding: 4px 9px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: border-color .14s ease, background .14s ease;
-    }
-    .builder-client-btn:hover { border-color: var(--ink); background: var(--surface); }
 
     .svc-btn.svc-meta-tile {
-      background: rgba(241, 241, 236, 0.45);
+      background: rgba(241, 241, 236, 0.48);
       justify-content: center;
     }
     .card.soft .svc-btn.svc-meta-tile { background: rgba(255, 255, 255, 0.34); }
@@ -4734,24 +4640,6 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     .card.soft .svc-btn.svc-meta-tile:hover { background: rgba(255, 255, 255, 0.72); }
     .svc-btn.svc-span-2 { grid-column: span 2; }
     .svc-btn.svc-span-full { grid-column: 1 / -1; }
-
-    .svc-mobile-toggle {
-      display: none;
-      width: 100%;
-      padding: 13px 16px;
-      border: 0;
-      border-top: 1px solid var(--line);
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      transition: background .16s ease;
-    }
-    .svc-mobile-toggle:hover { background: var(--surface-soft); }
-    .svc-mobile-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
     .verify-bar {
       display: inline-flex;
@@ -5325,15 +5213,15 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       line-height: 1.5;
     }
 
+    .privacy-card .verify-bar { margin-top: 12px; max-width: 100%; white-space: normal; }
+
     @media (max-width: 820px) {
       .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .svc-btn.svc-span-2, .svc-btn.svc-span-full { grid-column: span 1; }
-      .wiz-mod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .svc-btn.svc-span-2 { grid-column: span 1; }
     }
     @media (max-width: 760px) {
       .privacy-grid, .stats-grid { grid-template-columns: minmax(0, 1fr); }
       .wiz-editions { grid-template-columns: minmax(0, 1fr); }
-      .wiz-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .local-install { max-width: none; flex-basis: 100%; }
       .verify-bar { white-space: normal; }
       .horizon-grid {
@@ -5350,25 +5238,20 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       .decode { flex-direction: column; align-items: flex-start; padding: 18px 20px; }
     }
     @media (max-width: 600px) {
-      .url-dock { bottom: 12px; width: calc(100vw - 20px); }
-      .url-dock-bar { padding: 7px 7px 7px 12px; gap: 8px; }
-      .dock-url { display: none; }
-      .dock-count { margin-right: auto; }
-      .dock-copy-btn { padding: 10px 15px; }
-      .dock-more-btn { width: 40px; height: 40px; }
       .card { padding: 20px; }
       .svc-grid-wrap { margin: 0 -20px -20px; }
-      .builder-main .svc-grid-wrap { margin: 0; }
-      .svc-grid, .builder-main .svc-grid { grid-template-columns: minmax(0, 1fr); }
+      .svc-grid { grid-template-columns: minmax(0, 1fr); }
       .wiz-top { padding: 10px 14px; gap: 8px; }
       .wizard:not([data-wiz-state="edition"]) .eu-hero-link { display: none; }
       .wiz-crumb:not(.active) span:last-child { display: none; }
       .wiz-slide { padding: 14px; }
+      .wiz-mod-wrap { max-height: 356px; }
+      .wiz-custom-actions { width: 100%; margin-left: 0; justify-content: space-between; }
+      .wiz-custom-actions .btn { flex: 1 1 auto; }
       .wiz-url-bar { padding: 8px 10px; gap: 8px; }
       .wiz-url-bar .url-box { flex-basis: 100%; }
       .wiz-url-bar .btn { width: 100%; }
-      .wiz-mod-chip { min-height: 40px; }
-      .svc-filters, .bundle-strip, .wiz-packs {
+      .wiz-packs {
         flex-wrap: nowrap;
         overflow-x: auto;
         padding-bottom: 4px;
@@ -5376,23 +5259,19 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
       }
-      .svc-filters::-webkit-scrollbar, .bundle-strip::-webkit-scrollbar, .wiz-packs::-webkit-scrollbar { display: none; }
-      .svc-filter { min-height: 38px; }
-      .svc-grid.mobile-collapsed .svc-btn[data-cat]:nth-of-type(n+7),
-      .svc-grid.mobile-collapsed .svc-meta-tile { display: none; }
-      .svc-mobile-toggle.show-on-mobile { display: block; }
+      .wiz-packs::-webkit-scrollbar { display: none; }
       .privacy-head { align-items: flex-start; }
       .eu-seal-svg { width: 48px; height: 48px; }
       .eu-made .eu-pop { right: auto; left: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .hero h1, .hero .decode, .wizard, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .wiz-mod-chip.flash-on .wiz-mod-check, .builder-url.flash, .url-box.flash, .dock-url.flash, .wiz-slide.enter-next, .wiz-slide.enter-prev, .wiz-guide-panel.swap { animation: none !important; }
-      .url-dock, .url-dock.visible, .wiz-viewport, .wiz-ed-card, .wiz-ed-cta, .wiz-back { transition: none !important; }
+      .hero h1, .hero .decode, .wizard, .horizon, .demo-out.fresh, .hz-tile.live .hz-sig, .hz-tile.arrived, .btn.popped, .demo-tab.running, .tech-details[open] .tech-grid, .spark, .siri-tok, .stage-answer.streaming::before, .svc-pick.flash-on, .svc-pick.flash-off, .svc-pick.flash-on .svc-check, .url-box.flash, .wiz-slide.enter-next, .wiz-slide.enter-prev, .wiz-guide-panel.swap { animation: none !important; }
+      .wiz-viewport, .wiz-ed-card, .wiz-ed-cta, .wiz-back, .wiz-ed-tip, .cost-pop, .budget-fill { transition: none !important; }
       .horizon-grid { scroll-behavior: auto; }
       .siri-tok { opacity: 1 !important; filter: none !important; transform: none !important; }
       .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
       .rule-draw { transform: scaleX(1) !important; transition: none !important; }
-      .svc-btn, .svc-arrow, .svc-filter, .eu-seal-svg, .eu-pop, .dk-brand { transition: none !important; }
+      .svc-btn, .svc-arrow, .eu-seal-svg, .eu-pop, .dk-brand { transition: none !important; }
       .eu-seal:hover .eu-seal-svg, .eu-seal:focus-visible .eu-seal-svg { transform: none !important; }
       .backdrop, .backdrop.open, .modal, .backdrop.open .modal, .m-step, .backdrop.open .m-step { transition-duration: .01ms !important; transition-delay: 0s !important; transform: none !important; }
     }
@@ -5520,63 +5399,102 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           <!-- Slide 1: Select Edition -->
           <div class="wiz-slide active" id="wizSlideEdition" data-wiz-slide="edition">
             <div class="wiz-editions">
-              <button class="wiz-ed-card" type="button" data-wiz-edition="full">
+              <button class="wiz-ed-card" type="button" data-wiz-edition="full" aria-describedby="wizFullTip">
                 <span class="wiz-ed-head">
                   <span class="wiz-ed-title" data-i18n="wizFullTitle">${c.wizFullTitle}</span>
                 </span>
                 <span class="wiz-ed-desc" data-i18n="wizFullDesc">${c.wizFullDesc}</span>
+                <span class="wiz-ed-meta">
+                  <span class="wiz-ed-cost" data-i18n="wizFullCost">${c.wizFullCost}</span>
+                  <span class="wiz-verdict heavy" data-i18n="builderStatusHeavy">${c.builderStatusHeavy}</span>
+                </span>
                 <span class="wiz-ed-cta" data-i18n="wizFullCta">${c.wizFullCta}</span>
+                <span class="wiz-ed-tip" id="wizFullTip" role="tooltip" data-i18n="wizFullTip">${c.wizFullTip}</span>
               </button>
-              <button class="wiz-ed-card featured" type="button" data-wiz-edition="compact">
+              <button class="wiz-ed-card featured" type="button" data-wiz-edition="compact" aria-describedby="wizCompactTip">
                 <span class="wiz-ed-head">
                   <span class="wiz-ed-title" data-i18n="wizCompactTitle">${c.wizCompactTitle}</span>
                   <span class="wiz-ed-badge" data-i18n="wizCompactBadge">${c.wizCompactBadge}</span>
                 </span>
                 <span class="wiz-ed-desc" data-i18n="wizCompactDesc">${c.wizCompactDesc}</span>
+                <span class="wiz-ed-meta">
+                  <span class="wiz-ed-cost" data-i18n="wizCompactCost">${c.wizCompactCost}</span>
+                  <span class="wiz-verdict lean" data-i18n="builderStatusLean">${c.builderStatusLean}</span>
+                </span>
                 <span class="wiz-ed-cta" data-i18n="wizCompactCta">${c.wizCompactCta}</span>
+                <span class="wiz-ed-tip" id="wizCompactTip" role="tooltip" data-i18n="wizCompactTip">${c.wizCompactTip}</span>
               </button>
-              <button class="wiz-ed-card" type="button" data-wiz-edition="custom">
+              <button class="wiz-ed-card" type="button" data-wiz-edition="custom" aria-describedby="wizCustomTip">
                 <span class="wiz-ed-head">
                   <span class="wiz-ed-title" data-i18n="wizCustomTitle">${c.wizCustomTitle}</span>
                 </span>
                 <span class="wiz-ed-desc" data-i18n="wizCustomDesc">${c.wizCustomDesc}</span>
+                <span class="wiz-ed-meta">
+                  <span class="wiz-ed-cost" data-i18n="wizCustomCost">${c.wizCustomCost}</span>
+                  <span class="wiz-verdict lean" data-i18n="builderStatusLean">${c.builderStatusLean}</span>
+                </span>
                 <span class="wiz-ed-cta" data-i18n="wizCustomCta">${c.wizCustomCta}</span>
+                <span class="wiz-ed-tip" id="wizCustomTip" role="tooltip" data-i18n="wizCustomTip">${c.wizCustomTip}</span>
               </button>
             </div>
           </div>
 
-          <!-- Slide 2B: Custom Module Picker -->
+          <!-- Slide 2B: Custom Module Picker (all 33 separate MCP modules + fast starter packs + live cost/verdict) -->
           <div class="wiz-slide" id="wizSlideCustom" data-wiz-slide="custom">
             <div class="wiz-packs" role="group" aria-label="Module packs">
+              <button class="bundle-pill active" type="button" data-bundle-preset="all-compact" data-i18n="builderPackAllCompact">${c.builderPackAllCompact}</button>
               <button class="bundle-pill" type="button" data-bundle-preset="everyday" data-i18n="builderPackEveryday">${c.builderPackEveryday}</button>
               <button class="bundle-pill" type="button" data-bundle-preset="shopping" data-i18n="builderPackShopping">${c.builderPackShopping}</button>
               <button class="bundle-pill" type="button" data-bundle-preset="home" data-i18n="builderPackHome">${c.builderPackHome}</button>
               <button class="bundle-pill" type="button" data-bundle-preset="nature" data-i18n="builderPackNature">${c.builderPackNature}</button>
               <button class="bundle-pill" type="button" data-bundle-preset="legal" data-i18n="builderPackLegal">${c.builderPackLegal}</button>
               <button class="bundle-pill" type="button" data-bundle-preset="civic" data-i18n="builderPackCivic">${c.builderPackCivic}</button>
-              <button class="bundle-util" type="button" data-clear-mods="1" data-i18n="builderClear">${c.builderClear}</button>
+              <button class="bundle-util" type="button" id="builderClearBtn" data-clear-mods="1" data-i18n="builderClear">${c.builderClear}</button>
             </div>
-            <div class="wiz-mod-grid" id="wizModGrid">
-${wizCustomModPillsHtml}
+            <div class="wiz-mod-wrap">
+              <div class="svc-grid" id="wizModGrid">
+${pubTilesHtml}
+                <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
+                  <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
+                  <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
+                </a>
+              </div>
             </div>
             <div class="wiz-custom-foot">
-              <div class="wiz-custom-meta">
-                <span id="wizCustomCount">33 ${c.builderModsWord}</span>
-                <div class="mode-switch" role="group" aria-label="MCP mode">
-                  <button class="mode-opt on" type="button" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
-                  <button class="mode-opt" type="button" data-builder-mode="direct" data-i18n="builderModeDirect">${c.builderModeDirect}</button>
+              <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="builderBarFill"></div></div>
+              <div class="wiz-custom-bar">
+                <div class="wiz-custom-meta">
+                  <span class="budget-stats" id="builderStats">33 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</span>
+                  <span class="cost-tip-wrap" tabindex="0" aria-describedby="builderTipPop">
+                    <span class="budget-badge" id="builderBadge">${c.builderStatusLean}</span>
+                    <span class="cost-pop" id="builderTipPop" role="tooltip">${c.builderCompactTip}</span>
+                  </span>
+                  <button class="mode-nudge-btn" type="button" id="wizHeavyNudge" data-builder-mode="compact" hidden data-i18n="builderSwitchCompact">${c.builderSwitchCompact}</button>
+                </div>
+                <div class="wiz-custom-actions">
+                  <div class="mode-switch" role="group" aria-label="MCP mode">
+                    <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
+                    <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct">${c.builderModeDirect} (61${lang === 'da' ? 'v' : 't'})</button>
+                  </div>
+                  <button class="btn" type="button" id="wizCustomNextBtn" data-i18n="wizCustomContinue">${c.wizCustomContinue}</button>
                 </div>
               </div>
-              <button class="btn" type="button" id="wizCustomNextBtn" data-i18n="wizCustomContinue">${c.wizCustomContinue}</button>
             </div>
           </div>
 
           <!-- Slide 2A / 3: Link & Setup Guide -->
           <div class="wiz-slide" id="wizSlideConnect" data-wiz-slide="connect">
             <div class="wiz-connect-head">
-              <span class="wiz-edition-tag"><span class="wiz-edition-dot"></span><span id="wizEditionBadge">${c.wizBadgeCompact}</span></span>
+              <div class="wiz-connect-meta">
+                <span class="wiz-edition-tag"><span class="wiz-edition-dot"></span><span id="wizEditionBadge">${c.wizBadgeCompact}</span></span>
+                <span class="wiz-connect-cost" id="wizConnectCost">~430 tok</span>
+                <span class="cost-tip-wrap" tabindex="0" aria-describedby="wizConnectTip">
+                  <span class="budget-badge" id="wizConnectBadge">${c.builderStatusLean}</span>
+                  <span class="cost-pop" id="wizConnectTip" role="tooltip">${c.builderCompactTip}</span>
+                </span>
+              </div>
               <div class="wiz-connect-actions">
-                <button class="wiz-link-btn" type="button" id="wizEditModsBtn" hidden data-i18n="wizEditModules">${c.wizEditModules}</button>
+                <button class="wiz-link-btn" type="button" id="wizEditModsBtn" data-i18n="wizEditModules">${c.wizEditModules}</button>
               </div>
             </div>
             <div class="wiz-url-bar">
@@ -5662,39 +5580,6 @@ ${wizCustomModPillsHtml}
       <h2 data-i18n="servicesH2">${c.servicesH2}</h2>
       <p class="section-sub" data-i18n="servicesSub">${c.servicesSub}</p>
       <div class="services-stack">
-        <div class="card" id="pubCard">
-          <div class="card-head">
-            <div class="card-head-copy">
-              <div class="card-tag" data-i18n="pubTag">${c.pubTag}</div>
-              <h3 data-i18n="pubH3">${c.pubH3}</h3>
-            </div>
-            <a class="verify-bar" id="verifyBar" href="/status.json">
-              <span class="verify-dot" id="verifyDot"></span>
-              <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
-            </a>
-          </div>
-          <div class="pack-strip" role="group" aria-label="Module packs">
-            <button class="bundle-pill active" type="button" data-bundle-preset="all-compact" data-i18n="builderPackAllCompact">${c.builderPackAllCompact}</button>
-            <button class="bundle-pill" type="button" data-bundle-preset="everyday" data-i18n="builderPackEveryday">${c.builderPackEveryday}</button>
-            <button class="bundle-pill" type="button" data-bundle-preset="shopping" data-i18n="builderPackShopping">${c.builderPackShopping}</button>
-            <button class="bundle-pill" type="button" data-bundle-preset="home" data-i18n="builderPackHome">${c.builderPackHome}</button>
-            <button class="bundle-pill" type="button" data-bundle-preset="nature" data-i18n="builderPackNature">${c.builderPackNature}</button>
-            <button class="bundle-pill" type="button" data-bundle-preset="legal" data-i18n="builderPackLegal">${c.builderPackLegal}</button>
-            <button class="bundle-pill" type="button" data-bundle-preset="civic" data-i18n="builderPackCivic">${c.builderPackCivic}</button>
-            <button class="bundle-util" type="button" id="builderClearBtn" data-i18n="builderClear">${c.builderClear}</button>
-          </div>
-          <div class="svc-grid-wrap">
-            <div class="svc-grid mobile-collapsed" id="pubGrid">
-${pubTilesHtml}
-              <a class="svc-btn svc-meta-tile svc-span-full" id="pubSuggestTile" href="https://github.com/thrugz/dk-mcp/issues/new" target="_blank" rel="noopener noreferrer">
-                <span class="svc-head"><span class="svc-name" data-i18n="svcSuggestName">${c.svcSuggestName}</span><span class="svc-arrow" aria-hidden="true">↗</span></span>
-                <span class="svc-desc" data-i18n="svcSuggestDesc">${c.svcSuggestDesc}</span>
-              </a>
-            </div>
-            <button class="svc-mobile-toggle show-on-mobile" type="button" id="pubMobileToggle" aria-expanded="false">${c.svcShowAll}</button>
-          </div>
-        </div>
-
         <div class="card soft" id="local">
           <div class="card-head">
             <div class="card-head-copy">
@@ -5772,6 +5657,10 @@ ${pubTilesHtml}
         <div class="privacy-card">
           <h3 data-i18n="p4Title">${c.p4Title}</h3>
           <p data-i18n="p4Body">${c.p4Body}</p>
+          <a class="verify-bar" id="verifyBar" href="/status.json">
+            <span class="verify-dot" id="verifyDot"></span>
+            <span id="verifyText" data-i18n="verifyChecking">${c.verifyChecking}</span>
+          </a>
         </div>
       </div>
 
@@ -5859,39 +5748,6 @@ ${pubTilesHtml}
     </footer>
   </div>
 
-  <!-- Floating Bottom URL Dock (revealed while browsing public modules) -->
-  <div class="url-dock" id="urlDock" role="region" aria-label="Your MCP URL">
-    <div class="dock-popover" id="dockPopover" hidden>
-      <div class="dock-pop-top">
-        <div class="budget-stats" id="builderStats">33 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</div>
-        <span class="budget-badge" id="builderBadge" data-i18n="builderStatusLean">${c.builderStatusLean}</span>
-      </div>
-      <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="builderBarFill"></div></div>
-      <div class="mode-switch" role="group" aria-label="MCP mode">
-        <button class="mode-opt on" type="button" id="modeCompactBtn" data-builder-mode="compact" data-i18n="builderModeCompact">${c.builderModeCompact}</button>
-        <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct">${c.builderModeDirect} (61${lang === 'da' ? 'v' : 't'})</button>
-      </div>
-      <p class="mode-tip" id="builderModeTip">${c.builderCompactTip}</p>
-      <div class="builder-url" id="builderUrl">${escapeHtml(defaultCompactUrl)}</div>
-      <div class="builder-clients">
-        <span data-i18n="builderPasteIn">${c.builderPasteIn}</span>
-        <button class="builder-client-btn" type="button" data-client-pill="chatgpt">ChatGPT</button>
-        <button class="builder-client-btn" type="button" data-client-pill="claude">Claude</button>
-        <button class="builder-client-btn" type="button" data-client-pill="cursor">Cursor</button>
-        <button class="builder-client-btn" type="button" data-client-pill="vscode">VS Code</button>
-      </div>
-    </div>
-    <div class="url-dock-bar">
-      <div class="dock-count">
-        <span id="dockCountText">33 ${c.builderSelectedWord}</span>
-        <span class="dock-status" id="dockStatus">${c.builderStatusLean}</span>
-      </div>
-      <button class="dock-url" type="button" id="dockUrlBtn" title="${escapeHtml(defaultCompactUrl)}">${escapeHtml(defaultCompactUrl)}</button>
-      <button class="dock-copy-btn" type="button" id="builderCopyBtn" data-i18n="copyUrl">${c.copyUrl}</button>
-      <button class="dock-more-btn" type="button" id="dockMoreBtn" aria-expanded="false" aria-controls="dockPopover" aria-label="${escapeHtml(c.builderMoreAria)}">▾</button>
-    </div>
-  </div>
-
   <!-- Quiet Service Modal -->
   <div class="backdrop" id="modalBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true">
@@ -5931,12 +5787,10 @@ ${pubTilesHtml}
     let activeClientKey = 'chatgpt';
     let activeServiceKey = null;
     let activeWorkflowKey = null;
-    let activeServiceCat = 'all';
-    let pubMobileExpanded = false;
     let statusSnapshot = null;
     let statsSnapshot = null;
 
-    // Connect Wizard + Modules #urlDock unified state
+    // Connect Wizard unified state
     const selectedPubMods = new Set(PUB_SERVICES);
     let builderModePref = 'auto'; // 'auto' | 'compact' | 'direct'
     let activeMcpUrl = MCP_URL + '/compact';
@@ -6002,7 +5856,10 @@ ${pubTilesHtml}
     }
 
     function formatTokensShort(tok) {
-      if (tok >= 1000) return '~' + (tok / 1000).toFixed(1).replace(/\\.0$/, '') + 'K tok';
+      if (tok >= 1000) {
+        const num = (tok / 1000).toFixed(1).replace(/\\.0$/, '');
+        return '~' + (LANG === 'da' ? num.replace('.', ',') : num) + 'K tok';
+      }
       return '~' + tok + ' tok';
     }
 
@@ -6037,9 +5894,6 @@ ${pubTilesHtml}
         crumbConn.classList.toggle('active', wizardSlide === 'connect');
         crumbConn.classList.remove('done');
       }
-
-      const editBtn = document.getElementById('wizEditModsBtn');
-      if (editBtn) editBtn.hidden = !isCustomFlow;
     }
 
     function goToWizardSlide(nextSlide, dir) {
@@ -6068,6 +5922,7 @@ ${pubTilesHtml}
       syncWizardChrome();
 
       if (vp && !reduced && startH > 0) {
+        vp.classList.add('animating');
         vp.style.height = startH + 'px';
         const endH = nextEl.offsetHeight;
         requestAnimationFrame(() => {
@@ -6076,6 +5931,7 @@ ${pubTilesHtml}
         clearTimeout(wizHeightTimer);
         wizHeightTimer = setTimeout(() => {
           vp.style.height = '';
+          vp.classList.remove('animating');
         }, 300);
       }
     }
@@ -6117,12 +5973,6 @@ ${pubTilesHtml}
     function renderBuilder(shouldFlashUrl) {
       const dict = COPY[LANG];
       if (!dict) return;
-      if (dict.moduleNames) {
-        document.querySelectorAll('[data-mod-label]').forEach((el) => {
-          const m = el.getAttribute('data-mod-label');
-          if (m && dict.moduleNames[m]) el.textContent = dict.moduleNames[m];
-        });
-      }
       const st = computeBuilderState();
       const prevUrl = activeMcpUrl;
       if (st.url) activeMcpUrl = st.url;
@@ -6130,7 +5980,7 @@ ${pubTilesHtml}
       const modWord = st.modCount === 1 ? dict.builderModSingle : dict.builderModsWord;
       const toolWordDirect = st.directTools === 1 ? dict.builderToolSingle : dict.builderToolsWord;
 
-      // Update pack pills (both #services 1-line strip and Wizard custom slide)
+      // Update fast starter-pack pills inside wizard
       document.querySelectorAll('[data-bundle-preset]').forEach((btn) => {
         const key = btn.getAttribute('data-bundle-preset');
         const active =
@@ -6139,47 +5989,28 @@ ${pubTilesHtml}
         btn.classList.toggle('active', Boolean(active));
       });
 
-      // Update clear / select-all utility links (both #services and Wizard custom slide)
+      // Update clear / select-all utility link
       document.querySelectorAll('#builderClearBtn, [data-clear-mods]').forEach((btn) => {
         btn.textContent = st.modCount === 0 ? dict.builderSelectAll : dict.builderClear;
       });
 
-      // Sync #pubGrid tile selected states
-      document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod]').forEach((tile) => {
+      // Sync all 33 separate MCP module tiles inside #wizModGrid
+      document.querySelectorAll('#wizModGrid .svc-pick[data-pub-mod]').forEach((tile) => {
         const mod = tile.getAttribute('data-pub-mod');
         const on = Boolean(mod && selectedPubMods.has(mod));
         tile.classList.toggle('selected', on);
         tile.setAttribute('aria-checked', on ? 'true' : 'false');
       });
 
-      // Sync Wizard custom module chips
-      document.querySelectorAll('#wizModGrid .wiz-mod-chip[data-wiz-mod]').forEach((chip) => {
-        const mod = chip.getAttribute('data-wiz-mod');
-        const on = Boolean(mod && selectedPubMods.has(mod));
-        chip.classList.toggle('selected', on);
-        chip.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
-
       const badge = document.getElementById('builderBadge');
       const statsEl = document.getElementById('builderStats');
       const fill = document.getElementById('builderBarFill');
+      const tipPop = document.getElementById('builderTipPop');
+      const heavyNudge = document.getElementById('wizHeavyNudge');
       const compactBtn = document.getElementById('modeCompactBtn');
       const directBtn = document.getElementById('modeDirectBtn');
-      const tipEl = document.getElementById('builderModeTip');
-      const urlEl = document.getElementById('builderUrl');
-      const copyBtn = document.getElementById('builderCopyBtn');
-      const dockCountText = document.getElementById('dockCountText');
-      const dockStatus = document.getElementById('dockStatus');
-      const dockUrlBtn = document.getElementById('dockUrlBtn');
-      const dockMoreBtn = document.getElementById('dockMoreBtn');
 
       const unit = LANG === 'da' ? 'v' : 't';
-      document.querySelectorAll('#connectWizard [data-builder-mode]').forEach((btn) => {
-        const mode = btn.getAttribute('data-builder-mode');
-        btn.classList.toggle('on', mode === st.effectiveMode);
-        if (mode === 'compact') btn.textContent = dict.wizCompactTitle;
-        else if (mode === 'direct') btn.textContent = dict.builderModeDirect;
-      });
       if (compactBtn) {
         compactBtn.classList.toggle('on', st.effectiveMode === 'compact');
         compactBtn.textContent = dict.builderModeCompact;
@@ -6188,37 +6019,38 @@ ${pubTilesHtml}
         directBtn.classList.toggle('on', st.effectiveMode === 'direct');
         directBtn.textContent = dict.builderModeDirect + ' (' + st.directTools + unit + ')';
       }
-      if (dockMoreBtn) {
-        dockMoreBtn.setAttribute('aria-label', dict.builderMoreAria);
-      }
 
       let tier = 'lean';
       if (st.modCount === 0) tier = 'good';
       else if (st.effectiveMode === 'compact' || st.effectiveTools <= 25) tier = 'lean';
       else if (st.effectiveTools <= 40) tier = 'good';
       else tier = 'heavy';
-      const statusText =
-        tier === 'lean' ? dict.builderStatusLean : tier === 'good' ? dict.builderStatusGood : dict.builderStatusHeavy;
 
-      if (dockCountText) {
-        dockCountText.textContent = st.modCount + ' ' + dict.builderSelectedWord;
-      }
-      if (dockStatus) {
-        dockStatus.className = 'dock-status' + (tier === 'lean' ? '' : ' ' + tier);
-        dockStatus.textContent = st.modCount === 0 ? '—' : statusText;
-      }
-      if (dockUrlBtn) {
-        const shortUrl = st.url ? st.url.replace(/^https?:\\/\\//, '') : dict.builderEmptyTitle;
-        dockUrlBtn.textContent = shortUrl;
-        dockUrlBtn.title = st.url || dict.builderEmptyTitle;
-        if (shouldFlashUrl && st.url && (st.url !== prevUrl || shouldFlashUrl === 'force')) {
-          flashEl(dockUrlBtn, 'flash');
-        }
-      }
+      const statusText =
+        st.modCount === 0
+          ? '—'
+          : tier === 'lean'
+            ? dict.builderStatusLean
+            : tier === 'good'
+              ? dict.builderStatusGood
+              : dict.builderStatusHeavy;
+
+      const tipText =
+        st.modCount === 0
+          ? dict.builderEmptySub
+          : st.effectiveMode === 'compact'
+            ? dict.builderCompactTip
+            : tier === 'heavy'
+              ? dict.builderHeavyTip
+              : dict.builderDirectTip;
 
       if (badge) {
         badge.className = 'budget-badge' + (tier === 'lean' ? '' : ' ' + tier);
         badge.textContent = statusText;
+      }
+      if (tipPop) tipPop.textContent = tipText;
+      if (heavyNudge) {
+        heavyNudge.hidden = !(st.modCount > 0 && st.effectiveMode === 'direct' && tier === 'heavy');
       }
       if (statsEl) {
         if (st.modCount === 0) {
@@ -6234,49 +6066,11 @@ ${pubTilesHtml}
         const pct = st.modCount === 0 ? 0 : Math.max(6, Math.min(100, Math.round((st.effectiveTools / 61) * 100)));
         fill.style.width = pct + '%';
       }
-      if (tipEl) {
-        tipEl.textContent = '';
-        if (st.modCount === 0) {
-          tipEl.textContent = dict.builderEmptySub;
-        } else if (st.effectiveMode === 'compact') {
-          tipEl.textContent = dict.builderCompactTip;
-        } else if (tier === 'heavy') {
-          tipEl.appendChild(document.createTextNode(dict.builderHeavyTip + ' '));
-          const nudge = document.createElement('button');
-          nudge.type = 'button';
-          nudge.className = 'mode-nudge-btn';
-          nudge.setAttribute('data-builder-mode', 'compact');
-          nudge.textContent = dict.builderSwitchCompact;
-          tipEl.appendChild(nudge);
-        } else {
-          tipEl.textContent = dict.builderDirectTip;
-        }
-      }
-      if (urlEl) {
-        urlEl.textContent = st.url || '—';
-        if (shouldFlashUrl && st.url && (st.url !== prevUrl || shouldFlashUrl === 'force')) {
-          flashEl(urlEl, 'flash');
-        }
-      }
-      if (copyBtn) {
-        copyBtn.disabled = st.modCount === 0;
-      }
 
-      // Sync Wizard Custom slide summary + Continue button
-      const wizCountEl = document.getElementById('wizCustomCount');
-      if (wizCountEl) {
-        if (st.modCount === 0) {
-          wizCountEl.textContent = dict.builderEmptyTitle;
-        } else if (st.effectiveMode === 'compact') {
-          wizCountEl.textContent = st.modCount + ' ' + modWord + ' · ' + dict.wizCompactTitle;
-        } else {
-          wizCountEl.textContent = st.modCount + ' ' + modWord + ' · ' + st.directTools + ' ' + toolWordDirect;
-        }
-      }
       const wizNextBtn = document.getElementById('wizCustomNextBtn');
       if (wizNextBtn) wizNextBtn.disabled = st.modCount === 0;
 
-      // Sync Wizard Connect slide edition badge + live URL
+      // Sync Wizard Connect slide edition badge, cost, verdict + hover explainer + live URL
       const edBadge = document.getElementById('wizEditionBadge');
       if (edBadge) {
         if (st.isAll && st.effectiveMode === 'compact') {
@@ -6291,6 +6085,16 @@ ${pubTilesHtml}
           edBadge.textContent = dict.builderEmptyTitle;
         }
       }
+      const connCost = document.getElementById('wizConnectCost');
+      if (connCost) connCost.textContent = st.modCount > 0 ? formatTokensShort(st.estTokens) : '';
+      const connBadge = document.getElementById('wizConnectBadge');
+      if (connBadge) {
+        connBadge.className = 'budget-badge' + (tier === 'lean' ? '' : ' ' + tier);
+        connBadge.textContent = statusText;
+      }
+      const connTip = document.getElementById('wizConnectTip');
+      if (connTip) connTip.textContent = tipText;
+
       const heroUrlEl = document.getElementById('mcpUrl');
       if (heroUrlEl && st.url) {
         heroUrlEl.textContent = st.url;
@@ -6301,26 +6105,7 @@ ${pubTilesHtml}
       renderClientSetup(false);
     }
 
-    let dockInServices = false;
-    function syncDockVisibility() {
-      const dock = document.getElementById('urlDock');
-      const pop = document.getElementById('dockPopover');
-      if (!dock) return;
-      const popOpen = Boolean(pop && !pop.hidden);
-      dock.classList.toggle('visible', dockInServices || popOpen);
-    }
-
-    function setDockPopoverOpen(open, restoreFocus) {
-      const pop = document.getElementById('dockPopover');
-      const moreBtn = document.getElementById('dockMoreBtn');
-      if (!pop || !moreBtn) return;
-      pop.hidden = !open;
-      moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      syncDockVisibility();
-      if (!open && restoreFocus) moreBtn.focus();
-    }
-
-    function togglePubMod(mod, skipTileFlash, fromServices) {
+    function togglePubMod(mod, skipTileFlash) {
       if (!mod || PUB_SERVICES.indexOf(mod) === -1) return;
       const turningOn = !selectedPubMods.has(mod);
       if (turningOn) selectedPubMods.add(mod);
@@ -6332,27 +6117,20 @@ ${pubTilesHtml}
         builderModePref = 'auto';
       }
       if (!skipTileFlash) {
-        const tile = document.querySelector('#pubGrid .svc-pick[data-pub-mod="' + mod + '"]');
+        const tile = document.querySelector('#wizModGrid .svc-pick[data-pub-mod="' + mod + '"]');
         if (tile) {
           tile.classList.remove('flash-on', 'flash-off');
           void tile.offsetWidth;
           tile.classList.add(turningOn ? 'flash-on' : 'flash-off');
         }
-        const chip = document.querySelector('#wizModGrid .wiz-mod-chip[data-wiz-mod="' + mod + '"]');
-        if (chip && turningOn) flashEl(chip, 'flash-on');
-      }
-      if (fromServices) {
-        dockInServices = true;
-        syncDockVisibility();
       }
       renderBuilder('force');
     }
 
-    function applyBundlePreset(preset, fromServices) {
+    function applyBundlePreset(preset) {
       selectedPubMods.clear();
       if (preset === 'all-compact') {
         PUB_SERVICES.forEach((m) => selectedPubMods.add(m));
-        wizardEdition = 'compact';
         builderModePref = 'compact';
       } else if (PUB_BUNDLES[preset]) {
         PUB_BUNDLES[preset].forEach((m) => selectedPubMods.add(m));
@@ -6361,14 +6139,10 @@ ${pubTilesHtml}
       } else {
         return;
       }
-      if (fromServices) {
-        dockInServices = true;
-        syncDockVisibility();
-      }
       renderBuilder('force');
       let idx = 0;
-      document.querySelectorAll('#pubGrid .svc-pick[data-pub-mod], #wizModGrid .wiz-mod-chip[data-wiz-mod]').forEach((el) => {
-        const mod = el.getAttribute('data-pub-mod') || el.getAttribute('data-wiz-mod');
+      document.querySelectorAll('#wizModGrid .svc-pick[data-pub-mod]').forEach((el) => {
+        const mod = el.getAttribute('data-pub-mod');
         if (mod && selectedPubMods.has(mod)) {
           const delay = Math.min(idx * 12, 180);
           idx++;
@@ -6377,78 +6151,28 @@ ${pubTilesHtml}
       });
     }
 
-    function clearPubSelection(fromServices) {
+    function clearPubSelection() {
       if (selectedPubMods.size === 0) {
-        applyBundlePreset('all-compact', fromServices);
+        applyBundlePreset('all-compact');
         return;
       }
       selectedPubMods.clear();
       wizardEdition = 'custom';
       builderModePref = 'auto';
-      if (fromServices) {
-        dockInServices = true;
-        syncDockVisibility();
-      }
       renderBuilder(false);
     }
 
     function setBuilderMode(mode) {
       if (mode !== 'compact' && mode !== 'direct') return;
       builderModePref = mode;
-      if (selectedPubMods.size === PUB_SERVICES.length) {
+      if (selectedPubMods.size === PUB_SERVICES.length && wizardSlide !== 'custom') {
         wizardEdition = mode === 'compact' ? 'compact' : 'full';
       }
       renderBuilder('force');
     }
 
-    function copyBuilderUrl() {
-      const st = computeBuilderState();
-      if (!st.url) return;
-      const btn = document.getElementById('builderCopyBtn');
-      copyText(st.url, COPY[LANG].builderCopiedCustom || COPY[LANG].copiedUrl, btn);
-      if (btn) {
-        btn.textContent = '✓ ' + COPY[LANG].copiedGeneric;
-        clearTimeout(window._bc);
-        window._bc = setTimeout(() => {
-          btn.textContent = COPY[LANG].copyUrl;
-        }, 1800);
-      }
-    }
-
     function resolveSnippetCode(rawCode) {
       return String(rawCode || '').split(MCP_URL).join(activeMcpUrl);
-    }
-
-    function syncMobileServicesToggle() {
-      const grid = document.getElementById('pubGrid');
-      const toggle = document.getElementById('pubMobileToggle');
-      if (!grid || !toggle) return;
-      const isAll = activeServiceCat === 'all';
-      grid.classList.toggle('mobile-collapsed', isAll && !pubMobileExpanded);
-      toggle.classList.toggle('show-on-mobile', isAll);
-      toggle.setAttribute('aria-expanded', pubMobileExpanded ? 'true' : 'false');
-      toggle.textContent = pubMobileExpanded ? COPY[LANG].svcShowLess : COPY[LANG].svcShowAll;
-    }
-
-    function filterPublicServices(cat) {
-      activeServiceCat = cat || 'all';
-      document.querySelectorAll('.svc-filter[data-filter]').forEach((btn) => {
-        const on = btn.getAttribute('data-filter') === activeServiceCat;
-        btn.classList.toggle('on', on);
-        btn.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      document.querySelectorAll('#pubGrid .svc-btn[data-cat]').forEach((btn) => {
-        const match = activeServiceCat === 'all' || btn.getAttribute('data-cat') === activeServiceCat;
-        btn.hidden = !match;
-      });
-      const suggest = document.getElementById('pubSuggestTile');
-      if (suggest) suggest.hidden = activeServiceCat !== 'all';
-      syncMobileServicesToggle();
-    }
-
-    function toggleMobileServices() {
-      pubMobileExpanded = !pubMobileExpanded;
-      syncMobileServicesToggle();
     }
 
     function getActiveClient() {
@@ -6532,13 +6256,8 @@ ${pubTilesHtml}
       copyText(resolveSnippetCode(sn.code), sn.toast || COPY[LANG].copiedGeneric, btn);
     }
 
-    function openClientSetup(id, fromDock) {
+    function openClientSetup(id) {
       selectClientTab(id, true);
-      if (fromDock) {
-        goToWizardSlide('connect', 'next');
-        const wiz = document.getElementById('connectWizard');
-        if (wiz) wiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
     }
 
     function getShareUrl() {
@@ -6584,7 +6303,6 @@ ${pubTilesHtml}
       });
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
-      syncMobileServicesToggle();
       syncShareLinks();
       if (typeof renderWorkflowGrid === 'function') renderWorkflowGrid();
       if (typeof renderBuilder === 'function') renderBuilder(false);
@@ -7739,6 +7457,7 @@ ${pubTilesHtml}
         }
 
         if (target.closest('#wizEditModsBtn')) {
+          wizardEdition = 'custom';
           goToWizardSlide('custom', 'prev');
           return;
         }
@@ -7748,17 +7467,9 @@ ${pubTilesHtml}
           return;
         }
 
-        const wizModChip = target.closest('[data-wiz-mod]');
-        if (wizModChip) {
-          togglePubMod(wizModChip.getAttribute('data-wiz-mod'), false, false);
-          return;
-        }
-
         const pillBtn = target.closest('[data-client-pill]');
         if (pillBtn) {
-          const fromDock = Boolean(pillBtn.closest('#urlDock'));
-          if (fromDock) setDockPopoverOpen(false, false);
-          openClientSetup(pillBtn.getAttribute('data-client-pill'), fromDock);
+          openClientSetup(pillBtn.getAttribute('data-client-pill'));
           return;
         }
 
@@ -7774,43 +7485,21 @@ ${pubTilesHtml}
           return;
         }
 
-        if (target.closest('#dockMoreBtn') || target.closest('#dockUrlBtn')) {
-          const pop = document.getElementById('dockPopover');
-          setDockPopoverOpen(Boolean(pop && pop.hidden), false);
-          return;
-        }
-
-        if (!target.closest('#urlDock')) {
-          const pop = document.getElementById('dockPopover');
-          if (pop && !pop.hidden) setDockPopoverOpen(false, false);
-        }
-
         const presetBtn = target.closest('[data-bundle-preset]');
         if (presetBtn) {
-          applyBundlePreset(presetBtn.getAttribute('data-bundle-preset'), Boolean(presetBtn.closest('#services')));
+          applyBundlePreset(presetBtn.getAttribute('data-bundle-preset'));
           return;
         }
 
         const clearBtn = target.closest('#builderClearBtn, [data-clear-mods]');
         if (clearBtn) {
-          clearPubSelection(Boolean(clearBtn.closest('#services')));
+          clearPubSelection();
           return;
         }
 
         const modeBtn = target.closest('[data-builder-mode]');
         if (modeBtn) {
           setBuilderMode(modeBtn.getAttribute('data-builder-mode'));
-          return;
-        }
-
-        if (target.closest('#builderCopyBtn')) {
-          copyBuilderUrl();
-          return;
-        }
-
-        const filterBtn = target.closest('.svc-filter[data-filter]');
-        if (filterBtn) {
-          filterPublicServices(filterBtn.getAttribute('data-filter'));
           return;
         }
 
@@ -7829,18 +7518,13 @@ ${pubTilesHtml}
 
         const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
         if (pubPickTile) {
-          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false, true);
+          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
           return;
         }
 
         const svcBtn = target.closest('[data-service]');
         if (svcBtn) {
           openService(svcBtn.getAttribute('data-service'));
-          return;
-        }
-
-        if (target.closest('#pubMobileToggle')) {
-          toggleMobileServices();
           return;
         }
 
@@ -7888,37 +7572,15 @@ ${pubTilesHtml}
       });
 
       document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape') {
-          const pop = document.getElementById('dockPopover');
-          if (pop && !pop.hidden) {
-            setDockPopoverOpen(false, true);
-            return;
-          }
-        }
         if (ev.key !== ' ' && ev.key !== 'Enter') return;
         const target = ev.target instanceof Element ? ev.target : null;
         if (!target || target.closest('button, a')) return;
         const pubPickTile = target.closest('.svc-pick[data-pub-mod]');
         if (pubPickTile) {
           ev.preventDefault();
-          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false, true);
+          togglePubMod(pubPickTile.getAttribute('data-pub-mod'), false);
         }
       });
-
-      const pubCard = document.getElementById('pubCard');
-      if (pubCard && typeof IntersectionObserver !== 'undefined') {
-        const io = new IntersectionObserver(
-          (entries) => {
-            dockInServices = Boolean(entries[0] && entries[0].isIntersecting);
-            syncDockVisibility();
-          },
-          { threshold: 0.04 },
-        );
-        io.observe(pubCard);
-      } else {
-        dockInServices = true;
-        syncDockVisibility();
-      }
 
       renderBuilder(false);
     })();
