@@ -2821,6 +2821,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.doesNotMatch(enHtml, /id="pubCard"/);
     assert.match(enHtml, /id="proofStrip"/);
     assert.match(enHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Details ↓</);
+    assert.match(enHtml, /id="statsHeading"[^>]*data-i18n="statsH2">Live stats</);
     assert.match(enHtml, /0 bytes user data/);
     assert.match(enHtml, /1\. Choose your DK-MCP edition/);
     assert.match(enHtml, /2\. Add personal accounts — 100% local/);
@@ -2855,6 +2856,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
     assert.match(daHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Detaljer ↓</);
+    assert.match(daHtml, /id="statsHeading"[^>]*data-i18n="statsH2">Live statistik</);
     assert.match(daHtml, /0 bytes brugerdata/);
     assert.match(daHtml, /1\. Vælg DK-MCP-udgave/);
     assert.match(daHtml, /2\. Tilføj personlige konti — 100 % lokalt/);

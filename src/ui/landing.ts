@@ -94,6 +94,7 @@ interface LandingCopy {
   hzPrevAria: string;
   hzNextAria: string;
   statsKicker: string;
+  statsH2: string;
   statsCallsLabel: string;
   statsCallsSinceBoot: string;
   statsCallsAllTime: string;
@@ -569,6 +570,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       hzPrevAria: 'Previous example',
       hzNextAria: 'Next example',
       statsKicker: 'Public MCP counter · Zero tracking',
+      statsH2: 'Live stats',
       statsCallsLabel: 'Public tool calls',
       statsCallsSinceBoot: 'since last restart',
       statsCallsAllTime: 'total served',
@@ -1922,6 +1924,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       hzPrevAria: 'Forrige eksempel',
       hzNextAria: 'Næste eksempel',
       statsKicker: 'Offentlig MCP-tæller · Ingen sporing',
+      statsH2: 'Live statistik',
       statsCallsLabel: 'Offentlige kald',
       statsCallsSinceBoot: 'siden seneste genstart',
       statsCallsAllTime: 'i alt betjent',
@@ -6228,6 +6231,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
     /* Zero-Tracking Public MCP Counter & Fun Facts */
     .stats-section { margin-top: 56px; }
+    .stats-section h2 { margin-bottom: 18px; }
     .stats-card {
       background: var(--surface-soft);
       border: 1px solid var(--line);
@@ -6704,8 +6708,9 @@ ${pubTilesHtml}
       </div>
     </section>
 
-    <section class="stats-section" id="stats">
+    <section class="stats-section" id="stats" aria-labelledby="statsHeading">
       <div class="section-kicker" data-i18n="statsKicker">${c.statsKicker}</div>
+      <h2 id="statsHeading" data-i18n="statsH2">${c.statsH2}</h2>
       <div class="stats-card" id="statsCard">
         <div class="stats-grid">
           <div class="stats-tile">
