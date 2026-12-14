@@ -174,6 +174,7 @@ npx @anthropic-ai/mcpb pack
 | `budget_audit` | [`skills/oekonomitjek`](skills/oekonomitjek/SKILL.md) | **Økonomi- & rentetjek**: Enable Banking PSD2 balances, spending & subscriptions + DST CPI inflation + live DKK mortgage & district heating benchmarks |
 | `kids_week_prep` | [`skills/boerneuge`](skills/boerneuge/SKILL.md) | **Børneuge & pakkeliste**: Aula school/daycare calendar & messages + Holdsport practices & RSVPs + Danish holidays/week + DMI rain/wind/pollen gear checklist |
 | `declutter_and_sell` | [`skills/ryd-op-saelg`](skills/ryd-op-saelg/SKILL.md) | **Ryd op, prissæt & sælg**: Danish retail vs. DBA/GulogGratis used value + local approval-gated DBA ad drafts + 10-fraction waste sorting & nearest Genbrugsplads |
+| `crosslist_and_sync` | [`skills/saelg-paa-tvaers`](skills/saelg-paa-tvaers/SKILL.md) | **Sælg på tværs & fjern solgte**: Fair DKK pricing + approval-gated DBA publishing + tailored copy for Vinted, Facebook Marketplace & GulogGratis + sold-sync delist routine |
 | `dk_week_overview` | [`skills/dk-ugeplan`](skills/dk-ugeplan/SKILL.md) | **Min danske uge**: Aula, Holdsport, DBA messages/ads, DMI weather & Elpriser in one calm Danish weekly briefing |
 | — | [`skills/dk-tjek`](skills/dk-tjek/SKILL.md) | **Tjek før du handler**: Quick vet of a Danish company/håndværker via CVR + Adressevælger, or a DBA fair-price check |
 
@@ -197,7 +198,7 @@ node dist/index.js serve-http --port 3000
 - `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr`) — Curated lean topic bundles (11–18 tools each, covering all 33 modules) and custom module filtering
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
-- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 29 portable playbooks)
+- `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 30 portable playbooks)
 - `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
 - `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with interactive module URL builder, Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
 - `GET /status.json` — Cached automated live verification snapshot across all 33 public Danish sources, split by reliability tier (**23 official open APIs** + **10 commercial sites**)

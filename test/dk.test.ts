@@ -588,7 +588,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     ]) {
       assert.ok(discovery.prompts.includes(expectedPrompt), `missing public prompt ${expectedPrompt}`);
     }
-    for (const localOnly of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell']) {
+    for (const localOnly of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell', 'crosslist_and_sync']) {
       assert.ok(!discovery.prompts.includes(localOnly), `public discovery must not include local prompt ${localOnly}`);
     }
 
@@ -701,7 +701,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     for (const expected of discovery.prompts) {
       assert.match(promptsBody, new RegExp(`"${expected}"`), `missing public prompt ${expected}`);
     }
-    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit|kids_week_prep|declutter_and_sell/);
+    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit|kids_week_prep|declutter_and_sell|crosslist_and_sync/);
 
     // Verify background hydration header is NOT counted, while /install.sh IS counted
     const bgRes = await fetch(`${base}/mcp`, {
@@ -1202,7 +1202,7 @@ test('BoligClient parses postcode rental medians and fetches live mortgage rates
   assert.equal(est.totalWithExpenseNetDkk, est.netMonthlyDkk + 3500);
 });
 
-test('all 29 portable SKILL.md files exist with valid YAML frontmatter', () => {
+test('all 30 portable SKILL.md files exist with valid YAML frontmatter', () => {
   const slugs = [
     'boligtjek',
     'biltjek',
@@ -1231,6 +1231,7 @@ test('all 29 portable SKILL.md files exist with valid YAML frontmatter', () => {
     'oekonomitjek',
     'boerneuge',
     'ryd-op-saelg',
+    'saelg-paa-tvaers',
     'dk-ugeplan',
     'dk-tjek',
   ];
@@ -1306,7 +1307,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const skillsIdx = (await skillsIdxRes.json()) as {
       skills: { name: string; type: string; url: string; digest: string; description: string }[];
     };
-    assert.equal(skillsIdx.skills.length, 29, 'should publish all 29 bundled skills');
+    assert.equal(skillsIdx.skills.length, 30, 'should publish all 30 bundled skills');
     for (const s of skillsIdx.skills) {
       assert.equal(s.type, 'skill-md');
       assert.match(s.url, /^https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/[a-z0-9-]+\/SKILL\.md$/);
@@ -3050,7 +3051,7 @@ test('all 10 new cross-service tool flows execute cleanly via MCP prompts/get (p
   await Promise.all([localServer.connect(locServerTx), locClient.connect(locClientTx)]);
   try {
     const locPrompts = (await locClient.listPrompts()).prompts.map((p) => p.name);
-    for (const expected of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell', 'smart_buy_check']) {
+    for (const expected of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell', 'crosslist_and_sync', 'smart_buy_check']) {
       assert.ok(locPrompts.includes(expected), `missing local prompt ${expected}`);
     }
     const kidsRes = await locClient.getPrompt({ name: 'kids_week_prep', arguments: { place: 'Aarhus' } });
@@ -3060,6 +3061,21 @@ test('all 10 new cross-service tool flows execute cleanly via MCP prompts/get (p
     const sellRes = await locClient.getPrompt({ name: 'declutter_and_sell', arguments: { items: 'iPad Air, defekt brødrister', cityOrZip: '2500 Valby' } });
     const sellText = sellRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
     assert.match(sellText, /priser_search.*dba_price_check.*affald_sort.*genbrugsplads_search.*dba_draft_ad/s);
+
+    const crossRes = await locClient.getPrompt({
+      name: 'crosslist_and_sync',
+      arguments: { mode: 'sync', item: 'jakke solgt på Vinted' },
+    });
+    const crossText = crossRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    assert.match(crossText, /Sælg på tværs.*Vinted.*Facebook Marketplace.*dba_my_ads.*dba_ad_action/s);
+    assert.match(crossText, /Focus on Mode B/);
+
+    const enLanding = renderLandingHtml({ version: '1.0.0', lang: 'en', explicitLang: 'en' });
+    assert.match(enLanding, /crosslist_and_sync/);
+    assert.match(enLanding, /Cross-list &amp; sync sold items|Cross-list & sync sold items/);
+    const daLanding = renderLandingHtml({ version: '1.0.0', lang: 'da', explicitLang: 'da' });
+    assert.match(daLanding, /crosslist_and_sync/);
+    assert.match(daLanding, /Sælg på tværs &amp; fjern solgte|Sælg på tværs & fjern solgte/);
   } finally {
     await locClient.close();
     await localServer.close();
@@ -3079,7 +3095,7 @@ test('audit regressions: compact prompts, granular write flags, env aliases, and
   await Promise.all([compactServer.connect(sTx), client.connect(cTx)]);
   try {
     const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
-    for (const expected of ['dk_week_overview', 'sell_item', 'triage_messages', 'kids_week_prep', 'smart_buy_check']) {
+    for (const expected of ['dk_week_overview', 'sell_item', 'triage_messages', 'kids_week_prep', 'crosslist_and_sync', 'smart_buy_check']) {
       assert.ok(prompts.includes(expected), `compact local server missing prompt ${expected}`);
     }
   } finally {
