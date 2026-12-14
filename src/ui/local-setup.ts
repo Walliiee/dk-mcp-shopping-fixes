@@ -880,14 +880,14 @@ export function createLocalSetupApp(port: number): Server {
         { name: 'svoemmehal', ready: true, detail: da ? 'Offentlig · 104+ svømmehaller' : 'Public · 104+ swimming pools' },
         {
           name: 'facebook',
-          ready: Boolean(fbProfile),
+          ready: true,
           detail: fbProfile
             ? da
-              ? 'Eksperimentel · Lokal browser-profil gemt (tilvalg)'
-              : 'Experimental · Local browser profile saved (opt-in)'
+              ? 'Eksperimentel · Fuld tilstand klar (lokal browser-profil gemt)'
+              : 'Experimental · Full mode ready (local browser profile saved)'
             : da
-              ? 'Eksperimentel · Lokal browser (tilvalg · `dk-mcp fb-test`)'
-              : 'Experimental · Local browser (opt-in · `dk-mcp fb-test`)',
+              ? 'Eksperimentel · Opslag klar (uden login) · `dk-mcp login facebook` for Fuld tilstand'
+              : 'Experimental · Lookup ready (no login) · `dk-mcp login facebook` for Full mode',
         },
       ];
       json(res, 200, {

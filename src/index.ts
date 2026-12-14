@@ -10,10 +10,15 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (23 Danish mod
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
   dk-mcp setup [--services a,b]     configure Claude Desktop from CLI
                [--write] [--npx]
-  dk-mcp login <dba|aula|facebook>  log in locally (DBA browser, Aula MitID, or optional FB profile)
+  dk-mcp login <dba|aula|facebook>  log in locally (DBA browser, Aula MitID, or FB Full mode profile)
   dk-mcp logout <dba|aula|bank|facebook>  delete saved encrypted session/tokens or local FB profile
   dk-mcp fb-test <query> [--city copenhagen] [--logged-out] [--headful]
-                                    test local Facebook Marketplace search directly from this machine
+                                    test local Facebook Marketplace lookup search directly
+  dk-mcp fb-my-ads [--status all|active|sold] [--headful]
+                                    test listing your own Facebook Marketplace ads (Full mode)
+  dk-mcp fb-draft --title "..." --price 500 [--condition good] [--category "..."]
+                  [--description "..."] [--photo path.jpg]
+                                    test visible-browser assisted ad draft handoff (never auto-publishes)
   dk-mcp status                     show local login & configuration status for all services
   dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
   dk-mcp check-live [--modules a,b] run live smoke checks across all 19 public Danish modules
@@ -128,6 +133,74 @@ async function main(args: string[]): Promise<number> {
       } finally {
         await client.close();
       }
+    }
+
+    case 'fb-my-ads': {
+      const { FacebookMarketplaceClient } = await import('./modules/facebook/browser.js');
+      const statusRaw = (flagValue(rest, '--status') ?? 'all').toLowerCase();
+      const status = (['all', 'active', 'sold', 'pending', 'draft'].includes(statusRaw) ? statusRaw : 'all') as
+        | 'all'
+        | 'active'
+        | 'sold'
+        | 'pending'
+        | 'draft';
+      const limitArg = flagValue(rest, '--limit');
+      const headful = rest.includes('--headful');
+      const client = new FacebookMarketplaceClient();
+      try {
+        const res = await client.getMyAds({ status, limit: limitArg ? Number(limitArg) : 25, headful });
+        process.stdout.write(`Your Facebook Marketplace ads (filter: ${status}) -> ${res.items.length} listing(s)\n\n`);
+        for (const ad of res.items) {
+          const price = ad.formattedPrice ?? (ad.price !== undefined ? `${ad.price} ${ad.currency}` : '?');
+          process.stdout.write(
+            `- ${ad.title} | ${price} | ${ad.status.toUpperCase()}${ad.clicks !== undefined ? ` | ${ad.clicks} clicks` : ''}\n  ID: ${ad.id} · ${ad.url}\n`,
+          );
+        }
+        return 0;
+      } finally {
+        await client.close();
+      }
+    }
+
+    case 'fb-draft': {
+      const title = flagValue(rest, '--title');
+      const priceArg = flagValue(rest, '--price');
+      if (!title || priceArg === undefined) {
+        process.stderr.write(
+          'Usage: dk-mcp fb-draft --title "..." --price 500 [--condition new|like_new|good|fair] [--category "..."] [--description "..."] [--location "..."] [--photo path.jpg]\n',
+        );
+        return 2;
+      }
+      const price = Number(priceArg);
+      const conditionRaw = flagValue(rest, '--condition')?.toLowerCase();
+      const condition =
+        conditionRaw && ['new', 'like_new', 'good', 'fair'].includes(conditionRaw)
+          ? (conditionRaw as 'new' | 'like_new' | 'good' | 'fair')
+          : undefined;
+      const category = flagValue(rest, '--category');
+      const description = flagValue(rest, '--description');
+      const location = flagValue(rest, '--location');
+      const photos: string[] = [];
+      for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === '--photo' && rest[i + 1]) photos.push(rest[i + 1]!);
+      }
+      const { FacebookMarketplaceClient } = await import('./modules/facebook/browser.js');
+      const client = new FacebookMarketplaceClient();
+      process.stderr.write('Opening visible Facebook Marketplace Create Item window (will NOT click Publish)...\n');
+      const res = await client.draftAd(
+        { title, price, condition, category, description, location, photos },
+        { waitForClose: true },
+      );
+      process.stdout.write(
+        [
+          `Draft session closed (${res.url})`,
+          `  Pre-filled: ${res.filled.length ? res.filled.join(', ') : 'none'}`,
+          res.needsManual.length ? `  Manual:     ${res.needsManual.join(', ')}` : undefined,
+        ]
+          .filter(Boolean)
+          .join('\n') + '\n',
+      );
+      return 0;
     }
 
     case 'login': {

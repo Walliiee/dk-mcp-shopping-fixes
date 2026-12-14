@@ -91,7 +91,7 @@ export function isTruthyEnv(value: string | undefined): boolean {
 }
 
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (service === 'bank' || service === 'facebook' || (PUBLIC_SERVICES.includes(service) && service !== 'dba')) {
+  if (service === 'bank' || (PUBLIC_SERVICES.includes(service) && service !== 'dba')) {
     return false;
   }
   if (isTruthyEnv(env.DK_ENABLE_WRITE)) return true;
@@ -104,6 +104,8 @@ export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = pr
       return Boolean((env.HOLDSPORT_ENABLE_WRITE ?? '').trim()) && !/^(0|false|no|off)$/i.test((env.HOLDSPORT_ENABLE_WRITE ?? '').trim());
     case 'nemlig':
       return isTruthyEnv(env.NEMLIG_ENABLE_WRITE);
+    case 'facebook':
+      return isTruthyEnv(env.FACEBOOK_ENABLE_WRITE);
     default:
       return false;
   }

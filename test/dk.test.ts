@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -37,10 +37,13 @@ import {
   extractJsonScripts,
   extractMarketplaceListingDetail,
   extractMarketplaceListings,
+  extractMySellingListings,
+  formatFbCondition,
   normalizeMarketplaceItemUrl,
   parseGraphqlBody,
   parsePriceAmount,
   resolveDkCitySlug,
+  validateLocalPhotoPaths,
 } from '../src/modules/facebook/parser.js';
 import { registerFacebookTools } from '../src/modules/facebook/tools.js';
 import { FolketingetClient } from '../src/modules/folketinget/client.js';
@@ -267,14 +270,14 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
       [...ALL_SERVICES],
     );
     assert.match(data.services.find((s) => s.name === 'svoemmehal')!.detail, /Public · 104\+ swimming pools/);
-    assert.match(data.services.find((s) => s.name === 'facebook')!.detail, /Experimental · Local browser/);
+    assert.match(data.services.find((s) => s.name === 'facebook')!.detail, /Experimental · (Lookup|Full mode) ready/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
     assert.equal(stDa.status, 200);
     const dataDa = (await stDa.json()) as { services: { name: string; detail: string }[] };
     assert.equal(dataDa.services.length, ALL_SERVICES.length);
     assert.match(dataDa.services.find((s) => s.name === 'svoemmehal')!.detail, /Offentlig · 104\+ svømmehaller/);
-    assert.match(dataDa.services.find((s) => s.name === 'facebook')!.detail, /Eksperimentel · Lokal browser/);
+    assert.match(dataDa.services.find((s) => s.name === 'facebook')!.detail, /Eksperimentel · (Opslag|Fuld tilstand) klar/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
@@ -1719,7 +1722,7 @@ test('runPublicHttp binds dual-stack by default so both IPv4 127.0.0.1 and IPv6 
   }
 });
 
-test('facebook marketplace config is strictly opt-in, read-only, and never exposed on public server', async () => {
+test('facebook marketplace config is opt-in, write-gated, and never exposed on public server', async () => {
   const defaults = parseEnabledServices(undefined);
   assert.equal(defaults.has('facebook'), false);
 
@@ -1730,40 +1733,52 @@ test('facebook marketplace config is strictly opt-in, read-only, and never expos
   const viaEnv = parseEnabledServices(undefined, { DK_ENABLE_FACEBOOK: '1' });
   assert.equal(viaEnv.has('facebook'), true);
 
-  assert.equal(isWriteEnabled('facebook', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('facebook', {}), false);
+  assert.equal(isWriteEnabled('facebook', { FACEBOOK_ENABLE_WRITE: '1' }), true);
+  assert.equal(isWriteEnabled('facebook', { DK_ENABLE_WRITE: '1' }), true);
 
   // Public server must never register any fb_marketplace_* tool
   const publicTools = await listPublicToolNames();
   assert.ok(publicTools.every((t) => !t.startsWith('fb_marketplace_')));
 
-  // Local server without opt-in must not register fb_marketplace_* tools
-  const serverDefault = createServer({ env: {} });
-  const [c1, s1] = InMemoryTransport.createLinkedPair();
-  await serverDefault.connect(s1);
-  const client1 = new Client({ name: 'test-fb-default', version: '0.0.0' });
-  await client1.connect(c1);
-  try {
-    const { tools } = await client1.listTools();
-    assert.ok(!tools.some((t) => t.name.startsWith('fb_marketplace_')));
-  } finally {
-    await client1.close();
-    await serverDefault.close();
+  async function listFbTools(env: NodeJS.ProcessEnv): Promise<string[]> {
+    const server = createServer({ env });
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    await server.connect(s);
+    const client = new Client({ name: 'test-fb-tools', version: '0.0.0' });
+    await client.connect(c);
+    try {
+      const { tools } = await client.listTools();
+      return tools
+        .filter((t) => t.name.startsWith('fb_marketplace_'))
+        .map((t) => t.name)
+        .sort();
+    } finally {
+      await client.close();
+      await server.close();
+    }
   }
 
-  // Local server with DK_ENABLE_FACEBOOK=1 registers the 3 read-only tools
-  const serverOptIn = createServer({ env: { DK_ENABLE_FACEBOOK: '1' } });
-  const [c2, s2] = InMemoryTransport.createLinkedPair();
-  await serverOptIn.connect(s2);
-  const client2 = new Client({ name: 'test-fb-optin', version: '0.0.0' });
-  await client2.connect(c2);
-  try {
-    const { tools } = await client2.listTools();
-    const fbTools = tools.filter((t) => t.name.startsWith('fb_marketplace_')).map((t) => t.name).sort();
-    assert.deepEqual(fbTools, ['fb_marketplace_get_listing', 'fb_marketplace_search', 'fb_marketplace_status']);
-  } finally {
-    await client2.close();
-    await serverOptIn.close();
-  }
+  // Local server without opt-in must not register fb_marketplace_* tools
+  assert.deepEqual(await listFbTools({}), []);
+
+  // Local server with DK_ENABLE_FACEBOOK=1 (read-only) registers the 4 read tools only
+  assert.deepEqual(await listFbTools({ DK_ENABLE_FACEBOOK: '1' }), [
+    'fb_marketplace_get_listing',
+    'fb_marketplace_my_ads',
+    'fb_marketplace_search',
+    'fb_marketplace_status',
+  ]);
+
+  // Enabling FACEBOOK_ENABLE_WRITE=1 adds the 2 preview+confirm selling write tools
+  assert.deepEqual(await listFbTools({ DK_ENABLE_FACEBOOK: '1', FACEBOOK_ENABLE_WRITE: '1' }), [
+    'fb_marketplace_draft_ad',
+    'fb_marketplace_get_listing',
+    'fb_marketplace_mark_sold',
+    'fb_marketplace_my_ads',
+    'fb_marketplace_search',
+    'fb_marketplace_status',
+  ]);
 });
 
 test('facebook marketplace parser resolves Danish cities, guards URLs, and extracts listings from GraphQL & HTML JSON', () => {
@@ -1804,10 +1819,13 @@ test('facebook marketplace parser resolves Danish cities, guards URLs, and extra
   assert.equal(parsePriceAmount(undefined, 'kr. 12.500'), 12500);
   assert.equal(parsePriceAmount(undefined, '1.250 kr.'), 1250);
   assert.equal(parsePriceAmount(undefined, 'Gratis'), 0);
+  assert.equal(formatFbCondition('used_good'), 'Brugt – god stand');
+  assert.equal(formatFbCondition('used_like_new'), 'Brugt – som ny');
+  assert.equal(formatFbCondition('new'), 'Ny');
 
   const gqlNdjson =
     'for (;;);{"data":{"marketplace_search":{"feed_units":{"edges":[{"node":{"listing":{"__typename":"GroupCommerceProductItem","id":"111111111111111","marketplace_listing_title":"Christiania ladcykel med el","listing_price":{"amount":"11500","formatted_amount":"kr. 11.500","currency":"DKK"},"location":{"reverse_geocode":{"city_page":{"display_name":"København N"}}},"is_sold":false,"is_pending":false,"delivery_types":["IN_PERSON"],"primary_listing_photo":{"image":{"uri":"https://scontent.example/bike.jpg"}}}}}]}}}}\n' +
-    '{"data":{"extra":{"listing":{"id":"222222222222222","marketplace_listing_title":"Solgt cykel","listing_price":{"amount":"3000","formatted_amount":"kr. 3.000","currency":"DKK"},"is_sold":true}}}}';
+    '{"data":{"extra":{"listing":{"id":"222222222222222","marketplace_listing_title":"Solgt cykel","listing_price":{"amount":"3000","formatted_amount":"kr. 3.000","currency":"DKK"},"is_sold":true,"listing_click_count":42}}}}';
   const html = `<html><body><script type="application/json">${JSON.stringify({
     require: [
       {
@@ -1816,7 +1834,7 @@ test('facebook marketplace parser resolves Danish cities, guards URLs, and extra
           marketplace_listing_title: 'Christiania ladcykel med el',
           marketplace_listing_seller: { name: 'Anders' },
           redacted_description: { text: 'Velholdt el-ladcykel med kaleche og ekstra batteri.' },
-          condition: 'Brugt - som ny',
+          condition: 'used_like_new',
           strikethrough_price: { formatted_amount: 'kr. 13.000' },
           creation_time: 1765000000,
           listing_photos: [{ image: { uri: 'https://scontent.example/bike2.jpg' } }],
@@ -1838,10 +1856,17 @@ test('facebook marketplace parser resolves Danish cities, guards URLs, and extra
 
   const detail = extractMarketplaceListingDetail(payloads, '111111111111111');
   assert.ok(detail);
-  assert.equal(detail.condition, 'Brugt - som ny');
+  assert.equal(detail.condition, 'Brugt – som ny');
   assert.equal(detail.previousPrice, 'kr. 13.000');
   assert.match(detail.description ?? '', /Velholdt el-ladcykel/);
   assert.equal(detail.photos.length, 2);
+
+  const myAll = extractMySellingListings(payloads, { status: 'all' });
+  assert.equal(myAll.length, 2);
+  const mySold = extractMySellingListings(payloads, { status: 'sold' });
+  assert.equal(mySold.length, 1);
+  assert.equal(mySold[0]!.id, '222222222222222');
+  assert.equal(mySold[0]!.clicks, 42);
 
   assert.equal(detectAccessBlock('https://www.facebook.com/login/?next=...', ''), 'login_wall');
   assert.equal(detectAccessBlock('https://www.facebook.com/checkpoint/123/', ''), 'checkpoint');
@@ -1849,71 +1874,177 @@ test('facebook marketplace parser resolves Danish cities, guards URLs, and extra
   assert.equal(detectAccessBlock('https://www.facebook.com/marketplace/copenhagen/search/', '<div>Listings</div>'), null);
 });
 
-test('FacebookMarketplaceClient caches results, handles login wall clearly, and works through MCP tools', async () => {
+test('FacebookMarketplaceClient handles Lookup mode, Full mode my_ads, and preview+confirm draft/mark_sold', async () => {
   const tmpDir = mkdtempSync(join(tmpdir(), 'dk-mcp-fb-test-'));
+  const photoPath = join(tmpDir, 'bike.jpg');
+  writeFileSync(photoPath, 'fake-jpeg-bytes');
   let fetchCalls = 0;
+  let draftCalls = 0;
+  let markSoldCalls = 0;
   try {
-    const client = new FacebookMarketplaceClient({ DK_FB_PROFILE_DIR: tmpDir }, async (url, { mode }) => {
-      fetchCalls++;
-      if (url.includes('query=blocked')) {
+    // Photo validation guards
+    assert.deepEqual(validateLocalPhotoPaths([photoPath], statSync, resolve, extname), [resolve(photoPath)]);
+    assert.throws(() => validateLocalPhotoPaths([join(tmpDir, 'missing.jpg')], statSync, resolve, extname), /not found/i);
+    assert.throws(() => validateLocalPhotoPaths([join(tmpDir, 'script.sh')], statSync, resolve, extname), /Unsupported photo format/i);
+    assert.throws(
+      () => validateLocalPhotoPaths(Array.from({ length: 11 }, () => photoPath), statSync, resolve, extname),
+      /at most 10 photos/i,
+    );
+
+    const env = { DK_FB_PROFILE_DIR: tmpDir };
+    const client = new FacebookMarketplaceClient(env, {
+      fetchPage: async (url, { mode }) => {
+        fetchCalls++;
+        if (url.includes('query=blocked')) {
+          return {
+            finalUrl: 'https://www.facebook.com/login/?next=marketplace',
+            html: '<div>Log ind for at fortsætte</div>',
+            graphqlPayloads: [],
+            domFallbackListings: [],
+            usedMode: mode,
+          };
+        }
+        if (url.includes('/marketplace/you/selling')) {
+          return {
+            finalUrl: url,
+            html: `<script type="application/json">${JSON.stringify({
+              listing: {
+                id: '777777777777777',
+                marketplace_listing_title: 'Min brugte kaffemaskine',
+                listing_price: { amount: '800', formatted_amount: '800 kr', currency: 'DKK' },
+                is_sold: false,
+                listing_click_count: 19,
+              },
+            })}</script>`,
+            graphqlPayloads: [],
+            domFallbackListings: [],
+            usedMode: mode,
+          };
+        }
         return {
-          finalUrl: 'https://www.facebook.com/login/?next=marketplace',
-          html: '<div>Log ind for at fortsætte</div>',
+          finalUrl: url,
+          html: `<script type="application/json">${JSON.stringify({
+            listing: {
+              id: '555555555555555',
+              marketplace_listing_title: 'Nihola Family ladcykel',
+              listing_price: { amount: '9500', formatted_amount: 'kr. 9.500', currency: 'DKK' },
+              location: { reverse_geocode: { city: 'Aarhus' } },
+              redacted_description: { text: 'Kører perfekt, ny kæde.' },
+            },
+          })}</script>`,
           graphqlPayloads: [],
           domFallbackListings: [],
           usedMode: mode,
         };
-      }
-      return {
-        finalUrl: url,
-        html: `<script type="application/json">${JSON.stringify({
-          listing: {
-            id: '555555555555555',
-            marketplace_listing_title: 'Nihola Family ladcykel',
-            listing_price: { amount: '9500', formatted_amount: 'kr. 9.500', currency: 'DKK' },
-            location: { reverse_geocode: { city: 'Aarhus' } },
-            redacted_description: { text: 'Kører perfekt, ny kæde.' },
-          },
-        })}</script>`,
-        graphqlPayloads: [],
-        domFallbackListings: [],
-        usedMode: mode,
-      };
+      },
+      draftAd: async (input, validPhotos) => {
+        draftCalls++;
+        return {
+          url: 'https://www.facebook.com/marketplace/create/item',
+          filled: ['photos (1)', 'title', 'price', input.condition ? `condition (${input.condition})` : ''].filter(Boolean),
+          needsManual: ['category (pick in browser)'],
+          photoCount: validPhotos.length,
+          windowOpen: true,
+        };
+      },
+      markSold: async (id, url, action) => {
+        markSoldCalls++;
+        return { id, url, action, buttonClicked: 'Markér som solgt' };
+      },
     });
 
-    const first = await callSingleTool((s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }), 'fb_marketplace_search', {
-      query: 'nihola',
-      city: 'Aarhus',
-    });
+    // Lookup mode works without any login profile
+    const first = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_search',
+      { query: 'nihola', city: 'Aarhus' },
+    );
     assert.match(first, /Nihola Family ladcykel/);
     assert.match(first, /kr\. 9\.500/);
     assert.match(first, /logged-out/);
     assert.equal(fetchCalls, 1);
 
     // Second identical search hits 5-minute cache
-    const second = await callSingleTool((s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }), 'fb_marketplace_search', {
-      query: 'nihola',
-      city: 'Aarhus',
-    });
+    const second = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_search',
+      { query: 'nihola', city: 'Aarhus' },
+    );
     assert.match(second, /cached/);
     assert.equal(fetchCalls, 1);
 
     const detailOut = await callSingleTool(
-      (s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }),
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
       'fb_marketplace_get_listing',
       { urlOrId: '555555555555555' },
     );
     assert.match(detailOut, /Kører perfekt, ny kæde/);
 
-    const blocked = await callSingleTool((s) => registerFacebookTools(s, client, { DK_FB_PROFILE_DIR: tmpDir }), 'fb_marketplace_search', {
-      query: 'blocked',
-      city: 'København',
-    });
+    const blocked = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_search',
+      { query: 'blocked', city: 'København' },
+    );
     assert.match(blocked, /login wall/i);
     assert.match(blocked, /dk-mcp login facebook/);
+
+    // Full mode my_ads before login returns clear login hint
+    const noProfile = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_my_ads',
+      {},
+    );
+    assert.match(noProfile, /dk-mcp login facebook/);
+
+    // Simulate saved local profile marker (Full mode)
+    writeFileSync(join(tmpDir, 'dk-mcp-profile.json'), JSON.stringify({ v: 1, savedAt: '2026-12-14T12:00:00Z' }));
+
+    const myAds = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_my_ads',
+      { status: 'active' },
+    );
+    assert.match(myAds, /Min brugte kaffemaskine/);
+    assert.match(myAds, /19 clicks/);
+
+    // Draft ad previews without opening browser until confirm=true
+    const draftPreview = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_draft_ad',
+      { title: 'Espressomaskine', price: 1200, condition: 'good', photos: [photoPath] },
+    );
+    assert.match(draftPreview, /PREVIEW, browser NOT opened/);
+    assert.equal(draftCalls, 0);
+
+    const draftConfirmed = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_draft_ad',
+      { title: 'Espressomaskine', price: 1200, condition: 'good', photos: [photoPath], confirm: true },
+    );
+    assert.match(draftConfirmed, /NOT published/);
+    assert.match(draftConfirmed, /photos \(1\)/);
+    assert.equal(draftCalls, 1);
+
+    // Mark sold previews without clicking until confirm=true
+    const soldPreview = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_mark_sold',
+      { urlOrId: '777777777777777', action: 'mark_sold' },
+    );
+    assert.match(soldPreview, /PREVIEW, nothing changed/);
+    assert.equal(markSoldCalls, 0);
+
+    const soldConfirmed = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_mark_sold',
+      { urlOrId: '777777777777777', action: 'mark_sold', confirm: true },
+    );
+    assert.match(soldConfirmed, /Markér som solgt/);
+    assert.equal(markSoldCalls, 1);
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
 
 

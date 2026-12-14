@@ -234,17 +234,48 @@ export function parsePriceAmount(amount: unknown, formatted?: string): number | 
 }
 
 function extractLocation(obj: Record<string, unknown>): string | undefined {
-  const loc = asRecord(obj.location) ?? asRecord(obj.location_text);
+  const locText = asRecord(obj.location_text);
+  const directLocText = asString(locText?.text);
+  if (directLocText) return directLocText;
+
+  const loc = asRecord(obj.location) ?? asRecord(obj.marketplace_listing_location);
   const directText = asString(loc?.text);
   if (directText) return directText;
+
+  const rgDetailed = asRecord(loc?.reverse_geocode_detailed);
+  if (rgDetailed) {
+    const detailed = [asString(rgDetailed.postal_code), asString(rgDetailed.city)].filter(Boolean).join(' ');
+    if (detailed) return detailed;
+  }
+
   const rg = asRecord(loc?.reverse_geocode);
   const cityPage = asRecord(rg?.city_page);
   const displayName = asString(cityPage?.display_name);
   if (displayName) return displayName;
   const parts = [asString(rg?.city), asString(rg?.state)].filter(Boolean);
   if (parts.length) return parts.join(', ');
-  const rgDetailed = asRecord(obj.location_vanity_name) ? undefined : asString(obj.location_vanity_name);
-  return rgDetailed;
+  return asString(obj.location_vanity_name);
+}
+
+export type FbConditionInput = 'new' | 'like_new' | 'good' | 'fair';
+
+/** Facebook Marketplace UI dropdown labels (DA + EN) for each condition enum. */
+export const FB_CONDITION_LABELS: Record<FbConditionInput, readonly string[]> = {
+  new: ['Ny', 'New'],
+  like_new: ['Brugt – som ny', 'Brugt - som ny', 'Used - Like New', 'Used – Like New'],
+  good: ['Brugt – god stand', 'Brugt - god stand', 'Used - Good', 'Used – Good'],
+  fair: ['Brugt – rimelig stand', 'Brugt - rimelig stand', 'Used - Fair', 'Used – Fair'],
+};
+
+/** Turn Facebook's internal condition codes (e.g. `used_good`) into readable Danish labels. */
+export function formatFbCondition(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const key = raw.trim().toLowerCase();
+  if (key === 'new') return 'Ny';
+  if (key === 'used_like_new' || key === 'used_new') return 'Brugt – som ny';
+  if (key === 'used_good') return 'Brugt – god stand';
+  if (key === 'used_fair') return 'Brugt – rimelig stand';
+  return raw.trim();
 }
 
 function extractImage(obj: Record<string, unknown>): string | undefined {
@@ -428,7 +459,7 @@ export function extractMarketplaceListingDetail(
     category = category ?? asString(catObj?.name) ?? asString(obj.marketplace_listing_category_name);
 
     const cond = asString(obj.condition) ?? asString(asRecord(obj.attribute_data)?.condition);
-    if (cond) condition = condition ?? cond;
+    if (cond) condition = condition ?? formatFbCondition(cond);
 
     if (Array.isArray(obj.attribute_data)) {
       for (const attr of obj.attribute_data) {
@@ -436,7 +467,7 @@ export function extractMarketplaceListingDetail(
         const name = asString(rec?.attribute_name) ?? asString(rec?.label);
         const val = asString(rec?.value);
         if (name && val && /condition|stand/i.test(name)) {
-          condition = condition ?? val;
+          condition = condition ?? formatFbCondition(val);
         }
       }
     }
@@ -465,6 +496,152 @@ export function extractMarketplaceListingDetail(
     listedAt,
     photos: Array.from(photos),
   };
+}
+
+export type FbAdStatus = 'active' | 'sold' | 'pending' | 'draft' | 'out_of_stock' | 'unknown';
+export type FbAdStatusFilter = 'all' | 'active' | 'sold' | 'pending' | 'draft';
+
+export interface FbMyAd {
+  id: string;
+  title: string;
+  url: string;
+  price?: number;
+  formattedPrice?: string;
+  currency: string;
+  status: FbAdStatus;
+  clicks?: number;
+  listedAt?: string;
+  image?: string;
+}
+
+function deriveMyAdStatus(node: Record<string, unknown>): FbAdStatus {
+  if (node.is_draft === true) return 'draft';
+  if (node.is_sold === true) return 'sold';
+  if (node.is_pending === true) return 'pending';
+  if (node.is_out_of_stock === true) return 'out_of_stock';
+  const raw = asString(node.listing_status) ?? asString(node.status);
+  if (raw) {
+    const l = raw.toLowerCase();
+    if (l.includes('draft') || l.includes('kladde')) return 'draft';
+    if (l.includes('sold') || l.includes('solgt')) return 'sold';
+    if (l.includes('pending') || l.includes('afvent')) return 'pending';
+    if (l.includes('out_of_stock')) return 'out_of_stock';
+    if (l.includes('live') || l.includes('active') || l.includes('available') || l.includes('aktiv')) return 'active';
+  }
+  if (node.is_live === true || node.is_sold === false) return 'active';
+  return 'unknown';
+}
+
+function extractClicks(node: Record<string, unknown>): number | undefined {
+  const candidates = [node.listing_click_count, node.click_count, node.view_count];
+  for (const c of candidates) {
+    if (typeof c === 'number' && Number.isFinite(c) && c >= 0) return c;
+  }
+  const metrics = asRecord(node.listing_metrics) ?? asRecord(node.seller_metrics);
+  if (metrics && typeof metrics.click_count === 'number' && Number.isFinite(metrics.click_count)) {
+    return metrics.click_count;
+  }
+  return undefined;
+}
+
+/**
+ * Extract the authenticated seller's own listings from `/marketplace/you/selling`
+ * embedded JSON & GraphQL payloads.
+ */
+export function extractMySellingListings(
+  payloads: unknown[],
+  opts: { status?: FbAdStatusFilter; limit?: number } = {},
+): FbMyAd[] {
+  const byId = new Map<string, FbMyAd>();
+
+  walkObjects(payloads, (obj) => {
+    const candidate = asRecord(obj.listing) ?? obj;
+    const hasTitleKey =
+      'marketplace_listing_title' in candidate ||
+      'custom_title' in candidate ||
+      'base_marketplace_listing_title' in candidate;
+    if (!hasTitleKey) return;
+    const base = toListingFromNode(candidate);
+    if (!base) return;
+    const status = deriveMyAdStatus(candidate);
+    const clicks = extractClicks(candidate);
+    const listedAt =
+      typeof candidate.creation_time === 'number' && candidate.creation_time > 1_000_000_000
+        ? new Date(candidate.creation_time * 1000).toISOString()
+        : undefined;
+
+    const prev = byId.get(base.id);
+    if (!prev) {
+      byId.set(base.id, {
+        id: base.id,
+        title: base.title,
+        url: base.url,
+        price: base.price,
+        formattedPrice: base.formattedPrice,
+        currency: base.currency,
+        status,
+        clicks,
+        listedAt,
+        image: base.image,
+      });
+    } else {
+      byId.set(base.id, {
+        ...prev,
+        price: prev.price ?? base.price,
+        formattedPrice: prev.formattedPrice ?? base.formattedPrice,
+        status: prev.status === 'unknown' ? status : status === 'sold' || status === 'pending' || status === 'draft' ? status : prev.status,
+        clicks: prev.clicks ?? clicks,
+        listedAt: prev.listedAt ?? listedAt,
+        image: prev.image ?? base.image,
+      });
+    }
+  });
+
+  let items = Array.from(byId.values());
+  const filter = opts.status ?? 'all';
+  if (filter !== 'all') {
+    items = items.filter((i) => i.status === filter);
+  }
+  return items.slice(0, opts.limit ?? 30);
+}
+
+export const MAX_FB_PHOTOS = 10;
+const ALLOWED_IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.gif']);
+
+/**
+ * Validate local image file paths before handing them to Playwright's `setInputFiles`.
+ * Ensures files exist, are regular files, use allowed image extensions, and stay within Facebook's 10-photo cap.
+ */
+export function validateLocalPhotoPaths(
+  paths: string[],
+  statFn: (p: string) => { isFile(): boolean },
+  resolveFn: (p: string) => string,
+  extnameFn: (p: string) => string,
+): string[] {
+  if (paths.length > MAX_FB_PHOTOS) {
+    throw new Error(`Facebook Marketplace allows at most ${MAX_FB_PHOTOS} photos per listing (received ${paths.length}).`);
+  }
+  const out: string[] = [];
+  for (const raw of paths) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const abs = resolveFn(trimmed);
+    const ext = extnameFn(abs).toLowerCase();
+    if (!ALLOWED_IMAGE_EXT.has(ext)) {
+      throw new Error(`Unsupported photo format "${ext || '(none)'}" for ${trimmed}. Use jpg, png, webp, heic, or gif.`);
+    }
+    let st: { isFile(): boolean };
+    try {
+      st = statFn(abs);
+    } catch {
+      throw new Error(`Photo file not found: ${abs}`);
+    }
+    if (!st.isFile()) {
+      throw new Error(`Photo path is not a regular file: ${abs}`);
+    }
+    out.push(abs);
+  }
+  return out;
 }
 
 export type FbAccessBlock = 'login_wall' | 'checkpoint' | null;

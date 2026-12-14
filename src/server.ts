@@ -155,7 +155,10 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
   }
 
   if (enabled.has('facebook')) {
-    registerFacebookTools(server, new FacebookMarketplaceClient(env), env);
+    registerFacebookTools(server, new FacebookMarketplaceClient(env), {
+      writeEnabled: isWriteEnabled('facebook', env),
+      env,
+    });
   }
 
   if (enabled.has('elpriser')) registerElpriserTools(server);

@@ -19,27 +19,33 @@
  *   - Idle headless browser automatically closes after 2 minutes
  */
 
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { BrowserContext, Page, Response as PwResponse } from 'playwright-core';
+import { extname, join, resolve } from 'node:path';
+import type { BrowserContext, Locator, Page, Response as PwResponse } from 'playwright-core';
 import { setBoundedCache } from '../../core/http-guard.js';
 import { findBrowser } from '../dba/login.js';
 import { readIfExists, writeFileAtomic } from '../dba/store/files.js';
 import {
   FB_BASE,
+  FB_CONDITION_LABELS,
+  FbAdStatusFilter,
+  FbConditionInput,
   FbListing,
   FbListingDetail,
+  FbMyAd,
   FbSort,
   buildMarketplaceSearchUrl,
   detectAccessBlock,
   extractJsonScripts,
   extractMarketplaceListingDetail,
   extractMarketplaceListings,
+  extractMySellingListings,
   normalizeMarketplaceItemUrl,
   parseGraphqlBody,
   parsePriceAmount,
+  validateLocalPhotoPaths,
 } from './parser.js';
 
 export type FbAuthMode = 'auto' | 'logged_out' | 'profile';
@@ -70,8 +76,47 @@ export interface FbListingResult {
   cached: boolean;
 }
 
+export interface FbMyAdsResult {
+  items: FbMyAd[];
+  cached: boolean;
+}
+
+export interface FbDraftAdInput {
+  title: string;
+  price: number;
+  description?: string;
+  condition?: FbConditionInput;
+  category?: string;
+  location?: string;
+  photos?: string[];
+}
+
+export interface FbDraftAdResult {
+  url: string;
+  filled: string[];
+  needsManual: string[];
+  photoCount: number;
+  windowOpen: boolean;
+}
+
+export type FbMarkSoldAction = 'mark_sold' | 'mark_available';
+
+export interface FbMarkSoldResult {
+  id: string;
+  url: string;
+  action: FbMarkSoldAction;
+  buttonClicked: string;
+}
+
+export interface FbClientHooks {
+  fetchPage?: FbPageFetcher;
+  draftAd?: (input: FbDraftAdInput, validPhotos: string[]) => Promise<FbDraftAdResult>;
+  markSold?: (id: string, url: string, action: FbMarkSoldAction) => Promise<FbMarkSoldResult>;
+}
+
 const MIN_GAP_MS = 4_000;
 const CACHE_TTL_MS = 5 * 60_000;
+const MY_ADS_CACHE_TTL_MS = 60_000;
 const MAX_CACHE_ENTRIES = 50;
 const NAV_TIMEOUT_MS = 20_000;
 const IDLE_CLOSE_MS = 2 * 60_000;
@@ -281,6 +326,7 @@ export class FacebookMarketplaceClient {
   private queue: Promise<void> = Promise.resolve();
   private searchCache = new Map<string, { at: number; value: FbSearchResult }>();
   private detailCache = new Map<string, { at: number; value: FbListingResult }>();
+  private myAdsCache = new Map<string, { at: number; value: FbMyAdsResult }>();
 
   // Warm pooled Chromium context (reused across calls for up to IDLE_CLOSE_MS)
   private ctx?: BrowserContext;
@@ -289,11 +335,15 @@ export class FacebookMarketplaceClient {
   private tempProfileDir?: string;
   private idleTimer?: NodeJS.Timeout;
   private exitCleanup?: () => void;
+  private activeDraftCtx?: BrowserContext;
+  private readonly hooks: FbClientHooks;
 
   constructor(
     private readonly env: NodeJS.ProcessEnv = process.env,
-    private readonly customFetcher?: FbPageFetcher,
-  ) {}
+    hooksOrFetcher?: FbPageFetcher | FbClientHooks,
+  ) {
+    this.hooks = typeof hooksOrFetcher === 'function' ? { fetchPage: hooksOrFetcher } : (hooksOrFetcher ?? {});
+  }
 
   private enqueue<T>(fn: () => Promise<T>): Promise<T> {
     const run = this.queue.then(fn, fn);
@@ -313,6 +363,14 @@ export class FacebookMarketplaceClient {
       return 'profile';
     }
     return hasFbProfileSync(this.env) ? 'profile' : 'logged_out';
+  }
+
+  private requireProfile(): void {
+    if (!hasFbProfileSync(this.env)) {
+      throw new Error(
+        'Full mode requires a local Facebook browser profile. Run `dk-mcp login facebook` first (Lookup search/details still work without logging in).',
+      );
+    }
   }
 
   private scheduleIdleClose(): void {
@@ -343,6 +401,11 @@ export class FacebookMarketplaceClient {
   }
 
   private async ensureContext(mode: 'logged_out' | 'profile', headful = false): Promise<BrowserContext> {
+    if (mode === 'profile' && this.activeDraftCtx) {
+      throw new Error(
+        'A Facebook Marketplace draft browser window is currently open on your local profile. Finish or close that window before running another Full-mode command.',
+      );
+    }
     if (this.ctx && this.ctxMode === mode && this.ctxHeadful === headful) {
       return this.ctx;
     }
@@ -396,7 +459,7 @@ export class FacebookMarketplaceClient {
   }
 
   private async fetchPage(url: string, opts: { mode: 'logged_out' | 'profile'; headful?: boolean }): Promise<FbPageSnapshot> {
-    if (this.customFetcher) return this.customFetcher(url, opts);
+    if (this.hooks.fetchPage) return this.hooks.fetchPage(url, opts);
 
     const wait = this.lastFetchAt + MIN_GAP_MS - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -543,5 +606,411 @@ export class FacebookMarketplaceClient {
       setBoundedCache(this.detailCache, cacheKey, { at: Date.now(), value }, MAX_CACHE_ENTRIES);
       return value;
     });
+  }
+
+  /**
+   * Read the authenticated user's own Marketplace listings from `/marketplace/you/selling`.
+   * Requires Full mode (`dk-mcp login facebook`).
+   */
+  async getMyAds(opts: { status?: FbAdStatusFilter; limit?: number; headful?: boolean } = {}): Promise<FbMyAdsResult> {
+    this.requireProfile();
+    const status = opts.status ?? 'all';
+    const limit = opts.limit ?? 30;
+    const cacheKey = `${status}:${limit}`;
+    const hit = this.myAdsCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < MY_ADS_CACHE_TTL_MS) {
+      return { ...hit.value, cached: true };
+    }
+
+    return this.enqueue(async () => {
+      const hit2 = this.myAdsCache.get(cacheKey);
+      if (hit2 && Date.now() - hit2.at < MY_ADS_CACHE_TTL_MS) {
+        return { ...hit2.value, cached: true };
+      }
+
+      const snap = await this.fetchPage(`${FB_BASE}/marketplace/you/selling`, {
+        mode: 'profile',
+        headful: opts.headful,
+      });
+      const block = detectAccessBlock(snap.finalUrl, snap.html);
+      if (block === 'checkpoint') {
+        throw new Error(
+          'Facebook triggered a security checkpoint on your local browser profile. Open Facebook manually to resolve it before retrying.',
+        );
+      }
+      if (block === 'login_wall') {
+        throw new Error('Your local Facebook browser session expired. Re-run `dk-mcp login facebook`.');
+      }
+
+      const payloads = [...snap.graphqlPayloads, ...extractJsonScripts(snap.html)];
+      let items = extractMySellingListings(payloads, { status, limit });
+
+      // DOM fallback if Facebook rendered cards outside standard JSON blobs
+      if (!items.length && snap.domFallbackListings.length) {
+        items = snap.domFallbackListings
+          .map((i) => ({
+            id: i.id,
+            title: i.title,
+            url: i.url,
+            price: i.price,
+            formattedPrice: i.formattedPrice,
+            currency: i.currency,
+            status: (i.isSold ? 'sold' : i.isPending ? 'pending' : 'active') as FbMyAdsResult['items'][number]['status'],
+            image: i.image,
+          }))
+          .filter((i) => status === 'all' || i.status === status)
+          .slice(0, limit);
+      }
+
+      const value: FbMyAdsResult = { items, cached: false };
+      setBoundedCache(this.myAdsCache, cacheKey, { at: Date.now(), value }, 12);
+      return value;
+    });
+  }
+
+  /** Validate local photo paths before previewing or opening a draft ad. */
+  validateDraftPhotos(photos?: string[]): string[] {
+    if (!photos?.length) return [];
+    return validateLocalPhotoPaths(photos, statSync, resolve, extname);
+  }
+
+  /**
+   * Assisted visible-browser handoff: opens `/marketplace/create/item` in a visible
+   * local Chromium window, uploads photos, fills title/price/category/condition/description,
+   * and STOPS before clicking Publish so the user reviews and clicks Publish themselves.
+   */
+  async draftAd(input: FbDraftAdInput, opts: { waitForClose?: boolean } = {}): Promise<FbDraftAdResult> {
+    this.requireProfile();
+    const title = input.title.trim();
+    if (!title) throw new Error('Listing title must not be empty.');
+    if (!Number.isFinite(input.price) || input.price < 0) {
+      throw new Error('Listing price must be a non-negative number in DKK.');
+    }
+    const validPhotos = this.validateDraftPhotos(input.photos);
+
+    if (this.hooks.draftAd) {
+      return this.hooks.draftAd({ ...input, title, price: Math.round(input.price) }, validPhotos);
+    }
+
+    return this.enqueue(async () => {
+      if (this.activeDraftCtx) {
+        throw new Error(
+          'A Facebook Marketplace draft browser window is already open. Finish or close it before opening another draft.',
+        );
+      }
+      // Close any headless context on fb-profile first so Chromium does not hit a profile lock.
+      await this.close();
+
+      const pw = await importPlaywright();
+      const executablePath = resolveFbBrowser(this.env);
+      const dir = fbProfileDir(this.env);
+      await mkdir(dir, { recursive: true, mode: 0o700 });
+
+      const ctx = await pw.chromium
+        .launchPersistentContext(dir, {
+          ...(executablePath ? { executablePath } : {}),
+          headless: false,
+          viewport: null,
+          locale: 'da-DK',
+        })
+        .catch((e: Error) => {
+          throw new Error(
+            `Could not open local Chromium for Facebook Marketplace draft (${e.message.split('\n')[0]}). ` +
+              'Set DK_FB_BROWSER to a Chromium-based browser path, or run `npx playwright-core install chromium`.',
+          );
+        });
+
+      this.activeDraftCtx = ctx;
+      ctx.once('close', () => {
+        if (this.activeDraftCtx === ctx) this.activeDraftCtx = undefined;
+      });
+
+      const page = ctx.pages()[0] ?? (await ctx.newPage());
+      const createUrl = `${FB_BASE}/marketplace/create/item`;
+      await page.goto(createUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT_MS });
+      await dismissOverlays(page);
+      await page.waitForTimeout(1_500);
+
+      const html = await page.content();
+      const block = detectAccessBlock(page.url(), html);
+      if (block === 'checkpoint') {
+        await ctx.close().catch(() => undefined);
+        throw new Error(
+          'Facebook triggered a security checkpoint on your local browser profile. Open Facebook manually to resolve it before drafting.',
+        );
+      }
+      if (block === 'login_wall') {
+        await ctx.close().catch(() => undefined);
+        throw new Error('Your local Facebook browser session expired. Re-run `dk-mcp login facebook`.');
+      }
+
+      const filled: string[] = [];
+      const needsManual: string[] = [];
+
+      // 1. Photos
+      if (validPhotos.length) {
+        const fileInput = page.locator('input[type="file"][accept*="image"]').first();
+        const uploaded = await fileInput
+          .setInputFiles(validPhotos, { timeout: 5_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (uploaded) {
+          filled.push(`photos (${validPhotos.length})`);
+          await page.waitForTimeout(800);
+        } else {
+          needsManual.push('photos');
+        }
+      }
+
+      // 2. Title
+      if (await tryFillField(page, /^(Titel|Title)$/i, title)) {
+        filled.push('title');
+      } else {
+        needsManual.push('title');
+      }
+
+      // 3. Price (DKK integer)
+      if (await tryFillField(page, /^(Pris|Price)$/i, String(Math.round(input.price)))) {
+        filled.push('price');
+      } else {
+        needsManual.push('price');
+      }
+
+      // 4. Category (optional)
+      if (input.category?.trim()) {
+        if (await tryPickDropdown(page, /^(Kategori|Category)$/i, [input.category.trim()])) {
+          filled.push(`category (${input.category.trim()})`);
+        } else {
+          needsManual.push(`category ("${input.category.trim()}")`);
+        }
+      } else {
+        needsManual.push('category (pick in browser)');
+      }
+
+      // 5. Condition (optional)
+      if (input.condition) {
+        if (await tryPickDropdown(page, /^(Stand|Condition)$/i, FB_CONDITION_LABELS[input.condition])) {
+          filled.push(`condition (${input.condition})`);
+        } else {
+          needsManual.push(`condition (${input.condition})`);
+        }
+      }
+
+      // 6. Description (optional)
+      if (input.description?.trim()) {
+        if (await tryFillField(page, /^(Beskrivelse|Description)$/i, input.description.trim())) {
+          filled.push('description');
+        } else {
+          needsManual.push('description');
+        }
+      }
+
+      // 7. Location (optional — only override default if explicitly provided)
+      if (input.location?.trim()) {
+        if (await tryFillLocation(page, input.location.trim())) {
+          filled.push(`location (${input.location.trim()})`);
+        } else {
+          needsManual.push(`location ("${input.location.trim()}")`);
+        }
+      }
+
+      this.myAdsCache.clear();
+
+      if (opts.waitForClose) {
+        await new Promise<void>((resolveWait) => {
+          ctx.once('close', () => resolveWait());
+        });
+      }
+
+      return {
+        url: page.url(),
+        filled,
+        needsManual,
+        photoCount: validPhotos.length,
+        windowOpen: !opts.waitForClose,
+      };
+    });
+  }
+
+  /**
+   * Mark one of the user's own Marketplace listings as sold or available again via `/marketplace/you/selling`.
+   * Requires Full mode (`dk-mcp login facebook`).
+   */
+  async markSold(
+    urlOrId: string,
+    action: FbMarkSoldAction,
+    opts: { headful?: boolean } = {},
+  ): Promise<FbMarkSoldResult> {
+    this.requireProfile();
+    const { id, url } = normalizeMarketplaceItemUrl(urlOrId);
+
+    if (this.hooks.markSold) {
+      const res = await this.hooks.markSold(id, url, action);
+      this.myAdsCache.clear();
+      return res;
+    }
+
+    return this.enqueue(async () => {
+      const wait = this.lastFetchAt + MIN_GAP_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
+      const ctx = await this.ensureContext('profile', Boolean(opts.headful));
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${FB_BASE}/marketplace/you/selling`, {
+          waitUntil: 'domcontentloaded',
+          timeout: NAV_TIMEOUT_MS,
+        });
+        await dismissOverlays(page);
+        await page.waitForSelector('a[href*="/marketplace/item/"]', { timeout: 6_000 }).catch(() => undefined);
+        await page.waitForTimeout(1_000);
+
+        const html = await page.content();
+        const block = detectAccessBlock(page.url(), html);
+        if (block === 'checkpoint') {
+          throw new Error(
+            'Facebook triggered a security checkpoint on your local browser profile. Open Facebook manually to resolve it before retrying.',
+          );
+        }
+        if (block === 'login_wall') {
+          throw new Error('Your local Facebook browser session expired. Re-run `dk-mcp login facebook`.');
+        }
+
+        const buttonPattern =
+          action === 'mark_sold'
+            ? /mark[eé]r som solgt|mark as sold/i
+            : /mark[eé]r som tilgængelig|mark as available/i;
+
+        // Locate the seller card containing this listing ID
+        const itemLink = page.locator(`a[href*="/marketplace/item/${id}"]`).first();
+        if (!(await itemLink.isVisible({ timeout: 4_000 }).catch(() => false))) {
+          throw new Error(
+            `Could not find listing ${id} on your /marketplace/you/selling page. Check fb_marketplace_my_ads first or scroll/manage it directly on Facebook.`,
+          );
+        }
+
+        // Walk up to the nearest card container that contains the action button
+        let clickedLabel: string | undefined;
+        for (let depth = 1; depth <= 6; depth++) {
+          const ancestor = itemLink.locator(`xpath=ancestor::div[${depth}]`);
+          const btn = ancestor.getByRole('button', { name: buttonPattern }).first();
+          if (await btn.isVisible({ timeout: 400 }).catch(() => false)) {
+            clickedLabel = (await btn.innerText().catch(() => '')).trim() || action;
+            await btn.click({ timeout: 3_000 });
+            break;
+          }
+        }
+
+        if (!clickedLabel) {
+          throw new Error(
+            `Found listing ${id} on /marketplace/you/selling, but no "${action === 'mark_sold' ? 'Mark as sold / Markér som solgt' : 'Mark as available / Markér som tilgængelig'}" button was visible (it may already have that status).`,
+          );
+        }
+
+        await page.waitForTimeout(1_000);
+
+        // Handle Facebook's optional post-sold survey dialog ("Where did you sell this item?")
+        if (action === 'mark_sold') {
+          const surveyChoices = [
+            /vil helst ikke svare|rather not answer|spring over|skip/i,
+            /på facebook|on facebook/i,
+          ];
+          for (const rx of surveyChoices) {
+            const opt = page.getByRole('radio', { name: rx }).or(page.getByRole('button', { name: rx })).first();
+            if (await opt.isVisible({ timeout: 500 }).catch(() => false)) {
+              await opt.click({ timeout: 1_500 }).catch(() => undefined);
+              await page.waitForTimeout(400);
+              break;
+            }
+          }
+          const finishBtn = page.getByRole('button', { name: /^(næste|next|færdig|done|send|submit|gem|save)$/i }).first();
+          if (await finishBtn.isVisible({ timeout: 800 }).catch(() => false)) {
+            await finishBtn.click({ timeout: 2_000 }).catch(() => undefined);
+            await page.waitForTimeout(800);
+          }
+        }
+
+        this.lastFetchAt = Date.now();
+        this.myAdsCache.clear();
+        return { id, url, action, buttonClicked: clickedLabel };
+      } finally {
+        await page.close().catch(() => undefined);
+        this.scheduleIdleClose();
+      }
+    });
+  }
+}
+
+async function tryFillField(page: Page, labelPattern: RegExp, value: string): Promise<boolean> {
+  const candidates: Locator[] = [
+    page.getByRole('textbox', { name: labelPattern }).first(),
+    page.getByLabel(labelPattern).first(),
+    page.locator(`input[aria-label]`).filter({ hasText: labelPattern }).first(),
+  ];
+  for (const loc of candidates) {
+    if (await loc.isVisible({ timeout: 800 }).catch(() => false)) {
+      try {
+        await loc.click({ timeout: 1_500 });
+        await loc.fill(value, { timeout: 2_500 });
+        return true;
+      } catch {
+        // try next locator strategy
+      }
+    }
+  }
+  return false;
+}
+
+async function tryPickDropdown(page: Page, labelPattern: RegExp, optionLabels: readonly string[]): Promise<boolean> {
+  const trigger = page
+    .getByRole('combobox', { name: labelPattern })
+    .or(page.getByRole('button', { name: labelPattern }))
+    .or(page.getByLabel(labelPattern))
+    .first();
+  if (!(await trigger.isVisible({ timeout: 1_000 }).catch(() => false))) return false;
+  try {
+    await trigger.click({ timeout: 2_000 });
+    await page.waitForTimeout(450);
+    for (const label of optionLabels) {
+      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const opt = page
+        .getByRole('option', { name: new RegExp(`^${escaped}$`, 'i') })
+        .or(page.getByRole('menuitemradio', { name: new RegExp(`^${escaped}$`, 'i') }))
+        .or(page.getByRole('button', { name: new RegExp(`^${escaped}$`, 'i') }))
+        .or(page.getByText(new RegExp(`^${escaped}$`, 'i')))
+        .first();
+      if (await opt.isVisible({ timeout: 600 }).catch(() => false)) {
+        await opt.click({ timeout: 2_000 });
+        await page.waitForTimeout(300);
+        return true;
+      }
+    }
+    // Close dropdown if no option matched so subsequent controls aren't obscured
+    await page.keyboard.press('Escape').catch(() => undefined);
+    return false;
+  } catch {
+    await page.keyboard.press('Escape').catch(() => undefined);
+    return false;
+  }
+}
+
+async function tryFillLocation(page: Page, location: string): Promise<boolean> {
+  const locInput = page
+    .getByRole('combobox', { name: /^(Sted|Placering|Location)$/i })
+    .or(page.getByLabel(/^(Sted|Placering|Location)$/i))
+    .first();
+  if (!(await locInput.isVisible({ timeout: 1_000 }).catch(() => false))) return false;
+  try {
+    await locInput.click({ timeout: 1_500 });
+    await locInput.fill(location, { timeout: 2_000 });
+    await page.waitForTimeout(700);
+    const firstOpt = page.getByRole('option').first();
+    if (await firstOpt.isVisible({ timeout: 1_500 }).catch(() => false)) {
+      await firstOpt.click({ timeout: 1_500 });
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
   }
 }

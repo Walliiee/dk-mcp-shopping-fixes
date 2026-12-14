@@ -58,8 +58,8 @@ export function registerDkTools(server: McpServer, enabled: Set<ServiceName>, en
               }
             })();
             auth = prof
-              ? `experimental local browser · profile saved (${browser ? browser.split(/[\\/]/).pop() : 'playwright chromium'})`
-              : `experimental local browser · logged-out mode (${browser ? browser.split(/[\\/]/).pop() : 'no local browser detected'}; opt-in via DK_ENABLE_FACEBOOK=1)`;
+              ? `Full mode · local browser profile saved (${browser ? browser.split(/[\\/]/).pop() : 'playwright chromium'})`
+              : `Lookup mode · logged-out (${browser ? browser.split(/[\\/]/).pop() : 'playwright chromium'}; run \`dk-mcp login facebook\` for Full mode)`;
           }
           lines.push(`- ${svc}: ${on ? 'ENABLED' : 'disabled'}${on ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : svc === 'facebook' ? ' (opt-in: DK_ENABLE_FACEBOOK=1 or DK_SERVICES=all,facebook)' : ''}`);
         }
