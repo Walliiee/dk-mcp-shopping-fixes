@@ -664,3 +664,172 @@ export function detectAccessBlock(finalUrl: string, html: string): FbAccessBlock
   }
   return null;
 }
+
+/**
+ * Detect Facebook's Messenger end-to-end encryption PIN / history restore prompt
+ * so we can guide the user to enter their PIN once in a visible browser window.
+ */
+export function detectMessengerPinPrompt(html: string): boolean {
+  return /enter your pin|restore chat history|restore message history|indtast din pinkode|gendan chat-?historik|gendan beskedhistorik|sikker lagring.*pinkode|secure storage.*pin/i.test(
+    html,
+  );
+}
+
+/**
+ * Validate a Messenger / Marketplace thread ID or URL and return its canonical
+ * HTTPS thread URL (`https://www.facebook.com/messages/t/<threadId>/`).
+ */
+export function normalizeMessengerThreadUrl(threadIdOrUrl: string): { threadId: string; url: string } {
+  const raw = threadIdOrUrl.trim();
+  if (/^\d{5,25}$/.test(raw)) {
+    return { threadId: raw, url: `${FB_BASE}/messages/t/${raw}/` };
+  }
+  const u = assertHttpsAllowedHost(raw, FB_HOST_RE, 'Facebook Messages');
+  const m =
+    u.pathname.match(/\/messages\/(?:e2ee\/)?t\/(\d{5,25})(?:\/|$)/) ??
+    u.pathname.match(/\/marketplace\/inbox\/(\d{5,25})(?:\/|$)/);
+  if (!m?.[1]) {
+    throw new Error(
+      'Expected a Facebook thread ID or URL (https://www.facebook.com/messages/t/<threadId>/).',
+    );
+  }
+  return { threadId: m[1], url: `${FB_BASE}/messages/t/${m[1]}/` };
+}
+
+export interface FbInboxThread {
+  threadId: string;
+  url: string;
+  title: string;
+  listingTitle?: string;
+  snippet?: string;
+  timeLabel?: string;
+  unread: boolean;
+}
+
+export interface FbThreadMessage {
+  id?: string;
+  sender?: string;
+  text: string;
+  sentAt?: string;
+  fromMe?: boolean;
+}
+
+/**
+ * Extract Marketplace inbox threads from GraphQL / embedded JSON payloads on `/marketplace/inbox`.
+ */
+export function extractMarketplaceThreads(
+  payloads: unknown[],
+  opts: { unreadOnly?: boolean; limit?: number } = {},
+): FbInboxThread[] {
+  const byId = new Map<string, FbInboxThread>();
+
+  walkObjects(payloads, (obj) => {
+    const keyObj = asRecord(obj.thread_key);
+    const threadId =
+      asString(keyObj?.thread_fbid) ??
+      asString(keyObj?.other_user_id) ??
+      asString(obj.thread_fbid) ??
+      (obj.marketplace_thread_data ? asString(obj.id) : undefined);
+    if (!threadId || !/^\d{5,25}$/.test(threadId)) return;
+
+    const mpData = asRecord(obj.marketplace_thread_data);
+    const listing = asRecord(mpData?.listing);
+    const listingTitle =
+      asString(listing?.marketplace_listing_title) ??
+      asString(listing?.custom_title) ??
+      asString(mpData?.listing_title);
+
+    const name = asString(obj.name) ?? asString(obj.thread_name) ?? listingTitle;
+    const lastMsg = asRecord(obj.last_message);
+    const lastNodes = Array.isArray(lastMsg?.nodes) ? lastMsg.nodes : [];
+    const firstLastNode = asRecord(lastNodes[0]);
+    const snippet =
+      asString(firstLastNode?.snippet) ??
+      asString(asRecord(firstLastNode?.message)?.text) ??
+      asString(asRecord(obj.snippet)?.text) ??
+      asString(obj.snippet);
+
+    if (!name && !snippet) return;
+
+    const unreadCount = typeof obj.unread_count === 'number' ? obj.unread_count : 0;
+    const unread = Boolean(unreadCount > 0 || obj.is_unread === true);
+
+    const tsRaw =
+      obj.updated_time_precise ??
+      firstLastNode?.timestamp_precise ??
+      obj.last_message_timestamp;
+    let timeLabel: string | undefined;
+    if (typeof tsRaw === 'string' && /^\d{10,13}$/.test(tsRaw)) {
+      const ms = tsRaw.length === 13 ? Number(tsRaw) : Number(tsRaw) * 1000;
+      if (Number.isFinite(ms) && ms > 1_000_000_000_000) timeLabel = new Date(ms).toISOString();
+    } else if (typeof tsRaw === 'number' && tsRaw > 1_000_000_000) {
+      const ms = tsRaw > 1_000_000_000_000 ? tsRaw : tsRaw * 1000;
+      timeLabel = new Date(ms).toISOString();
+    }
+
+    const prev = byId.get(threadId);
+    if (!prev) {
+      byId.set(threadId, {
+        threadId,
+        url: `${FB_BASE}/messages/t/${threadId}/`,
+        title: name ?? `Thread ${threadId}`,
+        listingTitle,
+        snippet,
+        timeLabel,
+        unread,
+      });
+    } else {
+      byId.set(threadId, {
+        ...prev,
+        title: prev.title.startsWith('Thread ') && name ? name : prev.title,
+        listingTitle: prev.listingTitle ?? listingTitle,
+        snippet: prev.snippet ?? snippet,
+        timeLabel: prev.timeLabel ?? timeLabel,
+        unread: prev.unread || unread,
+      });
+    }
+  });
+
+  let items = Array.from(byId.values());
+  if (opts.unreadOnly) items = items.filter((t) => t.unread);
+  return items.slice(0, opts.limit ?? 20);
+}
+
+/**
+ * Extract recent messages in a single Messenger/Marketplace thread from GraphQL & embedded JSON payloads.
+ */
+export function extractThreadMessages(
+  payloads: unknown[],
+  opts: { limit?: number } = {},
+): FbThreadMessage[] {
+  const seen = new Set<string>();
+  const out: FbThreadMessage[] = [];
+
+  walkObjects(payloads, (obj) => {
+    const msgObj = asRecord(obj.message);
+    const text = asString(msgObj?.text) ?? (obj.message_id ? asString(obj.snippet) : undefined);
+    if (!text) return;
+    const id = asString(obj.message_id) ?? asString(obj.offline_threading_id);
+    const tsRaw = obj.timestamp_precise ?? obj.timestamp;
+    let sentAt: string | undefined;
+    if (typeof tsRaw === 'string' && /^\d{10,13}$/.test(tsRaw)) {
+      const ms = tsRaw.length === 13 ? Number(tsRaw) : Number(tsRaw) * 1000;
+      if (Number.isFinite(ms) && ms > 1_000_000_000_000) sentAt = new Date(ms).toISOString();
+    } else if (typeof tsRaw === 'number' && tsRaw > 1_000_000_000) {
+      const ms = tsRaw > 1_000_000_000_000 ? tsRaw : tsRaw * 1000;
+      sentAt = new Date(ms).toISOString();
+    }
+
+    const senderRec = asRecord(obj.message_sender);
+    const sender = asString(senderRec?.name) ?? asString(asRecord(senderRec?.messaging_actor)?.name);
+    const dedupeKey = id ?? `${sentAt ?? ''}|${sender ?? ''}|${text}`;
+    if (seen.has(dedupeKey)) return;
+    seen.add(dedupeKey);
+    out.push({ id, sender, text, sentAt });
+  });
+
+  // Sort chronologically if timestamps exist, then return the most recent `limit`
+  out.sort((a, b) => (a.sentAt ?? '').localeCompare(b.sentAt ?? ''));
+  const limit = opts.limit ?? 30;
+  return out.length > limit ? out.slice(out.length - limit) : out;
+}

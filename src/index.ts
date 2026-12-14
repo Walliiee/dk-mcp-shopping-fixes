@@ -19,6 +19,10 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (23 Danish mod
   dk-mcp fb-draft --title "..." --price 500 [--condition good] [--category "..."]
                   [--description "..."] [--photo path.jpg]
                                     test visible-browser assisted ad draft handoff (never auto-publishes)
+  dk-mcp fb-inbox [--unread] [--headful]
+                                    test listing your Facebook Marketplace buyer/seller inbox (Full mode)
+  dk-mcp fb-thread <threadIdOrUrl> [--headful]
+                                    test reading messages in one Marketplace thread (Full mode)
   dk-mcp status                     show local login & configuration status for all services
   dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
   dk-mcp check-live [--modules a,b] run live smoke checks across all 19 public Danish modules
@@ -201,6 +205,62 @@ async function main(args: string[]): Promise<number> {
           .join('\n') + '\n',
       );
       return 0;
+    }
+
+    case 'fb-inbox': {
+      const { FacebookMarketplaceClient } = await import('./modules/facebook/browser.js');
+      const unreadOnly = rest.includes('--unread');
+      const headful = rest.includes('--headful');
+      const limitArg = flagValue(rest, '--limit');
+      const client = new FacebookMarketplaceClient();
+      try {
+        const res = await client.getInbox({
+          unreadOnly,
+          limit: limitArg ? Number(limitArg) : 20,
+          headful,
+        });
+        process.stdout.write(
+          `Facebook Marketplace inbox -> ${res.threads.length} thread(s)${res.pinPromptDetected ? ' (Messenger PIN prompt detected)' : ''}\n\n`,
+        );
+        for (const t of res.threads) {
+          process.stdout.write(
+            `- ${t.title}${t.unread ? ' [UNREAD]' : ''}${t.timeLabel ? ` | ${t.timeLabel}` : ''}${t.snippet ? `\n  "${t.snippet}"` : ''}\n  Thread ID: ${t.threadId} · ${t.url}\n`,
+          );
+        }
+        return 0;
+      } finally {
+        await client.close();
+      }
+    }
+
+    case 'fb-thread': {
+      const threadArg = rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--limit');
+      if (!threadArg) {
+        process.stderr.write('Usage: dk-mcp fb-thread <threadIdOrUrl> [--limit 25] [--headful]\n');
+        return 2;
+      }
+      const { FacebookMarketplaceClient } = await import('./modules/facebook/browser.js');
+      const limitArg = flagValue(rest, '--limit');
+      const headful = rest.includes('--headful');
+      const client = new FacebookMarketplaceClient();
+      try {
+        const res = await client.getThread(threadArg, {
+          limit: limitArg ? Number(limitArg) : 25,
+          headful,
+        });
+        process.stdout.write(
+          `Facebook Marketplace thread ${res.threadId} -> ${res.messages.length} message(s)${res.pinPromptDetected ? ' (Messenger PIN prompt detected)' : ''}\nURL: ${res.url}\n\n`,
+        );
+        for (const m of res.messages) {
+          const prefix = [m.sentAt ? m.sentAt.slice(0, 16).replace('T', ' ') : undefined, m.sender]
+            .filter(Boolean)
+            .join(' · ');
+          process.stdout.write(`- ${prefix ? `[${prefix}] ` : ''}${m.text}\n`);
+        }
+        return 0;
+      } finally {
+        await client.close();
+      }
     }
 
     case 'login': {

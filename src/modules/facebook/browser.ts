@@ -32,17 +32,23 @@ import {
   FB_CONDITION_LABELS,
   FbAdStatusFilter,
   FbConditionInput,
+  FbInboxThread,
   FbListing,
   FbListingDetail,
   FbMyAd,
   FbSort,
+  FbThreadMessage,
   buildMarketplaceSearchUrl,
   detectAccessBlock,
+  detectMessengerPinPrompt,
   extractJsonScripts,
   extractMarketplaceListingDetail,
   extractMarketplaceListings,
+  extractMarketplaceThreads,
   extractMySellingListings,
+  extractThreadMessages,
   normalizeMarketplaceItemUrl,
+  normalizeMessengerThreadUrl,
   parseGraphqlBody,
   parsePriceAmount,
   validateLocalPhotoPaths,
@@ -108,15 +114,36 @@ export interface FbMarkSoldResult {
   buttonClicked: string;
 }
 
+export interface FbInboxResult {
+  threads: FbInboxThread[];
+  pinPromptDetected: boolean;
+  cached: boolean;
+}
+
+export interface FbThreadResult {
+  threadId: string;
+  url: string;
+  messages: FbThreadMessage[];
+  pinPromptDetected: boolean;
+}
+
+export interface FbReplyResult {
+  threadId: string;
+  url: string;
+  sent: boolean;
+}
+
 export interface FbClientHooks {
   fetchPage?: FbPageFetcher;
   draftAd?: (input: FbDraftAdInput, validPhotos: string[]) => Promise<FbDraftAdResult>;
   markSold?: (id: string, url: string, action: FbMarkSoldAction) => Promise<FbMarkSoldResult>;
+  replyToThread?: (threadId: string, url: string, message: string) => Promise<FbReplyResult>;
 }
 
 const MIN_GAP_MS = 4_000;
 const CACHE_TTL_MS = 5 * 60_000;
 const MY_ADS_CACHE_TTL_MS = 60_000;
+const INBOX_CACHE_TTL_MS = 30_000;
 const MAX_CACHE_ENTRIES = 50;
 const NAV_TIMEOUT_MS = 20_000;
 const IDLE_CLOSE_MS = 2 * 60_000;
@@ -210,6 +237,7 @@ export async function loginFacebook(
   if (executablePath) log(`Using ${executablePath.split(/[\\/]/).pop()}.`);
   try {
     const page = ctx.pages()[0] ?? (await ctx.newPage());
+    await closeExtraBlankTabs(ctx, page);
     await page.goto(`${FB_BASE}/marketplace/`, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT_MS }).catch(() => undefined);
     log('Log in to Facebook in the browser window that opened (accept cookies/2FA as usual). Waiting up to 10 minutes...');
     const deadline = Date.now() + LOGIN_TIMEOUT_MS;
@@ -233,6 +261,16 @@ export async function loginFacebook(
     log('Facebook Marketplace local profile saved. Searches in dk-mcp will reuse this profile locally.');
   } finally {
     await ctx.close().catch(() => undefined);
+  }
+}
+
+async function closeExtraBlankTabs(ctx: BrowserContext, keepPage: Page): Promise<void> {
+  for (const p of ctx.pages()) {
+    if (p === keepPage) continue;
+    const u = p.url();
+    if (!u || u === 'about:blank' || u === 'chrome://newtab/' || u === 'brave://newtab/') {
+      await p.close().catch(() => undefined);
+    }
   }
 }
 
@@ -311,11 +349,88 @@ async function extractDomFallbackListings(page: Page): Promise<FbListing[]> {
   return listings;
 }
 
+async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
+  const raw = await page
+    .evaluate(() => {
+      const anchors = Array.from(
+        document.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]'),
+      );
+      const seen = new Set<string>();
+      const out: Array<{ id: string; lines: string[]; unread: boolean }> = [];
+      for (const a of anchors) {
+        const href = a.getAttribute('href') || '';
+        const m =
+          href.match(/\/messages\/(?:e2ee\/)?t\/(\d{5,25})/) ??
+          href.match(/\/marketplace\/inbox\/(\d{5,25})/);
+        if (!m || !m[1] || seen.has(m[1])) continue;
+        seen.add(m[1]);
+        const text = ((a as HTMLElement).innerText || a.textContent || '').trim();
+        const lines = text
+          .split(/\n+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (!lines.length) continue;
+        const aria = (a.getAttribute('aria-label') || '').toLowerCase();
+        const hasUnreadDot = Boolean(a.querySelector('[aria-label*="ulæst" i], [aria-label*="unread" i]'));
+        const unread = hasUnreadDot || /ulæst|unread/.test(aria);
+        out.push({ id: m[1], lines, unread });
+      }
+      return out;
+    })
+    .catch(() => []);
+
+  return raw.map((row) => ({
+    threadId: row.id,
+    url: `${FB_BASE}/messages/t/${row.id}/`,
+    title: row.lines[0] ?? `Thread ${row.id}`,
+    snippet: row.lines[1],
+    timeLabel: row.lines.length > 2 ? row.lines[row.lines.length - 1] : undefined,
+    unread: row.unread,
+  }));
+}
+
+async function extractDomFallbackMessages(page: Page): Promise<FbThreadMessage[]> {
+  const raw = await page
+    .evaluate(() => {
+      const scope =
+        document.querySelector('[role="grid"][aria-label]') ??
+        document.querySelector('[data-scope="messages_table"]') ??
+        document.querySelector('[role="main"]') ??
+        document.body;
+      const rows = Array.from(scope.querySelectorAll('[role="row"], [data-scope="messages_table"] [dir="auto"]'));
+      const seen = new Set<string>();
+      const out: Array<{ text: string; sender?: string }> = [];
+      for (const row of rows) {
+        // Pick leaf message bubbles (`dir="auto"`) inside each row to avoid chrome/buttons
+        const bubbles = row.matches('[dir="auto"]')
+          ? [row]
+          : Array.from(row.querySelectorAll('[dir="auto"]'));
+        const heading = row.querySelector('h4, h5, span[role="presentation"]')?.textContent?.trim();
+        for (const b of bubbles) {
+          if (b.closest('button, [role="button"], [role="textbox"]')) continue;
+          const t = (b.textContent || '').trim();
+          if (!t || t.length < 1 || t.length > 4000) continue;
+          if (/^(sendt|sent|leveret|delivered|set|seen|skriv en besked|write a message|aa)$/i.test(t)) continue;
+          const key = `${heading ?? ''}|${t}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({ text: t, sender: heading && heading !== t ? heading : undefined });
+        }
+      }
+      return out.slice(-40);
+    })
+    .catch(() => []);
+
+  return raw.map((r) => ({ sender: r.sender, text: r.text }));
+}
+
 export interface FbPageSnapshot {
   finalUrl: string;
   html: string;
   graphqlPayloads: unknown[];
   domFallbackListings: FbListing[];
+  domFallbackThreads?: FbInboxThread[];
+  domFallbackMessages?: FbThreadMessage[];
   usedMode: 'logged_out' | 'profile';
 }
 
@@ -327,6 +442,7 @@ export class FacebookMarketplaceClient {
   private searchCache = new Map<string, { at: number; value: FbSearchResult }>();
   private detailCache = new Map<string, { at: number; value: FbListingResult }>();
   private myAdsCache = new Map<string, { at: number; value: FbMyAdsResult }>();
+  private inboxCache = new Map<string, { at: number; value: FbInboxResult }>();
 
   // Warm pooled Chromium context (reused across calls for up to IDLE_CLOSE_MS)
   private ctx?: BrowserContext;
@@ -466,6 +582,7 @@ export class FacebookMarketplaceClient {
 
     const ctx = await this.ensureContext(opts.mode, Boolean(opts.headful));
     const page = await ctx.newPage();
+    await closeExtraBlankTabs(ctx, page);
     const graphqlPayloads: unknown[] = [];
     const pendingReads: Promise<void>[] = [];
 
@@ -486,20 +603,47 @@ export class FacebookMarketplaceClient {
       pendingReads.push(p);
     };
 
+    const isInboxUrl = /\/marketplace\/inbox/i.test(url);
+    const isThreadUrl = /\/messages\/(?:e2ee\/)?t\//i.test(url);
+
     page.on('response', onResponse);
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT_MS });
       await dismissOverlays(page);
-      // Wait briefly for Marketplace hydration / item anchors to appear
-      await page.waitForSelector('a[href*="/marketplace/item/"]', { timeout: 5_000 }).catch(() => undefined);
-      await page.waitForTimeout(1_000);
+      if (isInboxUrl) {
+        await page
+          .waitForSelector('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]', {
+            timeout: 6_000,
+          })
+          .catch(() => undefined);
+        await page.waitForTimeout(1_200);
+      } else if (isThreadUrl) {
+        await page
+          .waitForSelector('[role="row"], [data-scope="messages_table"], div[role="textbox"]', { timeout: 6_000 })
+          .catch(() => undefined);
+        await page.waitForTimeout(1_200);
+      } else {
+        // Wait briefly for Marketplace hydration / item anchors to appear
+        await page.waitForSelector('a[href*="/marketplace/item/"]', { timeout: 5_000 }).catch(() => undefined);
+        await page.waitForTimeout(1_000);
+      }
       await Promise.allSettled(pendingReads);
 
       const finalUrl = page.url();
       const html = await page.content();
-      const domFallbackListings = await extractDomFallbackListings(page);
+      const domFallbackListings = isInboxUrl || isThreadUrl ? [] : await extractDomFallbackListings(page);
+      const domFallbackThreads = isInboxUrl ? await extractDomFallbackThreads(page) : undefined;
+      const domFallbackMessages = isThreadUrl ? await extractDomFallbackMessages(page) : undefined;
       this.lastFetchAt = Date.now();
-      return { finalUrl, html, graphqlPayloads, domFallbackListings, usedMode: opts.mode };
+      return {
+        finalUrl,
+        html,
+        graphqlPayloads,
+        domFallbackListings,
+        domFallbackThreads,
+        domFallbackMessages,
+        usedMode: opts.mode,
+      };
     } finally {
       page.off('response', onResponse);
       await page.close().catch(() => undefined);
@@ -726,6 +870,7 @@ export class FacebookMarketplaceClient {
       });
 
       const page = ctx.pages()[0] ?? (await ctx.newPage());
+      await closeExtraBlankTabs(ctx, page);
       const createUrl = `${FB_BASE}/marketplace/create/item`;
       await page.goto(createUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT_MS });
       await dismissOverlays(page);
@@ -794,6 +939,11 @@ export class FacebookMarketplaceClient {
         } else {
           needsManual.push(`condition (${input.condition})`);
         }
+      }
+
+      // Facebook collapses Description & Location under "More details" / "Flere detaljer"
+      if (input.description?.trim() || input.location?.trim()) {
+        await expandMoreDetailsIfNeeded(page);
       }
 
       // 6. Description (optional)
@@ -938,6 +1088,185 @@ export class FacebookMarketplaceClient {
         this.scheduleIdleClose();
       }
     });
+  }
+
+  /**
+   * List Facebook Marketplace buyer/seller message threads from `/marketplace/inbox`.
+   * Does not open individual threads, so unread threads stay unread.
+   * Requires Full mode (`dk-mcp login facebook`).
+   */
+  async getInbox(opts: { unreadOnly?: boolean; limit?: number; headful?: boolean } = {}): Promise<FbInboxResult> {
+    this.requireProfile();
+    const unreadOnly = Boolean(opts.unreadOnly);
+    const limit = opts.limit ?? 20;
+    const cacheKey = `${unreadOnly}:${limit}`;
+    const hit = this.inboxCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < INBOX_CACHE_TTL_MS) {
+      return { ...hit.value, cached: true };
+    }
+
+    return this.enqueue(async () => {
+      const hit2 = this.inboxCache.get(cacheKey);
+      if (hit2 && Date.now() - hit2.at < INBOX_CACHE_TTL_MS) {
+        return { ...hit2.value, cached: true };
+      }
+
+      const snap = await this.fetchPage(`${FB_BASE}/marketplace/inbox`, {
+        mode: 'profile',
+        headful: opts.headful,
+      });
+      const block = detectAccessBlock(snap.finalUrl, snap.html);
+      if (block === 'checkpoint') {
+        throw new Error(
+          'Facebook triggered a security checkpoint on your local browser profile. Open Facebook manually to resolve it before retrying.',
+        );
+      }
+      if (block === 'login_wall') {
+        throw new Error('Your local Facebook browser session expired. Re-run `dk-mcp login facebook`.');
+      }
+
+      const pinPromptDetected = detectMessengerPinPrompt(snap.html);
+      const payloads = [...snap.graphqlPayloads, ...extractJsonScripts(snap.html)];
+      let threads = extractMarketplaceThreads(payloads, { unreadOnly, limit });
+      if (!threads.length && snap.domFallbackThreads?.length) {
+        threads = snap.domFallbackThreads
+          .filter((t) => (!unreadOnly ? true : t.unread))
+          .slice(0, limit);
+      }
+
+      const value: FbInboxResult = { threads, pinPromptDetected, cached: false };
+      setBoundedCache(this.inboxCache, cacheKey, { at: Date.now(), value }, 12);
+      return value;
+    });
+  }
+
+  /**
+   * Read recent messages from one Marketplace/Messenger thread (`https://www.facebook.com/messages/t/<id>/`).
+   * Note: opening a thread on Facebook may mark it as read.
+   * Requires Full mode (`dk-mcp login facebook`).
+   */
+  async getThread(
+    threadIdOrUrl: string,
+    opts: { limit?: number; headful?: boolean } = {},
+  ): Promise<FbThreadResult> {
+    this.requireProfile();
+    const { threadId, url } = normalizeMessengerThreadUrl(threadIdOrUrl);
+    const limit = opts.limit ?? 30;
+
+    return this.enqueue(async () => {
+      const snap = await this.fetchPage(url, { mode: 'profile', headful: opts.headful });
+      const block = detectAccessBlock(snap.finalUrl, snap.html);
+      if (block === 'checkpoint') {
+        throw new Error(
+          'Facebook triggered a security checkpoint on your local browser profile. Open Facebook manually to resolve it before retrying.',
+        );
+      }
+      if (block === 'login_wall') {
+        throw new Error('Your local Facebook browser session expired. Re-run `dk-mcp login facebook`.');
+      }
+
+      const pinPromptDetected = detectMessengerPinPrompt(snap.html);
+      const payloads = [...snap.graphqlPayloads, ...extractJsonScripts(snap.html)];
+      let messages = extractThreadMessages(payloads, { limit });
+      if (!messages.length && snap.domFallbackMessages?.length) {
+        messages = snap.domFallbackMessages.slice(-limit);
+      }
+
+      return { threadId, url, messages, pinPromptDetected };
+    });
+  }
+
+  /**
+   * Send a reply message in a Facebook Marketplace thread (`https://www.facebook.com/messages/t/<id>/`).
+   * Requires Full mode (`dk-mcp login facebook`) and write gating in MCP tools (preview + confirm=true).
+   */
+  async replyToThread(
+    threadIdOrUrl: string,
+    message: string,
+    opts: { headful?: boolean } = {},
+  ): Promise<FbReplyResult> {
+    this.requireProfile();
+    const { threadId, url } = normalizeMessengerThreadUrl(threadIdOrUrl);
+    const clean = message.trim();
+    if (!clean) throw new Error('Reply message must not be empty.');
+    if (clean.length > 2000) throw new Error('Reply message must be 2000 characters or fewer.');
+
+    if (this.hooks.replyToThread) {
+      const res = await this.hooks.replyToThread(threadId, url, clean);
+      this.inboxCache.clear();
+      return res;
+    }
+
+    return this.enqueue(async () => {
+      const wait = this.lastFetchAt + MIN_GAP_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
+      const ctx = await this.ensureContext('profile', Boolean(opts.headful));
+      const page = await ctx.newPage();
+      await closeExtraBlankTabs(ctx, page);
+      try {
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT_MS });
+        await dismissOverlays(page);
+        await page.waitForSelector('div[role="textbox"][contenteditable="true"]', { timeout: 8_000 }).catch(() => undefined);
+        await page.waitForTimeout(800);
+
+        const html = await page.content();
+        const block = detectAccessBlock(page.url(), html);
+        if (block === 'checkpoint') {
+          throw new Error(
+            'Facebook triggered a security checkpoint on your local browser profile. Open Facebook manually to resolve it before retrying.',
+          );
+        }
+        if (block === 'login_wall') {
+          throw new Error('Your local Facebook browser session expired. Re-run `dk-mcp login facebook`.');
+        }
+        if (detectMessengerPinPrompt(html)) {
+          throw new Error(
+            'Facebook asked for your Messenger PIN to unlock encrypted chats. Run `dk-mcp fb-inbox --headful` and enter your PIN once in the local browser profile.',
+          );
+        }
+
+        const composer = page
+          .locator('div[role="textbox"][contenteditable="true"]')
+          .last();
+        if (!(await composer.isVisible({ timeout: 3_000 }).catch(() => false))) {
+          throw new Error(`Could not find the Messenger reply box on thread ${threadId}.`);
+        }
+
+        await composer.click({ timeout: 2_000 });
+        // Type line-by-line using Shift+Enter for newlines so Enter only submits once at the end
+        const lines = clean.split(/\r?\n/);
+        for (let i = 0; i < lines.length; i++) {
+          if (i > 0) await page.keyboard.press('Shift+Enter');
+          if (lines[i]) await page.keyboard.insertText(lines[i]!);
+        }
+        await page.waitForTimeout(250);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(1_200);
+
+        this.lastFetchAt = Date.now();
+        this.inboxCache.clear();
+        return { threadId, url, sent: true };
+      } finally {
+        await page.close().catch(() => undefined);
+        this.scheduleIdleClose();
+      }
+    });
+  }
+}
+
+async function expandMoreDetailsIfNeeded(page: Page): Promise<void> {
+  // If Description textbox is already visible, no need to click the accordion
+  const descAlready = page.getByRole('textbox', { name: /^(Beskrivelse|Description)$/i }).first();
+  if (await descAlready.isVisible({ timeout: 300 }).catch(() => false)) return;
+
+  const accordion = page
+    .getByRole('button', { name: /flere detaljer|more details/i })
+    .or(page.getByText(/^(Flere detaljer|More details)$/i))
+    .first();
+  if (await accordion.isVisible({ timeout: 1_200 }).catch(() => false)) {
+    await accordion.click({ timeout: 2_000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
   }
 }
 

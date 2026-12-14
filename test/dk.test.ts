@@ -34,12 +34,16 @@ import { FacebookMarketplaceClient } from '../src/modules/facebook/browser.js';
 import {
   buildMarketplaceSearchUrl,
   detectAccessBlock,
+  detectMessengerPinPrompt,
   extractJsonScripts,
   extractMarketplaceListingDetail,
   extractMarketplaceListings,
+  extractMarketplaceThreads,
   extractMySellingListings,
+  extractThreadMessages,
   formatFbCondition,
   normalizeMarketplaceItemUrl,
+  normalizeMessengerThreadUrl,
   parseGraphqlBody,
   parsePriceAmount,
   resolveDkCitySlug,
@@ -1762,22 +1766,27 @@ test('facebook marketplace config is opt-in, write-gated, and never exposed on p
   // Local server without opt-in must not register fb_marketplace_* tools
   assert.deepEqual(await listFbTools({}), []);
 
-  // Local server with DK_ENABLE_FACEBOOK=1 (read-only) registers the 4 read tools only
+  // Local server with DK_ENABLE_FACEBOOK=1 (read-only) registers the 6 read tools only
   assert.deepEqual(await listFbTools({ DK_ENABLE_FACEBOOK: '1' }), [
     'fb_marketplace_get_listing',
+    'fb_marketplace_messages',
     'fb_marketplace_my_ads',
     'fb_marketplace_search',
     'fb_marketplace_status',
+    'fb_marketplace_thread',
   ]);
 
-  // Enabling FACEBOOK_ENABLE_WRITE=1 adds the 2 preview+confirm selling write tools
+  // Enabling FACEBOOK_ENABLE_WRITE=1 adds the 3 preview+confirm write tools
   assert.deepEqual(await listFbTools({ DK_ENABLE_FACEBOOK: '1', FACEBOOK_ENABLE_WRITE: '1' }), [
     'fb_marketplace_draft_ad',
     'fb_marketplace_get_listing',
     'fb_marketplace_mark_sold',
+    'fb_marketplace_messages',
     'fb_marketplace_my_ads',
+    'fb_marketplace_reply',
     'fb_marketplace_search',
     'fb_marketplace_status',
+    'fb_marketplace_thread',
   ]);
 });
 
@@ -2045,6 +2054,132 @@ test('FacebookMarketplaceClient handles Lookup mode, Full mode my_ads, and previ
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN prompt, and gates reply behind confirm', async () => {
+  assert.deepEqual(normalizeMessengerThreadUrl('888888888888888'), {
+    threadId: '888888888888888',
+    url: 'https://www.facebook.com/messages/t/888888888888888/',
+  });
+  assert.deepEqual(
+    normalizeMessengerThreadUrl('https://www.facebook.com/messages/e2ee/t/999999999999999/?ref=marketplace'),
+    {
+      threadId: '999999999999999',
+      url: 'https://www.facebook.com/messages/t/999999999999999/',
+    },
+  );
+  assert.throws(() => normalizeMessengerThreadUrl('https://evil.example/messages/t/888888888888888/'), /non-Facebook/i);
+  assert.equal(detectMessengerPinPrompt('<div>Indtast din pinkode for at gendan chathistorik</div>'), true);
+  assert.equal(detectMessengerPinPrompt('<div>Marketplace Inbox</div>'), false);
+
+  const inboxPayload = [
+    {
+      thread_key: { thread_fbid: '888888888888888' },
+      name: 'Mads · Lakering',
+      unread_count: 1,
+      updated_time_precise: '1765700000000',
+      marketplace_thread_data: { listing: { marketplace_listing_title: 'Lakering' } },
+      last_message: { nodes: [{ snippet: 'Er den stadig tilgængelig?' }] },
+    },
+    {
+      thread_key: { thread_fbid: '888888888888889' },
+      name: 'Sofie · Stol',
+      unread_count: 0,
+      last_message: { nodes: [{ snippet: 'Tak for handlen!' }] },
+    },
+  ];
+  const allThreads = extractMarketplaceThreads(inboxPayload);
+  assert.equal(allThreads.length, 2);
+  const unreadThreads = extractMarketplaceThreads(inboxPayload, { unreadOnly: true });
+  assert.equal(unreadThreads.length, 1);
+  assert.equal(unreadThreads[0]!.threadId, '888888888888888');
+  assert.equal(unreadThreads[0]!.listingTitle, 'Lakering');
+
+  const msgPayload = [
+    {
+      message_id: 'm1',
+      timestamp_precise: '1765700001000',
+      message_sender: { name: 'Mads' },
+      message: { text: 'Hej, er den stadig tilgængelig?' },
+    },
+    {
+      message_id: 'm2',
+      timestamp_precise: '1765700060000',
+      message_sender: { name: 'Bram' },
+      message: { text: 'Ja, den kan hentes i morgen!' },
+    },
+  ];
+  const msgs = extractThreadMessages(msgPayload);
+  assert.equal(msgs.length, 2);
+  assert.equal(msgs[0]!.sender, 'Mads');
+  assert.match(msgs[1]!.text, /hentes i morgen/);
+
+  const tmpDir = mkdtempSync(join(tmpdir(), 'dk-mcp-fb-inbox-'));
+  let replyCalls = 0;
+  try {
+    writeFileSync(join(tmpDir, 'dk-mcp-profile.json'), JSON.stringify({ v: 1, savedAt: '2026-12-14T12:00:00Z' }));
+    const env = { DK_FB_PROFILE_DIR: tmpDir };
+    const client = new FacebookMarketplaceClient(env, {
+      fetchPage: async (url, { mode }) => {
+        if (url.includes('/marketplace/inbox')) {
+          return {
+            finalUrl: url,
+            html: `<script type="application/json">${JSON.stringify(inboxPayload)}</script>`,
+            graphqlPayloads: [],
+            domFallbackListings: [],
+            usedMode: mode,
+          };
+        }
+        return {
+          finalUrl: url,
+          html: `<script type="application/json">${JSON.stringify(msgPayload)}</script>`,
+          graphqlPayloads: [],
+          domFallbackListings: [],
+          usedMode: mode,
+        };
+      },
+      replyToThread: async (threadId, url) => {
+        replyCalls++;
+        return { threadId, url, sent: true };
+      },
+    });
+
+    const inboxOut = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_messages',
+      { unreadOnly: true },
+    );
+    assert.match(inboxOut, /Mads · Lakering/);
+    assert.match(inboxOut, /UNREAD/);
+    assert.match(inboxOut, /Er den stadig tilgængelig/);
+
+    const threadOut = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_thread',
+      { threadIdOrUrl: '888888888888888' },
+    );
+    assert.match(threadOut, /Hej, er den stadig tilgængelig/);
+    assert.match(threadOut, /hentes i morgen/);
+
+    const replyPreview = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_reply',
+      { threadIdOrUrl: '888888888888888', message: 'Den er stadig ledig!' },
+    );
+    assert.match(replyPreview, /PREVIEW, nothing sent/);
+    assert.equal(replyCalls, 0);
+
+    const replyConfirmed = await callSingleTool(
+      (s) => registerFacebookTools(s, client, { writeEnabled: true, env }),
+      'fb_marketplace_reply',
+      { threadIdOrUrl: '888888888888888', message: 'Den er stadig ledig!', confirm: true },
+    );
+    assert.match(replyConfirmed, /reply sent/i);
+    assert.equal(replyCalls, 1);
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
 
 
