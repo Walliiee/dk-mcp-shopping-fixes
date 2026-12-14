@@ -3,6 +3,8 @@ DK-MCP — Third-Party Notices & Data Attributions
 Third-Party Code
 - The Aula MitID/UniLogin authentication module (`src/modules/aula/auth/`) is ported from
   Casperjuel/aula-mcp (MIT License, Copyright (c) Casper Juel).
+- The Oase REST & AES-256-GCM encryption client (`src/modules/oase/`) is adapted from
+  oase-app/oase-mcp (MIT License, Copyright (c) Our Oase ApS).
 - The Nemlig.com login/search flow was originally inspired by eisbaw/nemlig_cli (MIT License).
 
 Self-Hosted Fonts (Zero External Requests)
@@ -17,4 +19,5 @@ Open Data Attributions
 - Danish legislation via Retsinformation.dk (Civilstyrelsen).
 - Danish parliamentary data via Folketinget Open Data (oda.ft.dk).
 - Official statistics via Danmarks Statistik StatBank (api.statbank.dk).
+- Public community groups, posts & events via Theta (app.theta.dk, Os & Data / Foreningen Theta).
 - Public holidays via Nager.Date (date.nager.at, MIT) and ECB reference exchange rates via Frankfurter (frankfurter.dev, MIT).

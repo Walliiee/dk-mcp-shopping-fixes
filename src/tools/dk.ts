@@ -14,6 +14,8 @@ import { fail, ok } from '../core/result.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { loadRecord as loadAulaTokens } from '../modules/aula/store/tokens.js';
 import { loadBankVault } from '../modules/bank/store.js';
+import { loadOaseVault } from '../modules/oase/store.js';
+import { loadThetaSession } from '../modules/theta/store.js';
 import { checkLatestPublicVersion, compareSemver } from '../update.js';
 import { VERSION } from '../version.js';
 
@@ -48,7 +50,7 @@ export function registerDkTools(
     {
       title: 'DK-MCP status across all Danish services',
       description:
-        'Overview of which Danish services are enabled in DK-MCP (all 37 Danish modules), which personal accounts have credentials configured locally (unconfigured personal tools are auto-skipped to save AI context tokens), and which have write tools enabled.',
+        'Overview of which Danish services are enabled in DK-MCP (all 39 Danish modules), which personal accounts have credentials configured locally (unconfigured personal tools are auto-skipped to save AI context tokens), and which have write tools enabled.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -71,6 +73,19 @@ export function registerDkTools(
               : skipped
                 ? 'public search active; personal ads/messages auto-skipped until login (`dk-mcp login dba`)'
                 : 'not logged in (run `dk-mcp login dba` or call dba_login)';
+          } else if (svc === 'theta') {
+            const t = await loadThetaSession(env).catch(() => undefined);
+            auth = t
+              ? `session saved (${t.userName || t.email || 'encrypted locally'})`
+              : skipped
+                ? 'public search/groups/events active; personal feed/DMs auto-skipped until login (`dk-mcp login theta`)'
+                : 'public active; not logged in locally (run `dk-mcp login theta`)';
+          } else if (svc === 'oase') {
+            const v = await loadOaseVault(env).catch(() => undefined);
+            const joined = v ? Object.keys(v.oases).length : 0;
+            auth = v?.refreshToken
+              ? `Promise session saved (${joined} joined oase${joined === 1 ? '' : 's'}, encrypted locally)`
+              : 'not logged in (run `dk-mcp login oase`)';
           } else if (svc === 'bank') {
             const v = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
             auth = v.sessions.length
@@ -86,11 +101,12 @@ export function registerDkTools(
             const has = Boolean((env.NEMLIG_USERNAME || env.NEMLIG_USER) && env.NEMLIG_PASSWORD);
             auth = has ? `configured (${env.NEMLIG_USERNAME || env.NEMLIG_USER})` : 'not configured (set NEMLIG_USERNAME + NEMLIG_PASSWORD)';
           }
+          const isHybrid = svc === 'dba' || svc === 'theta';
           const state = !on
-            ? skipped && svc !== 'dba'
+            ? skipped && !isHybrid
               ? 'auto-skipped (connect to load tools)'
               : 'disabled'
-            : skipped && svc !== 'dba'
+            : skipped && !isHybrid
               ? 'auto-skipped (connect to load tools)'
               : 'ENABLED';
           lines.push(`- ${svc}: ${state}${on || skipped ? ` | write: ${write ? 'ON' : 'off'} | ${auth}` : ''}`);

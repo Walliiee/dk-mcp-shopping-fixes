@@ -81,7 +81,7 @@ import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 37);
+  assert.equal(all.size, 39);
   const sub = parseEnabledServices(
     'dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal, priser, udinaturen, findsmiley, affald',
   );
@@ -284,7 +284,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const enText = await html.text();
     assert.match(enText, /Skarnlabs · DK-MCP Local Setup/);
-    assert.match(enText, /all 37 DK-MCP modules/);
+    assert.match(enText, /all 39 DK-MCP modules/);
     assert.match(enText, /03 \/ Pick Modules &amp; Connect Your AI Client/);
     assert.match(enText, /Copy MCP JSON/);
     assert.match(enText, /#EAFF00/);
@@ -298,7 +298,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(daHtml.status, 200);
     const localDaText = await daHtml.text();
     assert.match(localDaText, /Styr dine danske AI-værktøjer\./);
-    assert.match(localDaText, /alle 37 DK-MCP-moduler/);
+    assert.match(localDaText, /alle 39 DK-MCP-moduler/);
     assert.match(localDaText, /03 \/ Vælg moduler &amp; forbind din AI-klient/);
     assert.match(localDaText, /Kopiér MCP JSON/);
 
@@ -314,6 +314,8 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.match(data.services.find((s) => s.name === 'priser')!.detail, /Public · Prisjagt \(incl\. Proshop\)/);
     assert.match(data.services.find((s) => s.name === 'udinaturen')!.detail, /Public · Shelters, campfires/);
     assert.match(data.services.find((s) => s.name === 'findsmiley')!.detail, /Public · Danish Food Safety Smiley/);
+    assert.match(data.services.find((s) => s.name === 'theta')!.detail, /dk-mcp login theta|Encrypted session saved/);
+    assert.match(data.services.find((s) => s.name === 'oase')!.detail, /dk-mcp login oase|Promise session saved/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
     assert.equal(stDa.status, 200);
@@ -323,12 +325,14 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.match(dataDa.services.find((s) => s.name === 'priser')!.detail, /Offentlig · Prisjagt \(inkl\. Proshop\)/);
     assert.match(dataDa.services.find((s) => s.name === 'udinaturen')!.detail, /Offentlig · Shelters, bålpladser/);
     assert.match(dataDa.services.find((s) => s.name === 'findsmiley')!.detail, /Offentlig · Fødevarestyrelsen/);
+    assert.match(dataDa.services.find((s) => s.name === 'theta')!.detail, /Offentlig klar|Krypteret session gemt/);
+    assert.match(dataDa.services.find((s) => s.name === 'oase')!.detail, /Kør `dk-mcp login oase`|Promise-session gemt/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 
-test('public HTTP server exposes all 61 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 65 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -384,7 +388,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
     assert.match(htmlText, /data-bundle-preset="everyday"/);
     assert.match(htmlText, /Everyday/);
-    assert.match(htmlText, /Show all 33 modules/);
+    assert.match(htmlText, /Show all 34 modules/);
     assert.match(htmlText, /EU-hosted · GDPR/);
     assert.match(htmlText, /Made in Europe/);
     assert.match(htmlText, /class="eu-seal-svg"/);
@@ -535,7 +539,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.match(daText, /EU-hostet · GDPR/);
     assert.match(daText, /Bygget i Europa/);
     assert.match(daText, /data-bundle-preset="everyday"[^>]*>Hverdag</);
-    assert.match(daText, /Vis alle 33 moduler/);
+    assert.match(daText, /Vis alle 34 moduler/);
     assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
@@ -563,7 +567,7 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
     assert.equal(discovery.serverCardEndpoint, '/mcp/server-card');
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 61);
+    assert.equal(discovery.tools.length, 65);
     assert.equal(discovery.compactEndpoint, '/mcp/compact');
     assert.deepEqual(discovery.bundles, Object.keys(PUBLIC_BUNDLES));
     assert.equal(discovery.prompts.length, 24);
@@ -626,8 +630,8 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
       tiers: { official: { total: number }; commercial: { total: number } };
     };
     assert.equal(statusJson.status, 'pending');
-    assert.equal(statusJson.summary.total, 33);
-    assert.equal(statusJson.tiers.official.total, 23);
+    assert.equal(statusJson.summary.total, 34);
+    assert.equal(statusJson.tiers.official.total, 24);
     assert.equal(statusJson.tiers.commercial.total, 10);
 
     assert.match(htmlText, /Open-Meteo\.com \(CC BY 4\.0\)/);
@@ -724,13 +728,13 @@ test('public HTTP server exposes all 61 zero-PII Danish tools and blocks persona
   }
 });
 
-test('health probes cover all 33 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
+test('health probes cover all 34 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 61);
+  assert.equal(publicTools.size, 65);
   const publicPrompts = await listPublicPromptNames();
   assert.equal(publicPrompts.length, 24);
-  assert.equal(PUBLIC_PROBES.length, 33);
-  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 23);
+  assert.equal(PUBLIC_PROBES.length, 34);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 24);
   assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 10);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
@@ -750,9 +754,9 @@ test('health probes cover all 33 public modules with valid registered tools and 
         version: '0.2.0',
         checkedAt: '2026-12-12T01:00:00.000Z',
         durationMs: 120,
-        summary: { total: 33, ok: 33, failed: 0 },
+        summary: { total: 34, ok: 34, failed: 0 },
         tiers: {
-          official: { total: 23, ok: 23, failed: 0 },
+          official: { total: 24, ok: 24, failed: 0 },
           commercial: { total: 10, ok: 10, failed: 0 },
         },
         modules: {
@@ -762,14 +766,14 @@ test('health probes cover all 33 public modules with valid registered tools and 
     },
   });
   assert.equal(monitor.getSnapshot().status, 'pending');
-  assert.equal(monitor.getSnapshot().tiers.official.total, 23);
+  assert.equal(monitor.getSnapshot().tiers.official.total, 24);
   assert.equal(monitor.getSnapshot().tiers.commercial.total, 10);
   await Promise.all([monitor.refreshNow(), monitor.refreshNow()]);
   assert.equal(calls, 1, 'concurrent refreshNow calls should be deduplicated');
   const snap = monitor.getSnapshot();
   assert.equal(snap.status, 'ok');
-  assert.equal(snap.summary.ok, 33);
-  assert.equal(snap.tiers.official.ok, 23);
+  assert.equal(snap.summary.ok, 34);
+  assert.equal(snap.tiers.official.ok, 24);
   assert.equal(snap.tiers.commercial.ok, 10);
   assert.equal(snap.modules.elpriser?.tier, 'official');
   assert.equal(snap.modules.elpriser?.latencyMs, 42);
@@ -1336,7 +1340,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const llmsFullRes = await fetch(`${base}/llms-full.txt`);
     assert.equal(llmsFullRes.status, 200);
     const llmsFullText = await llmsFullRes.text();
-    assert.match(llmsFullText, /All Public Tools \(61 tools/);
+    assert.match(llmsFullText, /All Public Tools \(65 tools/);
     assert.match(llmsFullText, /`elpriser_today`/);
     assert.match(llmsFullText, /`bolig_mortgage_rates`/);
     assert.match(llmsFullText, /`priser_search`/);
@@ -2540,9 +2544,9 @@ test('context-polite tool budget: every public module stays <= 4 tools, heavy mo
     }
   }
 
-  // 1. Public server tool budget: 61 tools across 33 modules, strictly <= 4 per module
+  // 1. Public server tool budget: 65 tools across 34 modules, strictly <= 4 per module
   const pubTools = await listFromServer(createPublicServer());
-  assert.equal(pubTools.length, 61);
+  assert.equal(pubTools.length, 65);
   const perMod = new Map<string, number>();
   for (const t of pubTools) {
     const mod = PUBLIC_TOOL_TO_MODULE[t.name];
@@ -2577,8 +2581,8 @@ test('context-polite tool budget: every public module stays <= 4 tools, heavy mo
     const leanTools = await listFromServer(createServer({ env: emptyEnv }));
     assert.equal(
       leanTools.length,
-      63,
-      `expected 61 public + dk_status + dk_modules = 63 tools when unconfigured, got ${leanTools.length}`,
+      67,
+      `expected 65 public + dk_status + dk_modules = 67 tools when unconfigured, got ${leanTools.length}`,
     );
     const leanNames = new Set(leanTools.map((t) => t.name));
     assert.ok(leanNames.has('dk_status'));
@@ -2630,7 +2634,7 @@ test('context-polite tool budget: every public module stays <= 4 tools, heavy mo
   }
 });
 
-test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compact 2-tool router, and EN/DA builder UI', async () => {
+test('public HTTP URL filtering, 6 topic bundles covering all 34 modules, compact 2-tool router, and EN/DA builder UI', async () => {
   assert.equal(parseServerMode('compact'), 'compact');
   assert.equal(parseServerMode('full'), 'full');
   assert.equal(parseServerMode('bogus'), undefined);
@@ -2646,7 +2650,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
   assert.equal(juraBundle.ok, true);
   if (juraBundle.ok) assert.equal(juraBundle.bundle, 'legal');
 
-  // Every one of the 33 public modules belongs to at least one curated topic bundle
+  // Every one of the 34 public modules belongs to at least one curated topic bundle
   const covered = new Set<string>();
   for (const list of Object.values(PUBLIC_BUNDLES)) {
     for (const s of list) covered.add(s);
@@ -2688,16 +2692,17 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
   }
 
   try {
-    // 1. Topic bundle path routes (/mcp/everyday -> 14 tools, /mcp/nature -> 12 tools, /mcp/legal -> 11 tools)
+    // 1. Topic bundle path routes (/mcp/everyday -> 18 tools, /mcp/nature -> 12 tools, /mcp/legal -> 11 tools)
     const everydayRes = await mcpPost('/mcp/everyday', { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
     assert.equal(everydayRes.status, 200);
     const everydayJson = extractJsonRpc(everydayRes.text) as { result: { tools: { name: string }[] } };
     const everydayNames = everydayJson.result.tools.map((t) => t.name);
-    assert.equal(everydayNames.length, 14);
+    assert.equal(everydayNames.length, 18);
     assert.ok(everydayNames.includes('elpriser_today'));
     assert.ok(everydayNames.includes('dk_weather'));
     assert.ok(everydayNames.includes('smiley_search'));
     assert.ok(everydayNames.includes('affald_sort'));
+    assert.ok(everydayNames.includes('theta_groups'));
     assert.ok(!everydayNames.includes('bolig_search'));
     assert.ok(!everydayNames.includes('cvr_lookup'));
 
@@ -2796,7 +2801,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     });
     assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
 
-    // 5. Landing page renders single-place Connect Wizard (cost/verdict + hover tips, all 33 modules, starter packs, missing source link, inline guide) with NO bottom picker (#pubCard) and NO floating dock (#urlDock)
+    // 5. Landing page renders single-place Connect Wizard (cost/verdict + hover tips, all 34 modules, starter packs, missing source link, inline guide) with NO bottom picker (#pubCard) and NO floating dock (#urlDock)
     const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
     assert.match(enHtml, /id="connectWizard"/);
     assert.match(enHtml, /data-wiz-edition="full"/);
@@ -2805,7 +2810,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(enHtml, /id="wizFullTip"/);
     assert.match(enHtml, /id="wizCompactTip"/);
     assert.match(enHtml, /id="wizCustomTip"/);
-    assert.match(enHtml, /~13\.7K tok/);
+    assert.match(enHtml, /~14\.6K tok/);
     assert.match(enHtml, /~430 tok/);
     assert.match(enHtml, /Lean ✓/);
     assert.match(enHtml, /Heavy/);
@@ -2813,7 +2818,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(enHtml, /id="modeCompactTip"/);
     assert.match(enHtml, /id="modeDirectTip"/);
     assert.match(enHtml, /id="modeCompactCount">2 tools</);
-    assert.match(enHtml, /id="modeDirectCount">61 tools</);
+    assert.match(enHtml, /id="modeDirectCount">65 tools</);
     assert.doesNotMatch(enHtml, /id="wizHeavyNudge"/);
     assert.doesNotMatch(enHtml, /Compact \(2t\)/);
     assert.match(enHtml, /id="wizConnectTip"/);
@@ -2851,12 +2856,12 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.doesNotMatch(enHtml, /data-i18n="pubSub"/);
     assert.doesNotMatch(enHtml, /Starter packs/);
     assert.match(enHtml, /data-i18n="techBudgetNote"/);
-    assert.match(enHtml, /Context-polite by design: public \/mcp exposes 61 tools across 33 modules/);
+    assert.match(enHtml, /Context-polite by design: public \/mcp exposes 65 tools across 34 modules/);
     assert.match(enHtml, /\/mcp\/nature/);
     assert.match(enHtml, /\/mcp\/legal/);
-    // All 33 separate public MCP modules rendered once inside #wizModGrid
+    // All 34 separate public MCP modules rendered once inside #wizModGrid
     const pubTileMatches = enHtml.match(/data-pub-mod="[a-z0-9]+"/g) ?? [];
-    assert.equal(pubTileMatches.length, 33, `expected 33 selectable public tiles inside wizard, got ${pubTileMatches.length}`);
+    assert.equal(pubTileMatches.length, 34, `expected 34 selectable public tiles inside wizard, got ${pubTileMatches.length}`);
 
     const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
     assert.match(daHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Detaljer ↓</);
@@ -2872,10 +2877,10 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
     assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
     assert.match(daHtml, /id="modeCompactCount">2 værktøjer</);
-    assert.match(daHtml, /id="modeDirectCount">61 værktøjer</);
+    assert.match(daHtml, /id="modeDirectCount">65 værktøjer</);
     assert.doesNotMatch(daHtml, /Kompakt \(2v\)/);
     assert.doesNotMatch(daHtml, /id="wizHeavyNudge"/);
-    assert.match(daHtml, /~13,7K tok/);
+    assert.match(daHtml, /~14,6K tok/);
     assert.match(daHtml, /Let ✓/);
     assert.match(daHtml, /Tung/);
     assert.match(daHtml, /Mangler en dansk kilde\?/);
@@ -2887,7 +2892,7 @@ test('public HTTP URL filtering, 6 topic bundles covering all 33 modules, compac
     assert.match(daHtml, /data-bundle-preset="home"[^>]*>Bolig</);
     assert.doesNotMatch(daHtml, /Startpakker/);
     assert.doesNotMatch(daHtml, /data-i18n="pubSub"/);
-    assert.match(daHtml, /Høflig mod din AI’s kontekst: offentlig \/mcp rummer 61 værktøjer på tværs af 33 moduler/);
+    assert.match(daHtml, /Høflig mod din AI’s kontekst: offentlig \/mcp rummer 65 værktøjer på tværs af 34 moduler/);
     assert.match(daHtml, /DK_MODE=compact/);
   } finally {
     await new Promise<void>((resolve) => app.close(() => resolve()));
@@ -2927,8 +2932,8 @@ test('local setup UI renders presets, live budget meter, and compact toggle in E
     assert.match(html, /id="localPresets"/);
     assert.match(html, /id="compactToggle"/);
     assert.match(html, /id="localBudgetStats"/);
-    assert.match(html, /All 37 \(Compact · 2 tools\)/);
-    assert.match(html, /Alle 37 \(Kompakt · 2 værktøjer\)/);
+    assert.match(html, /All 39 \(Compact · 2 tools\)/);
+    assert.match(html, /Alle 39 \(Kompakt · 2 værktøjer\)/);
     assert.match(html, /Compact 2-tool router mode/);
     assert.match(html, /Kompakt 2-værktøjs router-tilstand/);
     assert.match(html, /DK_MODE=compact/);

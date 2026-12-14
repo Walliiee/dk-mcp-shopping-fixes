@@ -352,10 +352,16 @@ interface LandingCopy {
   svcAuktionerDesc: string;
   svcAffaldName: string;
   svcAffaldDesc: string;
+  svcThetaPubName: string;
+  svcThetaPubDesc: string;
   svcBankName: string;
   svcBankDesc: string;
   svcDbaLocName: string;
   svcDbaLocDesc: string;
+  svcThetaLocName: string;
+  svcThetaLocDesc: string;
+  svcOaseName: string;
+  svcOaseDesc: string;
   svcAulaName: string;
   svcAulaDesc: string;
   svcHoldsportName: string;
@@ -595,7 +601,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Built-in MCP prompts & portable agent skills',
       flowsH2: 'Ready-made Danish flows',
       flowsSub:
-        'The real value isn’t 61 isolated tools — it’s chaining them together. All 23 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
+        'The real value isn’t 65 isolated tools — it’s chaining them together. All 23 public flows are built into dkmcp.dk/mcp as MCP prompts and ship as portable SKILL.md files.',
       flowsFooterHtml:
         'Using Claude Code, Cursor, or Antigravity? Browse all 30 portable <code>SKILL.md</code> files in <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       flowFilterAria: 'Filter Danish flows by category',
@@ -639,6 +645,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       whyP3Body: 'The same link works in ChatGPT, Claude, Gemini, and Cursor. Switch apps tomorrow and keep all your Danish tools.',
       moduleNames: {
         dba: 'DBA.dk',
+        theta: 'Theta',
         elpriser: 'Elpriser & CO2',
         rema: 'REMA 1000',
         cvr: 'CVR',
@@ -689,8 +696,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoIdle: 'Pick a prompt above to query live Danish data.',
       demoCalling: 'Fetching',
       servicesH2: '2. Add personal accounts — 100% local',
-      servicesSub: 'Optional: connect Bank, Aula, Holdsport, Nemlig, or DBA selling. Everything stays encrypted on your own machine.',
-      pubTag: 'Hosted · 33 modules · 61 tools · 23 flows',
+      servicesSub: 'Optional: connect Bank, Aula, Holdsport, Nemlig, Theta, Oase, or DBA selling. Everything stays encrypted on your own machine.',
+      pubTag: 'Hosted · 34 modules · 65 tools · 23 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
       catAll: 'All',
@@ -698,13 +705,13 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       catShop: 'Shopping & prices',
       catHome: 'Home, car & law',
       catSociety: 'Society & data',
-      svcShowAll: 'Show all 33 modules',
+      svcShowAll: 'Show all 34 modules',
       svcShowLess: 'Show fewer',
       svcSuggestName: 'Missing a Danish source?',
       svcSuggestDesc: 'Suggest a module or open a PR on GitHub (MIT)',
       svcPrivacyTileName: 'Keychain & privacy',
       svcPrivacyTileDesc: 'AES-256-GCM locally — never touches our server',
-      privTag: 'Local only · 4 private + DBA Seller',
+      privTag: 'Local only · 5 private + DBA & Theta',
       privH3: 'Personal accounts',
       privSub: 'Encrypted locally. You approve every write.',
       installNoteHtml: 'Installs into <code>~/.dk-mcp</code> and opens the local setup dashboard. Keep it current anytime with <code>dk-mcp update</code>.',
@@ -715,9 +722,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p2Title: 'European infrastructure',
       p2Body: 'Hosted in Europe at dkmcp.dk and open-source (MIT) so anyone can inspect the code or self-host.',
       p3Title: 'Private stays on your machine',
-      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
+      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, Oase, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
       p4Title: 'Continuously verified',
-      p4Body: 'All 33 public Danish sources (23 official open APIs + 10 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
+      p4Body: 'All 34 public Danish sources (24 official open APIs + 10 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
       verifyChecking: 'Automated source verification active · /status.json',
       verifyAllOk: 'public sources verified',
       verifyPartial: 'public sources live',
@@ -734,25 +741,25 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
       techBudgetNote:
-        'Context-polite by design: public /mcp exposes 61 tools across 33 modules (≤4 per module). Pick only what you use above for a tailored ?services=… URL, choose a lean bundle (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), or use the 2-tool compact router (/mcp/compact, ~430 tokens). Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
+        'Context-polite by design: public /mcp exposes 65 tools across 34 modules (≤4 per module). Pick only what you use above for a tailored ?services=… URL, choose a lean bundle (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), or use the 2-tool compact router (/mcp/compact, ~430 tokens). Locally, unconfigured personal modules are auto-skipped (or set DK_MODE=compact).',
       techProtoNote: 'Protocol: MCP Streamable HTTP (hosted) and stdio (local). Per-IP rate limiting, zero cookies, MIT licensed.',
       wizH2: '1. Choose your DK-MCP edition',
-      wizSub: 'Go all-in with all 33 Danish sources, or hand-pick only what you need — you can always come back and adjust.',
+      wizSub: 'Go all-in with all 34 Danish sources, or hand-pick only what you need — you can always come back and adjust.',
       wizStepEdition: 'Edition',
       wizStepModules: 'Modules',
       wizStepConnect: 'Connect',
       wizBack: '← Back',
       wizEditModules: 'Edit modules',
       wizFullTitle: 'Full',
-      wizFullDesc: 'All 61 tools directly',
-      wizFullCost: '~13.7K tok',
-      wizFullTip: 'Exposes all 61 tools directly with zero router overhead. Can crowd smaller ChatGPT or Claude windows.',
+      wizFullDesc: 'All 65 tools directly',
+      wizFullCost: '~14.6K tok',
+      wizFullTip: 'Exposes all 65 tools directly with zero router overhead. Can crowd smaller ChatGPT or Claude windows.',
       wizFullCta: 'Get link →',
       wizCompactTitle: 'Compact',
       wizCompactBadge: 'Recommended',
-      wizCompactDesc: 'All 33 modules, lightweight',
+      wizCompactDesc: 'All 34 modules, lightweight',
       wizCompactCost: '~430 tok',
-      wizCompactTip: '2 smart router tools reach all 33 modules while using ~97% fewer tokens — keeps any AI fast.',
+      wizCompactTip: '2 smart router tools reach all 34 modules while using ~97% fewer tokens — keeps any AI fast.',
       wizCompactCta: 'Get link →',
       wizCustomTitle: 'Custom',
       wizCustomDesc: 'Pick only what you use',
@@ -761,8 +768,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       wizCustomCta: 'Select modules →',
       wizCustomContinue: 'Get link & guide →',
       wizGuideLabel: 'Setup guide',
-      wizBadgeFull: 'Full · 61 tools',
-      wizBadgeCompact: 'Compact · 33 modules',
+      wizBadgeFull: 'Full · 65 tools',
+      wizBadgeCompact: 'Compact · 34 modules',
       wizBadgeCustom: 'Custom',
       builderStep1: 'Pick what you use',
       builderStep2: 'Copy URL & paste into your AI',
@@ -789,7 +796,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderStatusHeavy: 'Heavy',
       builderEmptyTitle: 'Pick at least one module',
       builderEmptySub: 'Click module cards or pick a pack above.',
-      builderAllSelected: 'All 33 public Danish modules',
+      builderAllSelected: 'All 34 public Danish modules',
       builderPasteIn: 'Paste into',
       builderCopiedCustom: 'Copied tailored MCP URL — paste it into your AI client',
       builderModSingle: 'module',
@@ -867,10 +874,16 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcAuktionerDesc: 'Search Danish design, art & antique auction lots and estimates',
       svcAffaldName: 'Affald & Genbrug',
       svcAffaldDesc: 'Official 10-fraction Danish waste sorting & nearby recycling centres',
+      svcThetaPubName: 'Theta',
+      svcThetaPubDesc: 'Public Danish community groups, local events & posts on app.theta.dk',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Read-only balances, spending & subscriptions',
       svcDbaLocName: 'DBA.dk Seller',
       svcDbaLocDesc: 'Draft ads with photos & triage buyer chats',
+      svcThetaLocName: 'Theta Personal',
+      svcThetaLocDesc: 'Home feed, private groups, DMs, RSVPs & posting',
+      svcOaseName: 'Oase',
+      svcOaseDesc: 'Encrypted group chat, feed posts & media via Promise login',
       svcAulaName: 'Aula (MitID)',
       svcAulaDesc: 'Weekplans, calendar, messages & pickup',
       svcHoldsportName: 'Holdsport',
@@ -898,7 +911,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       quietNodText:
         'Your blocker hid the share buttons, and we respect that. If you ever want to pass this along, grab the plain link.',
       ogImageAlt:
-        'DK-MCP — Everyday Denmark, connected. 33 public Danish MCP modules (61 tools) + 100% local personal mode.',
+        'DK-MCP — Everyday Denmark, connected. 34 public Danish MCP modules (65 tools) + 100% local personal mode.',
       seoKeywords:
         'DK-MCP, Denmark MCP server, Danish AI tools, ChatGPT Denmark, Claude MCP Denmark, Elpriser API, Boligsiden BBR, Motorregister nummerplade, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Medicin.dk, Bibliotek.dk, CVR register, DMI weather, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hosted · GDPR',
@@ -1310,6 +1323,18 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           code: mcpUrl,
           tools: ['affald_sort', 'genbrugsplads_search'],
         },
+        theta_public: {
+          badge: 'Hosted · app.theta.dk Open API v1',
+          title: 'Theta (Danish Communities & Events)',
+          sub: 'Search and browse public Danish community groups, local events, posts, and official announcements on nonprofit Theta (app.theta.dk) with zero login.',
+          steps: [
+            ['Connect once', `Add ${mcpUrl} to your AI assistant.`],
+            ['Find local communities', 'Ask: "Find offentlige Theta-grupper i nærheden af Aarhus eller om vinterbadning."'],
+            ['Explore upcoming events', 'Ask: "Hvilke offentlige begivenheder er der på Theta i denne uge?"'],
+          ],
+          code: mcpUrl,
+          tools: ['theta_search', 'theta_groups', 'theta_get_post', 'theta_events'],
+        },
         bank: {
           badge: 'Local · Read-Only PSD2',
           title: 'Bank (Enable Banking PSD2)',
@@ -1333,6 +1358,30 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: 'node dist/index.js setup --write\nnode dist/index.js login dba',
           tools: ['dba_status', 'dba_login', 'dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action'],
+        },
+        theta_local: {
+          badge: 'Local · Encrypted Session',
+          title: 'Theta Personal (Feed, DMs & Posting)',
+          sub: 'Read your personal Theta home feed, private groups, direct messages, and notifications — plus preview-gated posting, comments, reactions, and event RSVPs.',
+          steps: [
+            ['Install locally', 'Run the 1-line installer or "node dist/index.js setup --write".'],
+            ['Sign in with 6-digit code', 'Run "node dist/index.js login theta" (6-digit email code or password + 2FA).'],
+            ['Approve every write', 'Session token stays AES-256-GCM encrypted locally; posts, DMs, and RSVPs always preview first.'],
+          ],
+          code: 'node dist/index.js login theta',
+          tools: ['theta_feed', 'theta_messages', 'theta_notifications', 'theta_post', 'theta_send_message', 'theta_rsvp'],
+        },
+        oase: {
+          badge: 'Local · E2E AES-256-GCM',
+          title: 'Oase (Encrypted Group Spaces)',
+          sub: 'Read and decrypt group chat, reply threads, feed posts (opslag), and media attachments inside your Oase communities — with preview-gated replies and posts.',
+          steps: [
+            ['Sign in with Promise once', 'Run "node dist/index.js login oase" for the one-time local browser login.'],
+            ['Join via invite link', 'Paste an invite link from the Oase app with oase_join (with DK_ENABLE_WRITE=1).'],
+            ['Client-side encrypted', 'Refresh tokens stay AES-256-GCM encrypted locally; every message & post is encrypted with your oase key.'],
+          ],
+          code: 'node dist/index.js login oase',
+          tools: ['oase_list', 'oase_read_messages', 'oase_read_posts', 'oase_read_media', 'oase_join', 'oase_send_message', 'oase_send_post', 'oase_react', 'oase_manage_item'],
         },
         aula: {
           badge: 'Local · MitID',
@@ -1968,7 +2017,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       flowsKicker: 'Indbyggede MCP-prompts & bærbare agent-skills',
       flowsH2: 'Færdige danske flows',
       flowsSub:
-        'Den virkelige værdi er ikke 61 enkelte værktøjer — det er at kæde dem sammen. Alle 23 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
+        'Den virkelige værdi er ikke 65 enkelte værktøjer — det er at kæde dem sammen. Alle 23 offentlige flows er indbygget direkte i dkmcp.dk/mcp som MCP-prompts og følger med som SKILL.md-filer.',
       flowsFooterHtml:
         'Bruger du Claude Code, Cursor eller Antigravity? Se alle 30 bærbare <code>SKILL.md</code>-filer på <a href="https://github.com/thrugz/dk-mcp/tree/main/skills" target="_blank" rel="noopener">github.com/thrugz/dk-mcp/skills →</a>',
       flowFilterAria: 'Filtrér danske flows efter kategori',
@@ -2012,6 +2061,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       whyP3Body: 'Det samme link virker i ChatGPT, Claude, Gemini og Cursor. Skifter du app i morgen, følger værktøjerne bare med.',
       moduleNames: {
         dba: 'DBA.dk',
+        theta: 'Theta',
         elpriser: 'Elpriser & CO2',
         rema: 'REMA 1000',
         cvr: 'CVR',
@@ -2062,8 +2112,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoIdle: 'Vælg et spørgsmål ovenfor for at hente live danske data.',
       demoCalling: 'Henter',
       servicesH2: '2. Tilføj personlige konti — 100 % lokalt',
-      servicesSub: 'Valgfrit: kobl Bank, Aula, Holdsport, Nemlig eller DBA-salg på. Alt forbliver krypteret på din egen maskine.',
-      pubTag: 'Hostet · 33 moduler · 61 værktøjer · 23 flows',
+      servicesSub: 'Valgfrit: kobl Bank, Aula, Holdsport, Nemlig, Theta, Oase eller DBA-salg på. Alt forbliver krypteret på din egen maskine.',
+      pubTag: 'Hostet · 34 moduler · 65 værktøjer · 23 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
       catAll: 'Alle',
@@ -2071,13 +2121,13 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       catShop: 'Indkøb & priser',
       catHome: 'Bolig, bil & love',
       catSociety: 'Samfund & data',
-      svcShowAll: 'Vis alle 33 moduler',
+      svcShowAll: 'Vis alle 34 moduler',
       svcShowLess: 'Vis færre',
       svcSuggestName: 'Mangler en dansk kilde?',
       svcSuggestDesc: 'Foreslå et modul eller åbn en PR på GitHub (MIT)',
       svcPrivacyTileName: 'Nøglering & privatliv',
       svcPrivacyTileDesc: 'AES-256-GCM lokalt — rammer aldrig vores server',
-      privTag: 'Kun lokalt · 4 private + DBA-salg',
+      privTag: 'Kun lokalt · 5 private + DBA & Theta',
       privH3: 'Personlige konti',
       privSub: 'Krypteret lokalt. Du godkender hver ændring.',
       installNoteHtml: 'Installerer i <code>~/.dk-mcp</code> og åbner det lokale opsætningspanel. Opdatér når som helst med <code>dk-mcp update</code>.',
@@ -2088,9 +2138,9 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p2Title: 'Europæisk infrastruktur',
       p2Body: 'Hostet i Europa på dkmcp.dk og udgivet som open-source (MIT), så alle kan gennemgå koden eller selv hoste den.',
       p3Title: 'Privat bliver på din maskine',
-      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
+      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personlig, Oase og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
       p4Title: 'Løbende verificeret',
-      p4Body: 'Alle 33 offentlige danske datakilder (23 officielle åbne API’er + 10 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
+      p4Body: 'Alle 34 offentlige danske datakilder (24 officielle åbne API’er + 10 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
       verifyChecking: 'Automatisk kildeverificering aktiv · /status.json',
       verifyAllOk: 'offentlige kilder verificeret',
       verifyPartial: 'offentlige kilder live',
@@ -2107,25 +2157,25 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       techCliLabel: 'Claude Code CLI',
       techJsonLabel: 'Cursor / VS Code / MCP JSON',
       techBudgetNote:
-        'Høflig mod din AI’s kontekst: offentlig /mcp rummer 61 værktøjer på tværs af 33 moduler (≤4 pr. modul). Vælg kun det du bruger ovenfor for en skræddersyet ?services=…-URL, vælg en temapakke (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), eller brug 2-værktøjs kompakt-routeren (/mcp/compact, ~430 tokens). Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
+        'Høflig mod din AI’s kontekst: offentlig /mcp rummer 65 værktøjer på tværs af 34 moduler (≤4 pr. modul). Vælg kun det du bruger ovenfor for en skræddersyet ?services=…-URL, vælg en temapakke (/mcp/everyday, /mcp/shopping, /mcp/home, /mcp/nature, /mcp/legal, /mcp/civic), eller brug 2-værktøjs kompakt-routeren (/mcp/compact, ~430 tokens). Lokalt springes uopsatte private moduler automatisk over (eller brug DK_MODE=compact).',
       techProtoNote: 'Protokol: MCP Streamable HTTP (hostet) og stdio (lokalt). Rate limiting pr. IP, ingen cookies, MIT-licens.',
       wizH2: '1. Vælg DK-MCP-udgave',
-      wizSub: 'Gå all-in med alle 33 danske kilder, eller håndpluk kun det du bruger — du kan altid vende tilbage og ændre valg.',
+      wizSub: 'Gå all-in med alle 34 danske kilder, eller håndpluk kun det du bruger — du kan altid vende tilbage og ændre valg.',
       wizStepEdition: 'Udgave',
       wizStepModules: 'Moduler',
       wizStepConnect: 'Forbind',
       wizBack: '← Tilbage',
       wizEditModules: 'Redigér moduler',
       wizFullTitle: 'Fuld',
-      wizFullDesc: 'Alle 61 værktøjer direkte',
-      wizFullCost: '~13,7K tok',
-      wizFullTip: 'Giver alle 61 værktøjer direkte uden ekstra opslag. Kan fylde meget i mindre ChatGPT- eller Claude-vinduer.',
+      wizFullDesc: 'Alle 65 værktøjer direkte',
+      wizFullCost: '~14,6K tok',
+      wizFullTip: 'Giver alle 65 værktøjer direkte uden ekstra opslag. Kan fylde meget i mindre ChatGPT- eller Claude-vinduer.',
       wizFullCta: 'Få link →',
       wizCompactTitle: 'Kompakt',
       wizCompactBadge: 'Anbefalet',
-      wizCompactDesc: 'Alle 33 moduler, let for din AI',
+      wizCompactDesc: 'Alle 34 moduler, let for din AI',
       wizCompactCost: '~430 tok',
-      wizCompactTip: '2 smarte router-værktøjer når alle 33 moduler med ~97 % færre tokens — holder enhver AI hurtig.',
+      wizCompactTip: '2 smarte router-værktøjer når alle 34 moduler med ~97 % færre tokens — holder enhver AI hurtig.',
       wizCompactCta: 'Få link →',
       wizCustomTitle: 'Tilpas',
       wizCustomDesc: 'Vælg kun de moduler du bruger',
@@ -2134,8 +2184,8 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       wizCustomCta: 'Vælg moduler →',
       wizCustomContinue: 'Få link & guide →',
       wizGuideLabel: 'Opsætningsguide',
-      wizBadgeFull: 'Fuld · 61 værktøjer',
-      wizBadgeCompact: 'Kompakt · 33 moduler',
+      wizBadgeFull: 'Fuld · 65 værktøjer',
+      wizBadgeCompact: 'Kompakt · 34 moduler',
       wizBadgeCustom: 'Tilpasset',
       builderStep1: 'Vælg hvad du bruger',
       builderStep2: 'Kopiér URL & indsæt i din AI',
@@ -2162,7 +2212,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       builderStatusHeavy: 'Tung',
       builderEmptyTitle: 'Vælg mindst ét modul',
       builderEmptySub: 'Klik på modulkort eller vælg en pakke ovenfor.',
-      builderAllSelected: 'Alle 33 offentlige danske moduler',
+      builderAllSelected: 'Alle 34 offentlige danske moduler',
       builderPasteIn: 'Indsæt i',
       builderCopiedCustom: 'Skræddersyet MCP-URL kopieret — indsæt den i din AI-klient',
       builderModSingle: 'modul',
@@ -2240,10 +2290,16 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcAuktionerDesc: 'Søg dansk design, kunst & antikviteter på auktion med vurderinger',
       svcAffaldName: 'Affald & genbrug',
       svcAffaldDesc: 'Officiel dansk 10-fraktions sortering & nærmeste genbrugsplads',
+      svcThetaPubName: 'Theta',
+      svcThetaPubDesc: 'Offentlige danske fællesskaber, begivenheder & opslag på app.theta.dk',
       svcBankName: 'Bank (PSD2)',
       svcBankDesc: 'Læseadgang til saldi, forbrug og abonnementer',
       svcDbaLocName: 'DBA.dk Sælger',
       svcDbaLocDesc: 'Opret kladder med fotos og håndtér beskeder',
+      svcThetaLocName: 'Theta Personlig',
+      svcThetaLocDesc: 'Feed, private grupper, beskeder, tilmelding & opslag',
+      svcOaseName: 'Oase',
+      svcOaseDesc: 'Krypteret gruppechat, opslag & medier med Promise-login',
       svcAulaName: 'Aula (MitID)',
       svcAulaDesc: 'Ugeplaner, kalender, beskeder og hentning',
       svcHoldsportName: 'Holdsport',
@@ -2271,7 +2327,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       quietNodText:
         'Din blocker skjulte deleknapperne, og den slags respekterer vi. Vil du alligevel sende siden videre, ligger linket lige her.',
       ogImageAlt:
-        'DK-MCP — Hverdagens Danmark, forbundet. 33 åbne danske MCP-moduler (61 værktøjer) + 100 % lokal privat tilstand.',
+        'DK-MCP — Hverdagens Danmark, forbundet. 34 åbne danske MCP-moduler (65 værktøjer) + 100 % lokal privat tilstand.',
       seoKeywords:
         'DK-MCP, dansk MCP-server, danske AI-værktøjer, ChatGPT Danmark, Claude MCP Danmark, elpriser, Boligsiden BBR, Motorregister nummerplade, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Medicin.dk, Bibliotek.dk, CVR-register, DMI vejr, Retsinformation, DBA, Aula, Skarnlabs',
       euHeroPill: 'EU-hostet · GDPR',
@@ -2683,6 +2739,18 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           code: mcpUrl,
           tools: ['affald_sort', 'genbrugsplads_search'],
         },
+        theta_public: {
+          badge: 'Hostet · app.theta.dk Open API v1',
+          title: 'Theta (Danske fællesskaber & begivenheder)',
+          sub: 'Søg og udforsk offentlige danske grupper, lokale begivenheder, opslag og nyheder på foreningsdrevne Theta (app.theta.dk) helt uden login.',
+          steps: [
+            ['Forbind én gang', `Tilføj ${mcpUrl} til din AI-assistent.`],
+            ['Find lokale grupper', 'Spørg: "Find offentlige Theta-grupper i nærheden af Aarhus eller om vinterbadning."'],
+            ['Se kommende begivenheder', 'Spørg: "Hvilke offentlige begivenheder er der på Theta i denne uge?"'],
+          ],
+          code: mcpUrl,
+          tools: ['theta_search', 'theta_groups', 'theta_get_post', 'theta_events'],
+        },
         bank: {
           badge: 'Lokalt · Read-only PSD2',
           title: 'Bank (Enable Banking PSD2)',
@@ -2706,6 +2774,30 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: 'node dist/index.js setup --write\nnode dist/index.js login dba',
           tools: ['dba_status', 'dba_login', 'dba_my_ads', 'dba_my_ad', 'dba_messages', 'dba_conversation', 'dba_draft_ad', 'dba_publish_ad', 'dba_edit_ad', 'dba_send_message', 'dba_ad_action'],
+        },
+        theta_local: {
+          badge: 'Lokalt · Krypteret session',
+          title: 'Theta Personlig (Feed, beskeder & opslag)',
+          sub: 'Læs dit personlige Theta-feed, private grupper, direkte beskeder og notifikationer — samt forhåndsvist udgivelse af opslag, kommentarer, reaktioner og tilmeldinger.',
+          steps: [
+            ['Installér lokalt', 'Kør 1-linjers installeren eller "node dist/index.js setup --write".'],
+            ['Log ind med 6-cifret kode', 'Kør "node dist/index.js login theta" (6-cifret e-mailkode eller adgangskode + 2FA).'],
+            ['Godkend hver handling', 'Sessionsnøglen gemmes AES-256-GCM-krypteret lokalt; opslag, beskeder og tilmeldinger forhåndsvises altid først.'],
+          ],
+          code: 'node dist/index.js login theta',
+          tools: ['theta_feed', 'theta_messages', 'theta_notifications', 'theta_post', 'theta_send_message', 'theta_rsvp'],
+        },
+        oase: {
+          badge: 'Lokalt · E2E AES-256-GCM',
+          title: 'Oase (Krypterede fællesskabsrum)',
+          sub: 'Læs og dekryptér gruppechat, svar-tråde, opslag og vedhæftede medier i dine Oase-fællesskaber — med forhåndsvist afsendelse af beskeder og opslag.',
+          steps: [
+            ['Log ind med Promise én gang', 'Kør "node dist/index.js login oase" til engangs-login i browseren.'],
+            ['Deltag via invitationslink', 'Indsæt et invitationslink fra Oase-appen med oase_join (med DK_ENABLE_WRITE=1).'],
+            ['Krypteret hos dig', 'Refresh-tokens gemmes AES-256-GCM-krypteret lokalt; alle beskeder & opslag krypteres med oasens nøgle.'],
+          ],
+          code: 'node dist/index.js login oase',
+          tools: ['oase_list', 'oase_read_messages', 'oase_read_posts', 'oase_read_media', 'oase_join', 'oase_send_message', 'oase_send_post', 'oase_react', 'oase_manage_item'],
         },
         aula: {
           badge: 'Lokalt · MitID',
@@ -3524,11 +3616,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       ? [
           {
             q: 'Hvad er DK-MCP?',
-            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 33 offentlige danske datakilder (61 værktøjer) som elpriser, nettariffer & fjernvarme, Boligsiden/BBR, Motorregister, Udinaturen & shelters, FindSmiley, Domsdatabasen, Statstidende, Danske Priser, CVR, DMI vejr, Retsinformation og DBA.',
+            a: 'DK-MCP er en gratis, EU-hostet open-source MCP-server fra Skarnlabs, der forbinder ChatGPT, Claude, Gemini, Codex, Cursor og VS Code med 34 offentlige danske datakilder (65 værktøjer) som elpriser, nettariffer & fjernvarme, Boligsiden/BBR, Motorregister, Udinaturen & shelters, FindSmiley, Domsdatabasen, Statstidende, Danske Priser, CVR, DMI vejr, Retsinformation, Theta og DBA.',
           },
           {
             q: 'Gemmer dkmcp.dk persondata eller cookies?',
-            a: 'Nej. Den hostede server på dkmcp.dk/mcp er 100 % stateless, skrivebeskyttet og uden login, cookies eller brugertracking. Personlige moduler som Bank (PSD2), Aula (MitID), Holdsport og Nemlig kører udelukkende lokalt og krypteret på din egen computer.',
+            a: 'Nej. Den hostede server på dkmcp.dk/mcp er 100 % stateless, skrivebeskyttet og uden login, cookies eller brugertracking. Personlige moduler som Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personlig og Oase kører udelukkende lokalt og krypteret på din egen computer.',
           },
           {
             q: 'Hvilke AI-klienter virker med DK-MCP?',
@@ -3538,11 +3630,11 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
       : [
           {
             q: 'What is DK-MCP?',
-            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 33 public Danish data sources (61 tools), including electricity prices, grid tariffs & district heating, Boligsiden/BBR, Motorregister, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Danish Prices, CVR, DMI weather, Retsinformation, and DBA.',
+            a: 'DK-MCP is a free, EU-hosted open-source MCP server built by Skarnlabs that connects ChatGPT, Claude, Gemini, Codex, Cursor, and VS Code to 34 public Danish data sources (65 tools), including electricity prices, grid tariffs & district heating, Boligsiden/BBR, Motorregister, Udinaturen shelters, FindSmiley, Domsdatabasen, Statstidende, Danish Prices, CVR, DMI weather, Retsinformation, Theta, and DBA.',
           },
           {
             q: 'Does dkmcp.dk store personal data or use cookies?',
-            a: 'No. The hosted server at dkmcp.dk/mcp is stateless, read-only, and runs with zero login, zero cookies, and zero user tracking. Personal connectors such as Bank (PSD2), Aula (MitID), Holdsport, and Nemlig run 100% locally and encrypted on your own machine.',
+            a: 'No. The hosted server at dkmcp.dk/mcp is stateless, read-only, and runs with zero login, zero cookies, and zero user tracking. Personal connectors such as Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, and Oase run 100% locally and encrypted on your own machine.',
           },
           {
             q: 'Which AI clients work with DK-MCP?',
@@ -3585,13 +3677,14 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           'Elpriser, CO2, Nettariffer (Energinet) & Fjernvarmepriser (Forsyningstilsynet)',
           'Boligsiden, BBR, Lejebolig & Realkredit',
           'DBA.dk, GulogGratis.dk & Bruun Rasmussen Auctions',
+          'Theta (app.theta.dk Danish communities, local groups & events)',
           'Danske Priser (Prisjagt incl. Proshop, Komplett UCP, Elgiganten & Power)',
           'Udinaturen Shelters, Arter.dk/Svampeatlas, 392 Danish Harbours & Bridges/Ferries',
           'FindSmiley (Fødevarestyrelsen), Min.Medicin.dk, Bibliotek.dk & Waste Sorting',
           'Motorregister (DMR nummerplade), CVR Register & Adressevælger (DAR)',
           'DMI Harmonie Weather, Sea Temp & Pollen/AQI',
           'Retsinformation (Danske Love), Domsdatabasen, Statstidende, EU TED Tenders, Folketinget & Danmarks Statistik',
-          'Local encrypted mode for Bank (PSD2), Aula (MitID), Holdsport & Nemlig',
+          'Local encrypted mode for Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal & Oase',
         ],
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'DKK' },
@@ -3604,7 +3697,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
         documentation: `${canonicalOrigin}/llms.txt`,
         termsOfService: 'https://github.com/thrugz/dk-mcp/blob/main/LICENSE',
         description:
-          'Public stateless read-only Model Context Protocol server exposing 33 Danish public data modules (61 tools) with zero login, zero cookies, and zero user tracking.',
+          'Public stateless read-only Model Context Protocol server exposing 34 Danish public data modules (65 tools) with zero login, zero cookies, and zero user tracking.',
         provider: { '@id': 'https://skarnlabs.dk/#organization' },
       },
       {
@@ -3638,6 +3731,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
     { mod: 'vejr', serviceKey: 'vejr', cat: 'daily', nameKey: 'svcVejrName', descKey: 'svcVejrDesc' },
     { mod: 'priser', serviceKey: 'priser', cat: 'shop', nameKey: 'svcPriserName', descKey: 'svcPriserDesc' },
     { mod: 'dba', serviceKey: 'dba_public', cat: 'shop', nameKey: 'svcDbaPubName', descKey: 'svcDbaPubDesc' },
+    { mod: 'theta', serviceKey: 'theta_public', cat: 'society', nameKey: 'svcThetaPubName', descKey: 'svcThetaPubDesc' },
     { mod: 'tilbud', serviceKey: 'tilbud', cat: 'shop', nameKey: 'svcTilbudName', descKey: 'svcTilbudDesc' },
     { mod: 'bolig', serviceKey: 'bolig', cat: 'home', nameKey: 'svcBoligName', descKey: 'svcBoligDesc' },
     { mod: 'cvr', serviceKey: 'cvr', cat: 'society', nameKey: 'svcCvrName', descKey: 'svcCvrDesc' },
@@ -6525,7 +6619,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
 
       <div class="proof-strip" id="proofStrip" aria-label="Live server metrics">
         <div class="proof-items">
-          <span class="proof-item"><span class="proof-dot ok" id="proofVerifyDot"></span><strong id="proofVerifyText">33/33 ${c.proofVerifiedShort}</strong></span>
+          <span class="proof-item"><span class="proof-dot ok" id="proofVerifyDot"></span><strong id="proofVerifyText">34/34 ${c.proofVerifiedShort}</strong></span>
           <span class="proof-sep" aria-hidden="true">·</span>
           <span class="proof-item"><strong id="proofCallsVal">${escapeHtml(ssrCallsVal)}</strong> <span data-i18n="proofCallsUnit">${c.proofCallsUnit}</span></span>
           <span class="proof-sep" aria-hidden="true">·</span>
@@ -6633,7 +6727,7 @@ ${pubTilesHtml}
               <div class="budget-track" aria-hidden="true"><div class="budget-fill" id="builderBarFill"></div></div>
               <div class="wiz-custom-bar">
                 <div class="wiz-custom-meta">
-                  <span class="budget-stats" id="builderStats">33 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</span>
+                  <span class="budget-stats" id="builderStats">34 ${c.builderModsWord} · 2 ${c.builderRouterToolsWord} · ~430 tok</span>
                   <span class="cost-tip-wrap" tabindex="0" aria-describedby="builderTipPop">
                     <span class="budget-badge" id="builderBadge">${c.builderStatusLean}</span>
                     <span class="cost-pop" id="builderTipPop" role="tooltip">${c.builderCompactTip}</span>
@@ -6650,7 +6744,7 @@ ${pubTilesHtml}
                     <button class="mode-opt" type="button" id="modeDirectBtn" data-builder-mode="direct" aria-pressed="false" aria-describedby="modeDirectTip">
                       <span class="mode-name" data-i18n="builderModeDirect">${c.builderModeDirect}</span>
                       <span class="mode-sep" id="modeDirectSep" aria-hidden="true">·</span>
-                      <span class="mode-count" id="modeDirectCount">61 ${c.builderToolsWord}</span>
+                      <span class="mode-count" id="modeDirectCount">65 ${c.builderToolsWord}</span>
                       <span class="cost-pop" id="modeDirectTip" role="tooltip" data-i18n="builderDirectTip">${c.builderDirectTip}</span>
                     </button>
                   </div>
@@ -6723,6 +6817,14 @@ ${pubTilesHtml}
               <button class="svc-btn" type="button" data-service="dba_local">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcDbaLocName">${c.svcDbaLocName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcDbaLocDesc">${c.svcDbaLocDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="theta_local">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcThetaLocName">${c.svcThetaLocName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcThetaLocDesc">${c.svcThetaLocDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="oase">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcOaseName">${c.svcOaseName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcOaseDesc">${c.svcOaseDesc}</span>
               </button>
               <button class="svc-btn" type="button" data-service="aula">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcAulaName">${c.svcAulaName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
@@ -7489,7 +7591,7 @@ ${pubTilesHtml}
       }
       if (fill) {
         fill.className = 'budget-fill' + (tier === 'lean' ? '' : ' ' + tier);
-        const pct = st.modCount === 0 ? 0 : Math.max(6, Math.min(100, Math.round((st.effectiveTools / 61) * 100)));
+        const pct = st.modCount === 0 ? 0 : Math.max(6, Math.min(100, Math.round((st.effectiveTools / 65) * 100)));
         fill.style.width = pct + '%';
       }
 
@@ -7804,7 +7906,7 @@ ${pubTilesHtml}
         renderVerificationStatus(statusSnapshot);
       } else {
         const pv = document.getElementById('proofVerifyText');
-        if (pv && dict.proofVerifiedShort) pv.textContent = '33/33 ' + dict.proofVerifiedShort;
+        if (pv && dict.proofVerifiedShort) pv.textContent = '34/34 ' + dict.proofVerifiedShort;
       }
       if (typeof renderPublicStats === 'function' && statsSnapshot) renderPublicStats(statsSnapshot);
       const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');

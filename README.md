@@ -4,17 +4,19 @@
 
 Connect your AI assistant to the Danish services you actually use every week, with a strict **privacy-first hybrid architecture**:
 
-- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp/compact` (**2-tool router**, ~430 tokens across all 33 modules — recommended default on `dkmcp.dk`) or `https://dkmcp.dk/mcp` (**33 public Danish modules, 61 direct tools**) in Claude, ChatGPT, Cursor, VS Code, or any MCP client — DBA, GulogGratis & Bruun Rasmussen auctions, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser & REMA 1000, Retsinformation (Danish laws), Domsdatabasen (court rulings), Statstidende (bankruptcies & notices), EU TED public tenders, **Udinaturen** (1,850+ shelters, campfires & Blue Flag beaches), **Arter.dk & Svampeatlas** (wildlife & mushrooms), **392 Danish harbours**, **Storebælt/Øresund bridges & island ferries**, **FindSmiley** (Fødevarestyrelsen), **Nettarif & Fjernvarmepriser**, **Min.Medicin.dk**, **Bibliotek.dk & eReolen**, **Affald & Genbrug**, Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, and Danish holidays & week numbers. **Zero login, zero cookies, zero personal data.**
-  Use the **interactive module picker on [dkmcp.dk](https://dkmcp.dk/#connect)** to tick just the services you use (it builds a tailored URL with live tool/token budget), or connect one of the **6 lean topic bundles** (`/mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` — 11–18 tools each) or `?services=elpriser,bolig,cvr`.
-- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM), automatic skipping of unconfigured personal modules, mid-session module toggling via `dk_modules` (`notifications/tools/list_changed`), and human-in-the-loop previews on every write action.
+- **Try instantly (Hosted Public Read-Only):** Connect `https://dkmcp.dk/mcp/compact` (**2-tool router**, ~430 tokens across all 34 modules — recommended default on `dkmcp.dk`) or `https://dkmcp.dk/mcp` (**34 public Danish modules, 65 direct tools**) in Claude, ChatGPT, Cursor, VS Code, or any MCP client — DBA, **Theta** (`app.theta.dk` public Danish communities, local groups & events), GulogGratis & Bruun Rasmussen auctions, **Danske Priser** (Prisjagt.dk incl. Proshop, Komplett.dk UCP, Elgiganten.dk & Power.dk), Boligsiden (homes, building plots & BBR) + Lejebolig.dk postcode rent medians + live Danish mortgage rates, Motorregister (license plates), Tilbudsaviser & REMA 1000, Retsinformation (Danish laws), Domsdatabasen (court rulings), Statstidende (bankruptcies & notices), EU TED public tenders, **Udinaturen** (1,850+ shelters, campfires & Blue Flag beaches), **Arter.dk & Svampeatlas** (wildlife & mushrooms), **392 Danish harbours**, **Storebælt/Øresund bridges & island ferries**, **FindSmiley** (Fødevarestyrelsen), **Nettarif & Fjernvarmepriser**, **Min.Medicin.dk**, **Bibliotek.dk & eReolen**, **Affald & Genbrug**, Svømmehaller (104+ pools + live SvømKBH hours), Elpriser & CO2, CVR, Adressevælger, DMI weather, Vinterbadning/sea temp, Pollen/AQI/daylight, DR Nyheder, Folketinget, Danmarks Statistik (search + live data), DKK currency, and Danish holidays & week numbers. **Zero login, zero cookies, zero personal data.**
+  Use the **interactive module picker on [dkmcp.dk](https://dkmcp.dk/#connect)** to tick just the services you use (it builds a tailored URL with live tool/token budget), or connect one of the **6 lean topic bundles** (`/mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` — 11–22 tools each) or `?services=elpriser,bolig,cvr,theta`.
+- **Full personal power (100% Local on your machine):** Run the 1-line installer (`curl -fsSL https://dkmcp.dk/install.sh | sh`) to add **Bank (Enable Banking PSD2, read-only)**, **DBA selling & buyer messages**, **Theta personal (home feed, private groups, DMs, RSVPs & posting)**, **Oase (`oase.app` encrypted group chat, feed posts & media via Promise login)**, **Aula (MitID)**, **Holdsport**, and **Nemlig.com** — with all credentials encrypted locally (macOS Keychain / `0600` AES-256-GCM), automatic skipping of unconfigured personal modules, mid-session module toggling via `dk_modules` (`notifications/tools/list_changed`), and human-in-the-loop previews on every write action.
 
 ---
 
-## Services included (37 modules)
+## Services included (39 modules)
 
 | Module | What it does | Public Hosted (`dkmcp.dk`) | Local (`dk-mcp`) |
 | --- | --- | :---: | :---: |
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
+| **`theta`** | **Theta (`app.theta.dk`)**: nonprofit Danish community platform — search & browse public groups (incl. nearby), posts, comments, events & Theta news + *local:* home feed, private groups, DMs, notifications, preview-gated posting, comments, reactions & event RSVPs | Read-only (4 tools) | Full (10 tools) |
+| **`oase`** | **Oase (`oase.app`)**: Danish encrypted community spaces (Promise login + per-oase AES-256-GCM KMS keys) — read & decrypt group chat, reply threads, feed posts (`opslag`) & media attachments + preview-gated messaging, posting, reactions, edits & invite joins | — | Full (9 tools) |
 | **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
 | **`priser`** | **Danske Priser**: live Danish retail & electronics price comparison across **Prisjagt.dk** (100+ shops incl. **Proshop**, CompuMail, Føniks, CDON), **Komplett.dk** (official UCP catalog), **Elgiganten.dk**, and **Power.dk** | Full (3 tools) | Full (3 tools) |
 | **`bolig`** | **Boligsiden.dk, Byggegrunde, BBR, Lejebolig.dk & Realkredit**: search homes & building plots (`helårsgrund`/`fritidsgrund`, `lotAreaMin/Max`), BBR facts, past sales, postcode rent medians & listing details (`kr./m²`), & live Danish mortgage rates (Fastforrentet, F-kort, F3, F5 + monthly payment estimates) | Full (4 tools) | Full (4 tools) |
@@ -64,9 +66,10 @@ Add this Streamable HTTP MCP URL to Claude, ChatGPT, Cursor, VS Code, or any MCP
 https://dkmcp.dk/mcp/compact
 ```
 
-(`https://dkmcp.dk/mcp` exposes all 61 direct tools; `/mcp/compact` gives you all 33 modules in 2 tools / ~430 tokens.)
+(`https://dkmcp.dk/mcp` exposes all 65 direct tools; `/mcp/compact` gives you all 34 modules in 2 tools / ~430 tokens.)
 
 No account, no cookies, no personal data. Try asking:
+- *"Find offentlige Theta-grupper og begivenheder i nærheden af Aarhus."*
 - *"Find en shelter med bålplads i nærheden af Silkeborg og tjek DMI-vejret til weekenden."*
 - *"Tjek FindSmiley-rapporten og CVR for en restaurant i København."*
 - *"Hvad er Radius’ nettarif time for time i dag, og hvordan ligger HOFOR’s fjernvarmepris?"*
@@ -109,6 +112,12 @@ node dist/index.js setup --compact --write
 ```sh
 # DBA.dk (opens your local Chrome/Brave/Edge/Vivaldi/Chromium)
 node dist/index.js login dba
+
+# Theta (app.theta.dk — 6-digit email login code or password + 2FA)
+node dist/index.js login theta
+
+# Oase (oase.app — one-time Promise browser login)
+node dist/index.js login oase
 
 # Aula (MitID QR / code token in terminal, no browser needed)
 AULA_MITID_USERNAME=<your-mitid-id> node dist/index.js login aula
@@ -193,15 +202,15 @@ Or directly with Node:
 node dist/index.js serve-http --port 3000
 ```
 
-- `POST /mcp` — Stateless Streamable HTTP MCP (33 public zero-PII modules, 61 tools, 23 cross-service workflow prompts)
-- `POST /mcp/compact` (or `/mcp?mode=compact`) — Context-polite **2-tool router** (`dk_find_tool` + `dk_call`, ~430 tokens upfront) with on-demand discovery across all 61 public tools
-- `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr`) — Curated lean topic bundles (11–18 tools each, covering all 33 modules) and custom module filtering
+- `POST /mcp` — Stateless Streamable HTTP MCP (34 public zero-PII modules, 65 tools, 23 cross-service workflow prompts)
+- `POST /mcp/compact` (or `/mcp?mode=compact`) — Context-polite **2-tool router** (`dk_find_tool` + `dk_call`, ~430 tokens upfront) with on-demand discovery across all 65 public tools
+- `POST /mcp/everyday`, `/mcp/shopping`, `/mcp/home`, `/mcp/nature`, `/mcp/legal`, `/mcp/civic` (or `?bundle=…`, `?services=elpriser,bolig,cvr,theta`) — Curated lean topic bundles (11–22 tools each, covering all 34 modules) and custom module filtering
 - `GET /mcp/server-card`, `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json` — MCP Server Card metadata (`DK-MCP`)
 - `GET /.well-known/ai-catalog.json`, `/.well-known/ard.json`, `/.well-known/api-catalog` — Domain AI Catalog & RFC 9727 Linkset API Catalog
 - `GET /.well-known/agent-skills/index.json` & `/.well-known/agent-skills/<name>/SKILL.md` — Agent Skills Discovery with SHA-256 digests (all 30 portable playbooks)
 - `GET /llms.txt`, `/llms-full.txt`, `/index.md`, `/robots.txt`, `/sitemap.xml` — Machine-readable agent docs & crawler metadata
 - `GET /` — Content-negotiated landing page: bilingual EN/DA HTML (with interactive module URL builder, Schema.org JSON-LD, `hreflang`, and WebMCP), `Accept: text/markdown` for agents, or JSON discovery including `tools` and `prompts`
-- `GET /status.json` — Cached automated live verification snapshot across all 33 public Danish sources, split by reliability tier (**23 official open APIs** + **10 commercial sites**)
+- `GET /status.json` — Cached automated live verification snapshot across all 34 public Danish sources, split by reliability tier (**24 official open APIs** + **10 commercial sites**)
 - `GET /stats` — Anonymous integer usage counters & live Denmark pulse
 - `GET /install.sh` — 1-line local installer script
 - `GET /health` — Health check (`200 OK`)
@@ -213,13 +222,13 @@ node dist/index.js serve-http --port 3000
 # Update a local installation (~/.dk-mcp)
 node dist/index.js update
 
-# Run live read-only smoke checks across all 33 public Danish sources
+# Run live read-only smoke checks across all 34 public Danish sources
 npm run test:live
 # Or also verify the deployed public endpoint:
 node dist/index.js check-live --url https://dkmcp.dk/mcp
 ```
 
-All 33 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
+All 34 public sources are also verified automatically every week via GitHub Actions (`.github/workflows/weekly-smoke.yml`) and dependencies stay current via Dependabot.
 
 ---
 
@@ -227,11 +236,13 @@ All 33 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` (by default, unconfigured personal modules are auto-skipped locally to keep AI context lean; use `dk_modules` mid-chat to toggle live) |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,theta,oase,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` (by default, unconfigured personal modules are auto-skipped locally to keep AI context lean; use `dk_modules` mid-chat to toggle live) |
 | `DK_MODE` | `full` | Set `compact` to expose only the 2-tool router (`dk_find_tool` + `dk_call`, ~430 tokens) locally |
 | `DK_INCLUDE_UNCONFIGURED` | off | `1` registers personal module tools locally even before credentials/sessions are configured |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
-| `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |
+| `DBA_ENABLE_WRITE` / `THETA_ENABLE_WRITE` / `OASE_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |
+| `THETA_TOKEN` | | Optional Theta bearer token override (local only; preferred: `dk-mcp login theta`) |
+| `OASE_TRANSLOADIT_KEY` / `OASE_TRANSLOADIT_TEMPLATE` | | Optional Transloadit upload keys for sending encrypted Oase attachments |
 | `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` | | Holdsport login (local only) |
 | `NEMLIG_USERNAME` / `NEMLIG_PASSWORD` | | Nemlig.com login (local only) |
 | `DK_ADRESSEVAELGER_TOKEN` | `adressevaelger123` | Klimadatastyrelsen Adressevælger token |
@@ -244,4 +255,4 @@ All 33 public sources are also verified automatically every week via GitHub Acti
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, GulogGratis, Prisjagt/Prisjakt, Komplett, Elgiganten/Elkjøp, Power, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Havneguide, Bruun Rasmussen, Medicin.dk, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, Fødevarestyrelsen, or any other listed public or commercial Danish service. Public datasets include Fødevarestyrelsen (FindSmiley), GeoFA/GeoDanmark, GBIF/Arter.dk & Danmarks Svampeatlas, Domsdatabasen, Statstidende, Energinet, Forsyningstilsynet, DBC/Bibliotek.dk, EU TED, OpenStreetMap contributors, and weather/marine/air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.
+MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE). Independent open-source project — not affiliated with or endorsed by DBA, Vend, Theta / Os & Data, Our Oase ApS, GulogGratis, Prisjagt/Prisjakt, Komplett, Elgiganten/Elkjøp, Power, Boligsiden, Lejebolig, Totalkredit/Nykredit, TjekBil, eTilbudsavis, Havneguide, Bruun Rasmussen, Medicin.dk, Aula, KOMBIT, Holdsport, Nemlig, REMA 1000, Energinet, DMI, Erhvervsstyrelsen, Fødevarestyrelsen, or any other listed public or commercial Danish service. Public datasets include Fødevarestyrelsen (FindSmiley), GeoFA/GeoDanmark, GBIF/Arter.dk & Danmarks Svampeatlas, Domsdatabasen, Statstidende, Energinet, Forsyningstilsynet, DBC/Bibliotek.dk, EU TED, Theta (`app.theta.dk`), OpenStreetMap contributors, and weather/marine/air-quality data via [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0) & DMI. Made by [Skarnlabs](https://skarnlabs.dk) in Denmark.

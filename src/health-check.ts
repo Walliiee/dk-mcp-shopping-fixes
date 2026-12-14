@@ -1,5 +1,5 @@
 /**
- * Automated live health & smoke verification for all 33 public Danish modules.
+ * Automated live health & smoke verification for all 34 public Danish modules.
  *
  * Used by:
  *   - `dk-mcp check-live` / `npm run test:live` (CLI & scheduled weekly CI)
@@ -87,6 +87,13 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
     tier: 'commercial',
     tool: 'dba_search',
     args: { query: 'cykel', limit: 2 },
+  },
+  {
+    module: 'theta',
+    label: 'Theta (app.theta.dk)',
+    tier: 'official',
+    tool: 'theta_groups',
+    args: { limit: 2 },
   },
   {
     module: 'guloggratis',

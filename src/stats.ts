@@ -23,6 +23,7 @@ import { ValutaClient } from './modules/valuta/tools.js';
 
 export type PublicModuleId =
   | 'dba'
+  | 'theta'
   | 'elpriser'
   | 'cvr'
   | 'adresser'
@@ -56,12 +57,16 @@ export type PublicModuleId =
   | 'auktioner'
   | 'affald';
 
-/** Explicit allowlist mapping all 61 public tools to their 33 modules. Arbitrary names are ignored. */
+/** Explicit allowlist mapping all 65 public tools to their 34 modules. Arbitrary names are ignored. */
 export const PUBLIC_TOOL_TO_MODULE: Readonly<Record<string, PublicModuleId>> = Object.freeze({
   dba_search: 'dba',
   dba_get_listing: 'dba',
   dba_filters: 'dba',
   dba_price_check: 'dba',
+  theta_search: 'theta',
+  theta_groups: 'theta',
+  theta_get_post: 'theta',
+  theta_events: 'theta',
   elpriser_today: 'elpriser',
   elpriser_cheapest: 'elpriser',
   elpriser_greenest: 'elpriser',

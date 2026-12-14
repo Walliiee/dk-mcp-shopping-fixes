@@ -4,18 +4,18 @@
 import { ALL_SERVICES, parseEnabledServices, PUBLIC_BUNDLES, PUBLIC_SERVICES, resolvePublicBundle, ServiceName } from './core/config.js';
 import { runStdio } from './server.js';
 
-const HELP = `dk-mcp: One MCP server for everyday life in Denmark (37 Danish modules)
+const HELP = `dk-mcp: One MCP server for everyday life in Denmark (39 Danish modules)
 
   dk-mcp                            run the local MCP server on stdio
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
   dk-mcp setup [--services a,b]     configure Claude Desktop from CLI
                [--bundle everyday|shopping|home|nature|legal|civic]
                [--compact] [--write] [--npx]
-  dk-mcp login <dba|aula>           log in to DBA (browser) or Aula (MitID) locally
-  dk-mcp logout <dba|aula|bank>     delete saved encrypted session/tokens
+  dk-mcp login <dba|aula|theta|oase> log in to DBA, Aula (MitID), Theta, or Oase (Promise) locally
+  dk-mcp logout <dba|aula|bank|theta|oase> delete saved encrypted session/tokens
   dk-mcp status                     show local login & configuration status for all services
   dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
-  dk-mcp check-live [--modules a,b] run live smoke checks across all 33 public Danish modules
+  dk-mcp check-live [--modules a,b] run live smoke checks across all 34 public Danish modules
                     [--url URL] [--json] [--timeout MS]
   dk-mcp serve-http [--port N]      run the public read-only Streamable HTTP server (zero PII)
 `;
@@ -123,11 +123,23 @@ async function main(args: string[]): Promise<number> {
         const { runCli } = await import('./modules/aula/cli.js');
         return await runCli(['login', ...rest.slice(1)]);
       }
+      if (target === 'theta') {
+        const { loginTheta } = await import('./modules/theta/login.js');
+        await loginTheta(rest.slice(1));
+        return 0;
+      }
+      if (target === 'oase') {
+        const { loginOase } = await import('./modules/oase/promise-login.js');
+        await loginOase();
+        return 0;
+      }
       if (target === 'bank') {
         process.stderr.write('Run `dk-mcp ui` to connect your Danish bank via Enable Banking in your local browser.\n');
         return 0;
       }
-      process.stderr.write('Specify which service to log in to: `dk-mcp login dba`, `dk-mcp login aula`, or `dk-mcp ui` for Bank.\n');
+      process.stderr.write(
+        'Specify which service to log in to: `dk-mcp login dba`, `dk-mcp login aula`, `dk-mcp login theta`, `dk-mcp login oase`, or `dk-mcp ui` for Bank.\n',
+      );
       return 2;
     }
 
@@ -149,7 +161,17 @@ async function main(args: string[]): Promise<number> {
         process.stderr.write('Deleted the saved encrypted bank vault.\n');
         return 0;
       }
-      process.stderr.write('Specify which service to log out of: `dk-mcp logout dba|aula|bank`.\n');
+      if (target === 'theta') {
+        const { logoutTheta } = await import('./modules/theta/login.js');
+        await logoutTheta();
+        return 0;
+      }
+      if (target === 'oase') {
+        const { logoutOase } = await import('./modules/oase/promise-login.js');
+        await logoutOase();
+        return 0;
+      }
+      process.stderr.write('Specify which service to log out of: `dk-mcp logout dba|aula|bank|theta|oase`.\n');
       return 2;
     }
 
@@ -157,15 +179,22 @@ async function main(args: string[]): Promise<number> {
       const { loadSession } = await import('./modules/dba/store/session.js');
       const { loadRecord } = await import('./modules/aula/store/tokens.js');
       const { loadBankVault } = await import('./modules/bank/store.js');
+      const { loadThetaSession } = await import('./modules/theta/store.js');
+      const { loadOaseVault } = await import('./modules/oase/store.js');
       const enabled = parseEnabledServices(process.env.DK_SERVICES);
       const dba = await loadSession().catch(() => undefined);
       const aula = await loadRecord().catch(() => undefined);
       const bank = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
+      const theta = await loadThetaSession().catch(() => undefined);
+      const oase = await loadOaseVault().catch(() => undefined);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
+      const oaseJoined = oase ? Object.keys(oase.oases).length : 0;
       const lines = [
         `Enabled services: ${ALL_SERVICES.filter((s) => enabled.has(s)).join(', ')}`,
         `  dba:       ${dba ? 'session saved (encrypted)' : 'not logged in (`dk-mcp login dba`)'}`,
+        `  theta:     ${theta ? `session saved (${theta.userName || theta.email || 'encrypted'})` : 'public ready; not logged in locally (`dk-mcp login theta`)'}`,
+        `  oase:      ${oase?.refreshToken ? `Promise session saved (${oaseJoined} oase${oaseJoined === 1 ? '' : 's'})` : 'not logged in (`dk-mcp login oase`)'}`,
         `  bank:      ${bank.sessions.length ? `connected (${bank.sessions.map((s) => s.bankName).join(', ')})` : 'not connected (`dk-mcp ui`)'}`,
         `  aula:      ${aula ? 'MitID tokens saved (encrypted)' : 'not logged in (`dk-mcp login aula`)'}`,
         `  holdsport: ${hs ? 'env configured' : 'not configured (HOLDSPORT_USER / HOLDSPORT_PASSWORD)'}`,

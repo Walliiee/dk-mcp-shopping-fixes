@@ -11,6 +11,8 @@
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { isOaseConfigured } from '../modules/oase/store.js';
+import { isThetaSessionConfigured } from '../modules/theta/store.js';
 
 export const ALL_SERVICES = [
   'dba',
@@ -18,6 +20,8 @@ export const ALL_SERVICES = [
   'aula',
   'holdsport',
   'nemlig',
+  'theta',
+  'oase',
   'elpriser',
   'cvr',
   'adresser',
@@ -55,6 +59,7 @@ export type ServiceName = (typeof ALL_SERVICES)[number];
 
 export const PUBLIC_SERVICES = [
   'dba',
+  'theta',
   'elpriser',
   'cvr',
   'adresser',
@@ -90,20 +95,20 @@ export const PUBLIC_SERVICES = [
 ] as const;
 export type PublicServiceName = (typeof PUBLIC_SERVICES)[number];
 
-export const PERSONAL_SERVICES = ['bank', 'aula', 'holdsport', 'nemlig'] as const;
+export const PERSONAL_SERVICES = ['bank', 'aula', 'holdsport', 'nemlig', 'oase'] as const;
 export type PersonalServiceName = (typeof PERSONAL_SERVICES)[number];
-export type PersonalAccountService = 'dba' | PersonalServiceName;
+export type PersonalAccountService = 'dba' | 'theta' | PersonalServiceName;
 
 export type ServerMode = 'full' | 'compact';
 
-/** Curated public topic bundles (11–18 tools each) covering all 33 public modules for lean HTTP subscriptions. */
+/** Curated public topic bundles (11–22 tools each) covering all 34 public modules for lean HTTP subscriptions. */
 export const PUBLIC_BUNDLES = {
-  everyday: ['elpriser', 'vejr', 'kalender', 'dr', 'broer', 'findsmiley', 'medicin', 'bibliotek', 'affald'],
+  everyday: ['elpriser', 'vejr', 'kalender', 'dr', 'broer', 'findsmiley', 'medicin', 'bibliotek', 'affald', 'theta'],
   shopping: ['dba', 'guloggratis', 'priser', 'tilbud', 'rema', 'auktioner', 'findsmiley'],
   home: ['bolig', 'adresser', 'elpriser', 'energi', 'love', 'affald'],
   nature: ['udinaturen', 'arter', 'havne', 'broer', 'hav', 'vejr', 'luft', 'svoemmehal'],
   legal: ['cvr', 'love', 'domme', 'statstidende', 'udbud', 'folketinget'],
-  civic: ['cvr', 'love', 'folketinget', 'dst', 'valuta', 'adresser', 'bil', 'domme', 'statstidende', 'udbud'],
+  civic: ['cvr', 'love', 'folketinget', 'dst', 'valuta', 'adresser', 'bil', 'domme', 'statstidende', 'udbud', 'theta'],
 } as const satisfies Record<string, readonly PublicServiceName[]>;
 export type PublicBundleName = keyof typeof PUBLIC_BUNDLES;
 
@@ -187,7 +192,7 @@ export function parsePublicSelection(opts: { servicesRaw?: string; bundleRaw?: s
       }
       if (invalid.length > 0) {
         const personalHint = invalid.some((x) => (PERSONAL_SERVICES as readonly string[]).includes(x))
-          ? ' Personal modules (bank, aula, holdsport, nemlig) run 100% locally via stdio, never over public HTTP.'
+          ? ' Personal modules (bank, aula, holdsport, nemlig, oase) run 100% locally via stdio, never over public HTTP.'
           : '';
         return {
           ok: false,
@@ -241,6 +246,10 @@ export function isPersonalServiceConfigured(service: PersonalAccountService, env
       const dir = env.DBA_MCP_DIR || join(home, '.config', 'dba-mcp');
       return existsSync(join(dir, 'session.enc'));
     }
+    case 'theta':
+      return isThetaSessionConfigured(env);
+    case 'oase':
+      return isOaseConfigured(env);
     case 'bank': {
       const dir = env.DK_MCP_DIR || join(home, '.config', 'dk-mcp');
       if (existsSync(join(dir, 'bank.enc'))) return true;
@@ -300,11 +309,16 @@ export function parseHoldsportWriteSetting(value: string | undefined): {
 }
 
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (service === 'bank' || ((PUBLIC_SERVICES as readonly string[]).includes(service) && service !== 'dba')) {
+  if (
+    service === 'bank' ||
+    ((PUBLIC_SERVICES as readonly string[]).includes(service) && service !== 'dba' && service !== 'theta')
+  ) {
     return false;
   }
   const perServiceEnv: Partial<Record<ServiceName, string | undefined>> = {
     dba: env.DBA_ENABLE_WRITE,
+    theta: env.THETA_ENABLE_WRITE,
+    oase: env.OASE_ENABLE_WRITE,
     aula: env.AULA_ENABLE_WRITE,
     holdsport: env.HOLDSPORT_ENABLE_WRITE,
     nemlig: env.NEMLIG_ENABLE_WRITE,
@@ -314,6 +328,9 @@ export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = pr
   if (isTruthyEnv(env.DK_ENABLE_WRITE)) return true;
   switch (service) {
     case 'dba':
+    case 'theta':
+    case 'oase':
+    case 'nemlig':
       return isTruthyEnv(specific);
     case 'aula': {
       const v = (specific ?? '').trim();
@@ -325,8 +342,6 @@ export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = pr
     }
     case 'holdsport':
       return parseHoldsportWriteSetting(specific).writeEnabled;
-    case 'nemlig':
-      return isTruthyEnv(specific);
     default:
       return false;
   }

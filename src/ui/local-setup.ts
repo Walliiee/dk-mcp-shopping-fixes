@@ -19,6 +19,8 @@ import { EnableBankingClient, maskIban } from '../modules/bank/client.js';
 import { loadBankVault, saveBankVault } from '../modules/bank/store.js';
 import { loadRecord as loadAulaRecord } from '../modules/aula/store/tokens.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
+import { loadOaseVault } from '../modules/oase/store.js';
+import { loadThetaSession } from '../modules/theta/store.js';
 import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '../setup.js';
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
 import { PUBLIC_TOOL_TO_MODULE } from '../stats.js';
@@ -107,7 +109,7 @@ const LOCAL_COPY: Record<
     h1: 'Control your Danish AI tools.',
     lead: 'Everything here stays on your own computer. Bank credentials and sessions are encrypted with AES-256-GCM (Keychain on macOS) and never leave your device.',
     sec1H2: '01 / Service Status',
-    sec1Sub: 'Live overview of all 37 DK-MCP modules on this machine.',
+    sec1Sub: 'Live overview of all 39 DK-MCP modules on this machine.',
     loading: 'Loading…',
     ready: 'Ready',
     setup: 'Setup',
@@ -126,7 +128,7 @@ const LOCAL_COPY: Record<
     sec3H2: '03 / Pick Modules & Connect Your AI Client',
     sec3SubHtml:
       'Tick only the modules you want (or enable Compact 2-tool mode), then save directly to <code>claude_desktop_config.json</code> or copy the local stdio MCP JSON.',
-    presetAllCompact: 'All 37 (Compact · 2 tools)',
+    presetAllCompact: 'All 39 (Compact · 2 tools)',
     presetPersonal: 'Personal only',
     presetEveryday: 'Everyday',
     presetShopping: 'Shopping',
@@ -144,7 +146,7 @@ const LOCAL_COPY: Record<
     meterGood: 'Good',
     meterHeavy: 'Heavy — try Compact',
     writeToggleLabel:
-      'Enable write tools (DBA drafting/publishing/replies, Holdsport RSVPs, Aula, Nemlig — always preview & confirm first)',
+      'Enable write tools (DBA, Theta, Oase, Holdsport, Aula, Nemlig — always preview & confirm first)',
     saveDesktop: 'Save to Claude Desktop',
     copyMcpJson: 'Copy MCP JSON',
     copiedMcpJson: 'Copied local MCP JSON — paste into your AI client config.',
@@ -164,7 +166,7 @@ const LOCAL_COPY: Record<
     h1: 'Styr dine danske AI-værktøjer.',
     lead: 'Alt her forbliver på din egen computer. Banknøgler og sessioner krypteres med AES-256-GCM (Nøglering på macOS) og forlader aldrig din enhed.',
     sec1H2: '01 / Tjenestestatus',
-    sec1Sub: 'Live overblik over alle 37 DK-MCP-moduler på denne maskine.',
+    sec1Sub: 'Live overblik over alle 39 DK-MCP-moduler på denne maskine.',
     loading: 'Indlæser…',
     ready: 'Klar',
     setup: 'Opsætning',
@@ -183,7 +185,7 @@ const LOCAL_COPY: Record<
     sec3H2: '03 / Vælg moduler & forbind din AI-klient',
     sec3SubHtml:
       'Vælg kun de moduler du bruger (eller slå Kompakt 2-værktøjs tilstand til), og gem direkte i <code>claude_desktop_config.json</code> eller kopiér lokal stdio MCP JSON.',
-    presetAllCompact: 'Alle 37 (Kompakt · 2 værktøjer)',
+    presetAllCompact: 'Alle 39 (Kompakt · 2 værktøjer)',
     presetPersonal: 'Kun personlige',
     presetEveryday: 'Hverdag',
     presetShopping: 'Indkøb',
@@ -201,7 +203,7 @@ const LOCAL_COPY: Record<
     meterGood: 'Fin',
     meterHeavy: 'Tung — prøv Kompakt',
     writeToggleLabel:
-      'Aktivér skriveværktøjer (DBA kladder/udgivelse/svar, Holdsport til-/afmelding, Aula, Nemlig — altid forhåndsvisning & godkendelse først)',
+      'Aktivér skriveværktøjer (DBA, Theta, Oase, Holdsport, Aula, Nemlig — altid forhåndsvisning & godkendelse først)',
     saveDesktop: 'Gem til Claude Desktop',
     copyMcpJson: 'Kopiér MCP JSON',
     copiedMcpJson: 'Lokal MCP JSON kopieret — indsæt i din AI-klients konfiguration.',
@@ -583,7 +585,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
       </div>
       <div class="local-meter">
         <div class="local-meter-row">
-          <span id="localBudgetStats">37 ${escapeHtml(c.meterModsWord)} · 2 ${escapeHtml(c.meterRouterWord)} · ~430 tok</span>
+          <span id="localBudgetStats">39 ${escapeHtml(c.meterModsWord)} · 2 ${escapeHtml(c.meterRouterWord)} · ~430 tok</span>
           <span class="local-meter-badge" id="localBudgetBadge">${escapeHtml(c.meterLean)}</span>
         </div>
         <div class="local-meter-track"><div class="local-meter-fill" id="localBudgetFill"></div></div>
@@ -607,6 +609,8 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
 
   const localToolCounts: Record<string, number> = {
     dba: 6,
+    theta: 3,
+    oase: 4,
     bank: 4,
     aula: 10,
     holdsport: 4,
@@ -636,6 +640,8 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
         directTools += TOOL_COUNTS[name] || 1;
         if (write) {
           if (name === 'dba') directTools += 5;
+          else if (name === 'theta') directTools += 3;
+          else if (name === 'oase') directTools += 5;
           else if (name === 'aula') directTools += 4;
           else if (name === 'holdsport') directTools += 2;
           else if (name === 'nemlig') directTools += 3;
@@ -672,7 +678,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
         ALL.forEach(s => target.add(s));
         if (compactBox) compactBox.checked = true;
       } else if (preset === 'personal') {
-        ['dba', ...PERSONAL].forEach(s => target.add(s));
+        ['dba', 'theta', ...PERSONAL].forEach(s => target.add(s));
         if (compactBox) compactBox.checked = false;
       } else if (BUNDLES[preset]) {
         BUNDLES[preset].forEach(s => target.add(s));
@@ -996,11 +1002,14 @@ export function createLocalSetupApp(port: number): Server {
       const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
       const da = lang === 'da';
       const dba = await loadDbaSession().catch(() => undefined);
+      const theta = await loadThetaSession().catch(() => undefined);
+      const oase = await loadOaseVault().catch(() => undefined);
       const aula = await loadAulaRecord().catch(() => undefined);
       const bankVault = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
       const bankClient = await EnableBankingClient.fromVaultOrEnv().catch(() => undefined);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
+      const oaseJoined = oase ? Object.keys(oase.oases).length : 0;
 
       const services = [
         {
@@ -1061,6 +1070,28 @@ export function createLocalSetupApp(port: number): Server {
             : da
               ? 'Sæt NEMLIG_USERNAME & PASSWORD'
               : 'Set NEMLIG_USERNAME & PASSWORD',
+        },
+        {
+          name: 'theta',
+          ready: Boolean(theta),
+          detail: theta
+            ? da
+              ? `Krypteret session gemt (${theta.userName || theta.email || 'app.theta.dk'})`
+              : `Encrypted session saved (${theta.userName || theta.email || 'app.theta.dk'})`
+            : da
+              ? 'Offentlig klar · kør `dk-mcp login theta` for feed & beskeder'
+              : 'Public ready · run `dk-mcp login theta` for feed & DMs',
+        },
+        {
+          name: 'oase',
+          ready: Boolean(oase?.refreshToken),
+          detail: oase?.refreshToken
+            ? da
+              ? `Promise-session gemt (${oaseJoined} oase${oaseJoined === 1 ? '' : 'r'})`
+              : `Promise session saved (${oaseJoined} joined oase${oaseJoined === 1 ? '' : 's'})`
+            : da
+              ? 'Kør `dk-mcp login oase`'
+              : 'Run `dk-mcp login oase`',
         },
         { name: 'elpriser', ready: true, detail: da ? 'Offentlig · Energinet DK1/DK2' : 'Public · Energinet DK1/DK2' },
         { name: 'cvr', ready: true, detail: da ? 'Offentlig · Dansk CVR' : 'Public · Danish CVR' },
