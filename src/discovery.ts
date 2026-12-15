@@ -39,7 +39,7 @@ function parseFrontmatter(markdown: string): { name?: string; description?: stri
     if (kv) {
       currentKey = kv[1]!;
       const rawVal = kv[2]!.trim();
-      if (rawVal === '>' || rawVal === '|') {
+      if (/^[>|][+-]?$/.test(rawVal)) {
         out[currentKey] = '';
       } else {
         out[currentKey] = rawVal.replace(/^["']|["']$/g, '');
@@ -304,11 +304,13 @@ export function buildLlmsTxt(origin: string, mcpUrl: string, version: string, sk
   return [
     '# DK-MCP',
     '',
-    `> Free, zero-auth Streamable HTTP MCP server for everyday life in Denmark (19 public modules, 37 tools) at \`${mcpUrl}\`, plus a 100% local mode for personal Danish accounts (Bank PSD2, Aula, Holdsport, Nemlig, DBA selling). Built by Skarnlabs (MIT).`,
+    `> Free, zero-auth Streamable HTTP MCP server for everyday life in Denmark (34 public modules, 65 tools) at \`${mcpUrl}\`, plus a 100% local mode for personal Danish accounts (Bank PSD2, Aula, Holdsport, Nemlig, Theta personal, Oase, DBA selling). Built by Skarnlabs (MIT).`,
     '',
     '## Connect Instantly (No Auth, No API Key)',
     '',
-    `- **Streamable HTTP MCP endpoint**: \`${mcpUrl}\` (\`POST\` JSON-RPC 2.0, stateless)`,
+    `- **Streamable HTTP MCP endpoint**: \`${mcpUrl}\` (\`POST\` JSON-RPC 2.0, stateless — 65 tools)`,
+    `- **Compact 2-tool router (~430 tokens, recommended default for all 34 modules)**: \`${origin}/mcp/compact\` (or \`${mcpUrl}?mode=compact\` — \`dk_find_tool\` + \`dk_call\`)`,
+    `- **Lean topic bundles (11–22 tools each, covering all 34 modules)**: \`${origin}/mcp/everyday\`, \`${origin}/mcp/shopping\`, \`${origin}/mcp/home\`, \`${origin}/mcp/nature\`, \`${origin}/mcp/legal\`, \`${origin}/mcp/civic\`, or pick any subset with \`?services=elpriser,bolig,cvr,theta\``,
     `- **MCP Server Card**: [${origin}/mcp/server-card](${origin}/mcp/server-card) (also at [/.well-known/mcp/server-card.json](${origin}/.well-known/mcp/server-card.json))`,
     `- **AI Catalog**: [${origin}/.well-known/ai-catalog.json](${origin}/.well-known/ai-catalog.json)`,
     `- **API Catalog (RFC 9727)**: [${origin}/.well-known/api-catalog](${origin}/.well-known/api-catalog)`,
@@ -316,23 +318,26 @@ export function buildLlmsTxt(origin: string, mcpUrl: string, version: string, sk
     `- **Live Upstream Status**: [${origin}/status.json](${origin}/status.json)`,
     `- **Anonymous Usage Stats & Denmark Pulse**: [${origin}/stats](${origin}/stats)`,
     '',
-    '## Public Danish Modules (19 Modules, 37 Tools, Zero PII)',
+    '## Public Danish Modules (34 Modules, 65 Tools, Zero PII)',
     '',
-    '- **Elpriser & CO2**: Energinet hourly spot prices (DK1/DK2), CO2 intensity, cheapest & greenest windows',
+    '- **Theta (app.theta.dk)**: Nonprofit Danish civil-society community network — search public groups, posts & events, discover local Danish communities nearby, and read official Theta news (plus local personal feed, DMs, RSVPs & posting)',
+    '- **Elpriser, CO2 & Nettariffer**: Energinet hourly spot prices (DK1/DK2), CO2 intensity, 24h residential grid tariffs (`DatahubPricelist`) & Forsyningstilsynet district heating prices (~380 utilities)',
     '- **Boligsiden, BBR, Lejebolig & Realkredit**: Homes & building plots, BBR facts, past sales, postcode rent medians, live Danish mortgage rates & monthly payment calculator',
-    '- **DBA.dk & GulogGratis.dk**: Second-hand search, listing details & fair market price checks',
+    '- **DBA.dk, GulogGratis.dk & Bruun Rasmussen**: Second-hand search, fair market price checks & Danish design/art/furniture auctions',
+    '- **Danske Priser (Prisjagt, Komplett, Elgiganten & Power)**: Live Danish retail & electronics price comparison across 100+ Danish shops',
     '- **Motorregister (DMR)**: License plate (`nummerplade`) specs, syn/odometer history, trailer weight & debt check',
     '- **Tilbudsaviser & REMA 1000**: Weekly Danish supermarket flyers (Netto, Føtex, Bilka, Lidl, REMA 1000, Meny…) + live REMA prices',
-    '- **Retsinformation**: Official Danish laws and exact `§` statutory paragraphs from XML',
-    '- **CVR & Adressevælger**: Danish company registry (owners, status, `reklamebeskyttelse`) & official post-DAWA address lookup',
-    '- **DMI Weather, Sea Temp & Pollen/AQI**: Official DMI Harmonie forecasts, winter-bathing sea temperature & pollen/UV/daylight',
-    '- **Svømmehaller**: 104+ Danish swimming pools + live SvømKBH opening hours',
-    '- **DR Nyheder, Folketinget & Danmarks Statistik**: Live Danish news, parliament bills & StatBank tables/data',
-    '- **Kalender & Valuta**: Danish public holidays, ISO week numbers (`uge X`), school breaks & ECB DKK exchange rates',
+    '- **Retsinformation, Domsdatabasen & Statstidende**: Official Danish laws (`§` from XML), published Danish court rulings & official Danish gazette notices',
+    '- **FindSmiley (Fødevarestyrelsen)**: Official food safety Smiley ratings & 4-inspection history for Danish restaurants, cafés, bakeries & supermarkets',
+    '- **CVR, Adressevælger & Offentlige Udbud**: Danish company registry, post-DAWA address lookup & active Danish public sector tenders (EU TED / udbud.dk)',
+    '- **DMI Weather, Sea Temp, Pollen/AQI & Broer**: Official DMI Harmonie forecasts, winter-bathing sea temp, pollen/UV/daylight & live Storebælt/Øresundsbron bridge status + island ferries',
+    '- **Udinaturen (Shelters), Arter.dk & Havneguide**: 1,850+ Danish shelters/campfires/Blue Flag beaches (GeoFA), 1.2M+ Arter.dk & Svampeatlas biodiversity observations & 390+ Danish guest harbours',
+    '- **Svømmehaller, Bibliotek.dk, Min.Medicin.dk & Affald**: 104+ swimming pools + live SvømKBH hours, national library/eReolen catalog, Danish medicine reference & Miljøstyrelsen’s 10 waste fractions + Genbrugspladser',
+    '- **DR Nyheder, Folketinget, Danmarks Statistik, Kalender & Valuta**: Live Danish news, parliament bills, StatBank tables/data, Danish holidays/ISO weeks & ECB DKK exchange rates',
     '',
     '## Local Personal Mode (100% On-Device)',
     '',
-    'For personal accounts (**Bank via Enable Banking PSD2**, **Aula via MitID**, **Holdsport**, **Nemlig.com**, and **DBA selling/messages**), credentials stay encrypted locally:',
+    'For personal accounts (**Bank via Enable Banking PSD2**, **Aula via MitID**, **Holdsport**, **Nemlig.com**, **Theta personal feed/DMs**, **Oase encrypted spaces**, and **DBA selling/messages**), credentials stay encrypted locally:',
     '',
     '```sh',
     `curl -fsSL ${origin}/install.sh | sh`,
@@ -446,7 +451,7 @@ export function buildHomepageMarkdown(
   const frontmatter = [
     '---',
     'title: DK-MCP — Everyday Denmark, connected (Skarnlabs)',
-    `description: Free public read-only MCP server for Denmark (19 modules, ${tools.length} tools) at ${mcpUrl}, plus 100% local personal Danish connectors.`,
+    `description: Free public read-only MCP server for Denmark (34 modules, ${tools.length} tools) at ${mcpUrl}, plus 100% local personal Danish connectors.`,
     `canonical: ${origin}/`,
     `mcp_endpoint: ${mcpUrl}`,
     `mcp_server_card: ${origin}/mcp/server-card`,

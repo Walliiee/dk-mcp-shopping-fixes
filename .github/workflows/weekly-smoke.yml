@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       modules:
-        description: 'Optional comma-separated module filter (leave blank for all 19)'
+        description: 'Optional comma-separated module filter (leave blank for all 33)'
         required: false
         default: ''
 
@@ -28,7 +28,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
 
-      - name: Run live smoke checks (19 public modules + dkmcp.dk)
+      - name: Run live smoke checks (33 public modules + dkmcp.dk)
         id: smoke
         continue-on-error: true
         env:

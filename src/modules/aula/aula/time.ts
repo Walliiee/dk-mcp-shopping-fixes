@@ -104,8 +104,10 @@ export function parseInstant(value: string): Date | undefined {
     const digits = zone.slice(1).replace(':', '');
     return new Date(wall - sign * (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2))) * 60_000);
   }
-  const midnight = cphMidnight(`${y}-${mo}-${d}`);
-  return new Date(midnight.getTime() + (wall - Date.UTC(Number(y), Number(mo) - 1, Number(d))));
+  // Two passes settle the offset directly on wall time, including DST change days.
+  let guess = new Date(wall);
+  for (let i = 0; i < 2; i++) guess = new Date(wall - cphOffsetMinutes(guess) * 60_000);
+  return guess;
 }
 
 /** Aula calendar request format: `YYYY-MM-DD HH:mm:ss.0000+ZZZZ`, local. */
@@ -116,10 +118,17 @@ export function aulaTimestamp(d: Date): string {
   return `${p.year}-${pad(p.month)}-${pad(p.day)} ${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}.0000${sign}${pad(Math.floor(Math.abs(off) / 60))}${pad(Math.abs(off) % 60)}`;
 }
 
-function parseDate(date: string): [number, number, number] {
+export function parseDate(date: string): [number, number, number] {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) throw new InputError(`Dates must be YYYY-MM-DD, got "${date}".`);
-  return [Number(m[1]), Number(m[2]), Number(m[3])];
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+    throw new InputError(`Invalid calendar date "${date}".`);
+  }
+  return [y, mo, d];
 }
 
 /** Calendar arithmetic on YYYY-MM-DD, independent of time zones. */
@@ -153,7 +162,11 @@ export function isoWeek(date: string): string {
 export function isoWeekMonday(week: string): string {
   const m = /^(\d{4})-W(\d{2})$/.exec(week);
   if (!m) throw new InputError(`Weeks must look like 2026-W41, got "${week}".`);
-  return addDays(mondayOf(`${m[1]}-01-04`), (Number(m[2]) - 1) * 7);
+  const num = Number(m[2]);
+  if (num < 1 || num > 53) throw new InputError(`Invalid ISO week "${week}".`);
+  const monday = addDays(mondayOf(`${m[1]}-01-04`), (num - 1) * 7);
+  if (isoWeek(monday) !== week) throw new InputError(`Invalid ISO week "${week}".`);
+  return monday;
 }
 
 function ymd(date: string): [number, number, number] {

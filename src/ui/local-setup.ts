@@ -13,15 +13,18 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { ALL_SERVICES, DEFAULT_SERVICES, ServiceName, parseEnabledServices } from '../core/config.js';
+import { ALL_SERVICES, DEFAULT_SERVICES, PERSONAL_SERVICES, PUBLIC_BUNDLES, ServiceName, parseEnabledServices } from '../core/config.js';
 import { escapeHtml, safeJsonForScript, sha256CspHash } from '../core/http-guard.js';
 import { EnableBankingClient, maskIban } from '../modules/bank/client.js';
 import { loadBankVault, saveBankVault } from '../modules/bank/store.js';
 import { loadRecord as loadAulaRecord } from '../modules/aula/store/tokens.js';
 import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { getFbProfileInfo } from '../modules/facebook/browser.js';
+import { loadOaseVault } from '../modules/oase/store.js';
+import { loadThetaSession } from '../modules/theta/store.js';
 import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '../setup.js';
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
+import { PUBLIC_TOOL_TO_MODULE } from '../stats.js';
 import { VERSION } from '../version.js';
 import {
   DK_FONT_ROUTES,
@@ -70,10 +73,27 @@ const LOCAL_COPY: Record<
     accountsWord: string;
     sec3H2: string;
     sec3SubHtml: string;
+    presetAllCompact: string;
+    presetPersonal: string;
+    presetEveryday: string;
+    presetShopping: string;
+    presetHome: string;
+    presetNature: string;
+    presetLegal: string;
+    presetCivic: string;
+    presetClear: string;
+    compactToggleLabel: string;
+    meterModsWord: string;
+    meterToolsWord: string;
+    meterRouterWord: string;
+    meterLean: string;
+    meterGood: string;
+    meterHeavy: string;
     writeToggleLabel: string;
     saveDesktop: string;
     copyMcpJson: string;
     copiedMcpJson: string;
+    noServicesSelected: string;
     verifiedPrefix: string;
     verifiedSuffix: string;
     verifyFailed: string;
@@ -90,7 +110,7 @@ const LOCAL_COPY: Record<
     h1: 'Control your Danish AI tools.',
     lead: 'Everything here stays on your own computer. Bank credentials and sessions are encrypted with AES-256-GCM (Keychain on macOS) and never leave your device.',
     sec1H2: '01 / Service Status',
-    sec1Sub: 'Live overview of all 23 DK-MCP modules on this machine.',
+    sec1Sub: 'Live overview of all 39 DK-MCP modules on this machine.',
     loading: 'Loading…',
     ready: 'Ready',
     setup: 'Setup',
@@ -106,14 +126,32 @@ const LOCAL_COPY: Record<
     connectMitid: 'Connect with MitID →',
     connectedBanksLabel: 'Connected banks:',
     accountsWord: 'accounts',
-    sec3H2: '03 / Connect Your AI Client',
+    sec3H2: '03 / Pick Modules & Connect Your AI Client',
     sec3SubHtml:
-      'Save directly to <code>claude_desktop_config.json</code> or copy the local stdio MCP JSON for ChatGPT Desktop, Cursor, Gemini CLI, Codex, VS Code, Windsurf, or any MCP client.',
+      'Tick only the modules you want (or enable Compact 2-tool mode), then save directly to <code>claude_desktop_config.json</code> or copy the local stdio MCP JSON.',
+    presetAllCompact: 'All 39 (Compact · 2 tools)',
+    presetPersonal: 'Personal only',
+    presetEveryday: 'Everyday',
+    presetShopping: 'Shopping',
+    presetHome: 'Home',
+    presetNature: 'Nature',
+    presetLegal: 'Legal',
+    presetCivic: 'Civic',
+    presetClear: 'Clear',
+    compactToggleLabel:
+      'Compact 2-tool router mode (DK_MODE=compact — ~430 tokens upfront, reaches every enabled module on demand)',
+    meterModsWord: 'modules',
+    meterToolsWord: 'tools',
+    meterRouterWord: 'router tools',
+    meterLean: 'Lean ✓',
+    meterGood: 'Good',
+    meterHeavy: 'Heavy — try Compact',
     writeToggleLabel:
-      'Enable write tools (DBA drafting/publishing/replies, Holdsport RSVPs, Aula, Nemlig — always preview & confirm first)',
+      'Enable write tools (DBA, Theta, Oase, Holdsport, Aula, Nemlig — always preview & confirm first)',
     saveDesktop: 'Save to Claude Desktop',
     copyMcpJson: 'Copy MCP JSON',
     copiedMcpJson: 'Copied local MCP JSON — paste into your AI client config.',
+    noServicesSelected: 'Select at least one module first.',
     verifiedPrefix: 'Verified! Connected to Enable Banking (',
     verifiedSuffix: ' Danish banks available).',
     verifyFailed: 'Verification failed.',
@@ -129,7 +167,7 @@ const LOCAL_COPY: Record<
     h1: 'Styr dine danske AI-værktøjer.',
     lead: 'Alt her forbliver på din egen computer. Banknøgler og sessioner krypteres med AES-256-GCM (Nøglering på macOS) og forlader aldrig din enhed.',
     sec1H2: '01 / Tjenestestatus',
-    sec1Sub: 'Live overblik over alle 23 DK-MCP-moduler på denne maskine.',
+    sec1Sub: 'Live overblik over alle 39 DK-MCP-moduler på denne maskine.',
     loading: 'Indlæser…',
     ready: 'Klar',
     setup: 'Opsætning',
@@ -145,14 +183,32 @@ const LOCAL_COPY: Record<
     connectMitid: 'Forbind med MitID →',
     connectedBanksLabel: 'Forbundne banker:',
     accountsWord: 'konti',
-    sec3H2: '03 / Forbind din AI-klient',
+    sec3H2: '03 / Vælg moduler & forbind din AI-klient',
     sec3SubHtml:
-      'Gem direkte i <code>claude_desktop_config.json</code> eller kopiér lokal stdio MCP JSON til ChatGPT Desktop, Cursor, Gemini CLI, Codex, VS Code, Windsurf eller enhver MCP-klient.',
+      'Vælg kun de moduler du bruger (eller slå Kompakt 2-værktøjs tilstand til), og gem direkte i <code>claude_desktop_config.json</code> eller kopiér lokal stdio MCP JSON.',
+    presetAllCompact: 'Alle 39 (Kompakt · 2 værktøjer)',
+    presetPersonal: 'Kun personlige',
+    presetEveryday: 'Hverdag',
+    presetShopping: 'Indkøb',
+    presetHome: 'Bolig',
+    presetNature: 'Natur',
+    presetLegal: 'Jura',
+    presetCivic: 'Samfund',
+    presetClear: 'Ryd',
+    compactToggleLabel:
+      'Kompakt 2-værktøjs router-tilstand (DK_MODE=compact — ~430 tokens, når alle valgte moduler ved behov)',
+    meterModsWord: 'moduler',
+    meterToolsWord: 'værktøjer',
+    meterRouterWord: 'router-værktøjer',
+    meterLean: 'Let ✓',
+    meterGood: 'Fin',
+    meterHeavy: 'Tung — prøv Kompakt',
     writeToggleLabel:
-      'Aktivér skriveværktøjer (DBA kladder/udgivelse/svar, Holdsport til-/afmelding, Aula, Nemlig — altid forhåndsvisning & godkendelse først)',
+      'Aktivér skriveværktøjer (DBA, Theta, Oase, Holdsport, Aula, Nemlig — altid forhåndsvisning & godkendelse først)',
     saveDesktop: 'Gem til Claude Desktop',
     copyMcpJson: 'Kopiér MCP JSON',
     copiedMcpJson: 'Lokal MCP JSON kopieret — indsæt i din AI-klients konfiguration.',
+    noServicesSelected: 'Vælg mindst ét modul først.',
     verifiedPrefix: 'Verificeret! Forbundet til Enable Banking (',
     verifiedSuffix: ' danske banker tilgængelige).',
     verifyFailed: 'Verificering fejlede.',
@@ -438,7 +494,24 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
       padding: 7px 11px;
       cursor: pointer;
       margin: 0;
+      transition: background .16s ease, border-color .16s ease;
     }
+    .check.on { background: rgba(22, 163, 74, 0.08); border-color: rgba(22, 163, 74, 0.45); }
+    @keyframes localFlash { 0% { background: rgba(22, 163, 74, 0.28); border-color: #16a34a; } 100% { background: rgba(22, 163, 74, 0.08); border-color: rgba(22, 163, 74, 0.45); } }
+    .check.flash { animation: localFlash .38s ease-out; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+    .preset-btn { background: var(--bg); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; font-size: 0.68rem; }
+    .preset-btn:hover { border-color: var(--ink); }
+    .preset-btn.active { background: var(--ink-card); color: var(--sig); border-color: var(--ink-card); }
+    .local-meter { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin: 10px 0 12px; border: 1px solid var(--line); background: var(--bg); }
+    .local-meter-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; }
+    .local-meter-badge { font-size: 11px; padding: 2px 8px; background: rgba(22, 163, 74, 0.14); color: #15803d; }
+    .local-meter-badge.good { background: rgba(20, 20, 19, 0.08); color: var(--ink); }
+    .local-meter-badge.heavy { background: rgba(217, 119, 6, 0.15); color: #b45309; }
+    .local-meter-track { height: 5px; background: var(--line); overflow: hidden; }
+    .local-meter-fill { height: 100%; background: #16a34a; width: 6%; transition: width .24s ease, background .2s ease; }
+    .local-meter-fill.good { background: var(--ink); }
+    .local-meter-fill.heavy { background: #d97706; }
     @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -500,10 +573,33 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
     <div class="card">
       <h2 data-i18n="sec3H2">${escapeHtml(c.sec3H2)}</h2>
       <p class="sub" data-i18n-html="sec3SubHtml">${c.sec3SubHtml}</p>
+      <div class="presets" id="localPresets">
+        <button class="preset-btn active" type="button" data-local-preset="all-compact" data-i18n="presetAllCompact">${escapeHtml(c.presetAllCompact)}</button>
+        <button class="preset-btn" type="button" data-local-preset="personal" data-i18n="presetPersonal">${escapeHtml(c.presetPersonal)}</button>
+        <button class="preset-btn" type="button" data-local-preset="everyday" data-i18n="presetEveryday">${escapeHtml(c.presetEveryday)}</button>
+        <button class="preset-btn" type="button" data-local-preset="shopping" data-i18n="presetShopping">${escapeHtml(c.presetShopping)}</button>
+        <button class="preset-btn" type="button" data-local-preset="home" data-i18n="presetHome">${escapeHtml(c.presetHome)}</button>
+        <button class="preset-btn" type="button" data-local-preset="nature" data-i18n="presetNature">${escapeHtml(c.presetNature)}</button>
+        <button class="preset-btn" type="button" data-local-preset="legal" data-i18n="presetLegal">${escapeHtml(c.presetLegal)}</button>
+        <button class="preset-btn" type="button" data-local-preset="civic" data-i18n="presetCivic">${escapeHtml(c.presetCivic)}</button>
+        <button class="preset-btn" type="button" data-local-preset="clear" data-i18n="presetClear">${escapeHtml(c.presetClear)}</button>
+      </div>
+      <div class="local-meter">
+        <div class="local-meter-row">
+          <span id="localBudgetStats">39 ${escapeHtml(c.meterModsWord)} · 2 ${escapeHtml(c.meterRouterWord)} · ~430 tok</span>
+          <span class="local-meter-badge" id="localBudgetBadge">${escapeHtml(c.meterLean)}</span>
+        </div>
+        <div class="local-meter-track"><div class="local-meter-fill" id="localBudgetFill"></div></div>
+      </div>
       <div class="checks" id="serviceChecks"></div>
-      <label class="check" style="width:fit-content">
-        <input type="checkbox" id="writeToggle" /> <span data-i18n="writeToggleLabel">${escapeHtml(c.writeToggleLabel)}</span>
-      </label>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+        <label class="check" style="width:fit-content">
+          <input type="checkbox" id="compactToggle" checked /> <span data-i18n="compactToggleLabel">${escapeHtml(c.compactToggleLabel)}</span>
+        </label>
+        <label class="check" style="width:fit-content">
+          <input type="checkbox" id="writeToggle" /> <span data-i18n="writeToggleLabel">${escapeHtml(c.writeToggleLabel)}</span>
+        </label>
+      </div>
       <div class="row">
         <button class="plate-sm" type="button" id="saveDesktopBtn" data-i18n="saveDesktop">${escapeHtml(c.saveDesktop)}</button>
         <button class="secondary" type="button" id="copyMcpBtn" data-i18n="copyMcpJson">${escapeHtml(c.copyMcpJson)}</button>
@@ -512,13 +608,102 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
     </div>
   </div>`;
 
+  const localToolCounts: Record<string, number> = {
+    dba: 6,
+    theta: 3,
+    oase: 4,
+    bank: 4,
+    aula: 10,
+    holdsport: 4,
+    nemlig: 2,
+    facebook: 6,
+  };
+  for (const mod of Object.values(PUBLIC_TOOL_TO_MODULE)) {
+    localToolCounts[mod] = (localToolCounts[mod] ?? 0) + 1;
+  }
+
   const scriptBody = `
     const ALL = ${safeJsonForScript(ALL_SERVICES)};
     const DEFAULTS = new Set(${safeJsonForScript(DEFAULT_SERVICES)});
+    const PERSONAL = ${safeJsonForScript(Array.from(PERSONAL_SERVICES))};
+    const BUNDLES = ${safeJsonForScript(PUBLIC_BUNDLES)};
+    const TOOL_COUNTS = ${safeJsonForScript(localToolCounts)};
     const COPY = ${safeJsonForScript(LOCAL_COPY)};
     const CALLBACK_URL = ${safeJsonForScript(callbackUrl)};
     const CSRF_TOKEN = ${safeJsonForScript(csrfToken)};
     let LANG = ${safeJsonForScript(lang)};
+
+    function updateLocalMeter() {
+      const dict = COPY[LANG];
+      const checked = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
+      const compact = Boolean(document.getElementById('compactToggle')?.checked);
+      const write = Boolean(document.getElementById('writeToggle')?.checked);
+      let directTools = 2; // dk_status + dk_modules
+      checked.forEach(name => {
+        directTools += TOOL_COUNTS[name] || 1;
+        if (write) {
+          if (name === 'dba') directTools += 5;
+          else if (name === 'theta') directTools += 3;
+          else if (name === 'oase') directTools += 5;
+          else if (name === 'aula') directTools += 4;
+          else if (name === 'holdsport') directTools += 2;
+          else if (name === 'nemlig') directTools += 3;
+          else if (name === 'facebook') directTools += 3;
+        }
+      });
+      const tools = checked.length === 0 ? 0 : (compact ? 2 : directTools);
+      const tok = checked.length === 0 ? 0 : (compact ? 430 : Math.round(directTools * 224));
+      const tokStr = tok >= 1000 ? '~' + (tok / 1000).toFixed(1).replace(/\\.0$/, '') + 'K tok' : '~' + tok + ' tok';
+      const statsEl = document.getElementById('localBudgetStats');
+      const badgeEl = document.getElementById('localBudgetBadge');
+      const fillEl = document.getElementById('localBudgetFill');
+      if (statsEl) {
+        statsEl.textContent = checked.length + ' ' + dict.meterModsWord + ' · ' + tools + ' ' + (compact ? dict.meterRouterWord : dict.meterToolsWord) + ' · ' + tokStr;
+      }
+      const tier = compact || tools <= 25 ? 'lean' : tools <= 40 ? 'good' : 'heavy';
+      if (badgeEl) {
+        badgeEl.className = 'local-meter-badge' + (tier === 'lean' ? '' : ' ' + tier);
+        badgeEl.textContent = tier === 'lean' ? dict.meterLean : tier === 'good' ? dict.meterGood : dict.meterHeavy;
+      }
+      if (fillEl) {
+        fillEl.className = 'local-meter-fill' + (tier === 'lean' ? '' : ' ' + tier);
+        fillEl.style.width = (checked.length === 0 ? 0 : Math.max(6, Math.min(100, Math.round((tools / 80) * 100)))) + '%';
+      }
+      document.querySelectorAll('#serviceChecks .check').forEach(lbl => {
+        const inp = lbl.querySelector('input[name="svc"]');
+        lbl.classList.toggle('on', Boolean(inp && inp.checked));
+      });
+    }
+
+    function applyLocalPreset(preset) {
+      const target = new Set();
+      const compactBox = document.getElementById('compactToggle');
+      if (preset === 'all-compact') {
+        DEFAULTS.forEach(s => target.add(s));
+        if (compactBox) compactBox.checked = true;
+      } else if (preset === 'personal') {
+        ['dba', 'theta', ...PERSONAL].forEach(s => target.add(s));
+        if (compactBox) compactBox.checked = false;
+      } else if (BUNDLES[preset]) {
+        BUNDLES[preset].forEach(s => target.add(s));
+        if (compactBox) compactBox.checked = false;
+      } else if (preset === 'clear') {
+        if (compactBox) compactBox.checked = false;
+      }
+      document.querySelectorAll('#serviceChecks input[name="svc"]').forEach(inp => {
+        inp.checked = target.has(inp.value);
+        const lbl = inp.closest('.check');
+        if (lbl && inp.checked) {
+          lbl.classList.remove('flash');
+          void lbl.offsetWidth;
+          lbl.classList.add('flash');
+        }
+      });
+      document.querySelectorAll('[data-local-preset]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-local-preset') === preset);
+      });
+      updateLocalMeter();
+    }
 
     function applyLang(next) {
       if (!COPY[next]) return;
@@ -536,6 +721,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
       });
       document.getElementById('btnDa').classList.toggle('active', next === 'da');
       document.getElementById('btnEn').classList.toggle('active', next === 'en');
+      updateLocalMeter();
     }
 
     function setLang(next) {
@@ -622,16 +808,26 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
       if (!checks.children.length) {
         ALL.forEach(name => {
           const label = document.createElement('label');
-          label.className = 'check';
+          label.className = DEFAULTS.has(name) ? 'check on' : 'check';
           const input = document.createElement('input');
           input.type = 'checkbox';
           input.name = 'svc';
           input.value = name;
           input.checked = DEFAULTS.has(name);
+          input.addEventListener('change', () => {
+            if (input.checked) {
+              label.classList.remove('flash');
+              void label.offsetWidth;
+              label.classList.add('flash');
+            }
+            document.querySelectorAll('[data-local-preset]').forEach(b => b.classList.remove('active'));
+            updateLocalMeter();
+          });
           label.appendChild(input);
           label.appendChild(document.createTextNode(' ' + name + (DEFAULTS.has(name) ? '' : ' (exp)')));
           checks.appendChild(label);
         });
+        updateLocalMeter();
       }
     }
 
@@ -675,25 +871,37 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
 
     async function saveClaudeDesktop() {
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
-      const writeEnabled = document.getElementById('writeToggle').checked;
-      const r = await postJson('/api/setup/desktop', { services, writeEnabled });
       const dict = COPY[LANG];
+      if (!services.length) {
+        showMsg('desktopMsg', dict.noServicesSelected, false);
+        return;
+      }
+      const writeEnabled = document.getElementById('writeToggle').checked;
+      const compactMode = document.getElementById('compactToggle').checked;
+      const r = await postJson('/api/setup/desktop', { services, writeEnabled, compactMode });
       if (r.ok) showMsg('desktopMsg', dict.desktopSavedPrefix + r.path + dict.desktopSavedSuffix, true);
       else showMsg('desktopMsg', r.error || dict.desktopFailed, false);
     }
 
     function copyLocalMcpJson() {
       const services = Array.from(document.querySelectorAll('input[name="svc"]:checked')).map(x => x.value);
+      const dict = COPY[LANG];
+      if (!services.length) {
+        showMsg('desktopMsg', dict.noServicesSelected, false);
+        return;
+      }
       const writeEnabled = document.getElementById('writeToggle').checked;
+      const compactMode = document.getElementById('compactToggle').checked;
       const env = {};
       const isDefault = services.length === DEFAULTS.size && services.every(s => DEFAULTS.has(s));
       if (services.length && !isDefault) env.DK_SERVICES = services.join(',');
+      if (compactMode) env.DK_MODE = 'compact';
       if (writeEnabled) env.DK_ENABLE_WRITE = '1';
       const entry = { command: 'npx', args: ['-y', 'dk-mcp'] };
       if (Object.keys(env).length) entry.env = env;
       const snippet = JSON.stringify({ mcpServers: { dk: entry } }, null, 2);
       navigator.clipboard.writeText(snippet).then(() => {
-        showMsg('desktopMsg', COPY[LANG].copiedMcpJson, true);
+        showMsg('desktopMsg', dict.copiedMcpJson, true);
       });
     }
 
@@ -707,6 +915,12 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
     document.getElementById('connectBankBtn').addEventListener('click', connectBank);
     document.getElementById('saveDesktopBtn').addEventListener('click', saveClaudeDesktop);
     document.getElementById('copyMcpBtn').addEventListener('click', copyLocalMcpJson);
+    document.getElementById('compactToggle').addEventListener('change', updateLocalMeter);
+    document.getElementById('writeToggle').addEventListener('change', updateLocalMeter);
+    document.getElementById('localPresets').addEventListener('click', (ev) => {
+      const btn = ev.target instanceof Element ? ev.target.closest('[data-local-preset]') : null;
+      if (btn) applyLocalPreset(btn.getAttribute('data-local-preset'));
+    });
 
     refreshStatus();
     ${SKARNLABS_SHARDS_SCRIPT}
@@ -793,12 +1007,15 @@ export function createLocalSetupApp(port: number): Server {
       const lang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
       const da = lang === 'da';
       const dba = await loadDbaSession().catch(() => undefined);
+      const theta = await loadThetaSession().catch(() => undefined);
+      const oase = await loadOaseVault().catch(() => undefined);
       const aula = await loadAulaRecord().catch(() => undefined);
       const bankVault = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
       const bankClient = await EnableBankingClient.fromVaultOrEnv().catch(() => undefined);
       const fbProfile = await getFbProfileInfo().catch(() => undefined);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
+      const oaseJoined = oase ? Object.keys(oase.oases).length : 0;
 
       const services = [
         {
@@ -860,6 +1077,28 @@ export function createLocalSetupApp(port: number): Server {
               ? 'Sæt NEMLIG_USERNAME & PASSWORD'
               : 'Set NEMLIG_USERNAME & PASSWORD',
         },
+        {
+          name: 'theta',
+          ready: Boolean(theta),
+          detail: theta
+            ? da
+              ? `Krypteret session gemt (${theta.userName || theta.email || 'app.theta.dk'})`
+              : `Encrypted session saved (${theta.userName || theta.email || 'app.theta.dk'})`
+            : da
+              ? 'Offentlig klar · kør `dk-mcp login theta` for feed & beskeder'
+              : 'Public ready · run `dk-mcp login theta` for feed & DMs',
+        },
+        {
+          name: 'oase',
+          ready: Boolean(oase?.refreshToken),
+          detail: oase?.refreshToken
+            ? da
+              ? `Promise-session gemt (${oaseJoined} oase${oaseJoined === 1 ? '' : 'r'})`
+              : `Promise session saved (${oaseJoined} joined oase${oaseJoined === 1 ? '' : 's'})`
+            : da
+              ? 'Kør `dk-mcp login oase`'
+              : 'Run `dk-mcp login oase`',
+        },
         { name: 'elpriser', ready: true, detail: da ? 'Offentlig · Energinet DK1/DK2' : 'Public · Energinet DK1/DK2' },
         { name: 'cvr', ready: true, detail: da ? 'Offentlig · Dansk CVR' : 'Public · Danish CVR' },
         { name: 'adresser', ready: true, detail: da ? 'Offentlig · Adressevælger' : 'Public · Adressevælger' },
@@ -878,6 +1117,26 @@ export function createLocalSetupApp(port: number): Server {
         { name: 'tilbud', ready: true, detail: da ? 'Offentlig · Tilbudsaviser' : 'Public · Weekly flyers' },
         { name: 'love', ready: true, detail: da ? 'Offentlig · Retsinformation' : 'Public · Danish legislation' },
         { name: 'svoemmehal', ready: true, detail: da ? 'Offentlig · 104+ svømmehaller' : 'Public · 104+ swimming pools' },
+        {
+          name: 'priser',
+          ready: true,
+          detail: da
+            ? 'Offentlig · Prisjagt (inkl. Proshop), Komplett, Elgiganten & Power'
+            : 'Public · Prisjagt (incl. Proshop), Komplett, Elgiganten & Power',
+        },
+        { name: 'udinaturen', ready: true, detail: da ? 'Offentlig · Shelters, bålpladser & Blå Flag' : 'Public · Shelters, campfires & Blue Flag' },
+        { name: 'arter', ready: true, detail: da ? 'Offentlig · Arter.dk & Svampeatlas' : 'Public · Arter.dk & Mushroom Atlas' },
+        { name: 'havne', ready: true, detail: da ? 'Offentlig · 390+ danske gæstehavne' : 'Public · 390+ Danish guest harbours' },
+        { name: 'broer', ready: true, detail: da ? 'Offentlig · Storebælt, Øresund & færger' : 'Public · Storebælt, Øresund & ferries' },
+        { name: 'findsmiley', ready: true, detail: da ? 'Offentlig · Fødevarestyrelsen Smiley' : 'Public · Danish Food Safety Smiley' },
+        { name: 'domme', ready: true, detail: da ? 'Offentlig · Domsdatabasen' : 'Public · Danish Court Rulings' },
+        { name: 'statstidende', ready: true, detail: da ? 'Offentlig · Statstidende kundgørelser' : 'Public · Official Danish Gazette' },
+        { name: 'energi', ready: true, detail: da ? 'Offentlig · Nettariffer & fjernvarmepriser' : 'Public · Grid tariffs & district heating' },
+        { name: 'medicin', ready: true, detail: da ? 'Offentlig · Min.Medicin.dk opslag' : 'Public · Danish medicine reference' },
+        { name: 'bibliotek', ready: true, detail: da ? 'Offentlig · Bibliotek.dk & eReolen' : 'Public · Bibliotek.dk & eReolen' },
+        { name: 'udbud', ready: true, detail: da ? 'Offentlig · Offentlige udbud (TED)' : 'Public · Danish public tenders (TED)' },
+        { name: 'auktioner', ready: true, detail: da ? 'Offentlig · Bruun Rasmussen auktioner' : 'Public · Bruun Rasmussen auctions' },
+        { name: 'affald', ready: true, detail: da ? 'Offentlig · 10 affaldsfraktioner & genbrug' : 'Public · Waste sorting & recycling centers' },
         {
           name: 'facebook',
           ready: true,
@@ -967,19 +1226,27 @@ export function createLocalSetupApp(port: number): Server {
     }
 
     if (url.pathname === '/callback/enablebanking' && req.method === 'GET') {
+      const cbLang = detectLang(req.headers['accept-language'], url.searchParams.get('lang'));
       const code = url.searchParams.get('code');
       const state = (url.searchParams.get('state') ?? '').trim();
       const err = url.searchParams.get('error');
+      const backLabel = cbLang === 'da' ? 'Tilbage til opsætning' : 'Back to setup';
       const sendCallbackError = (status: number, message: string) => {
         setLocalSecurityHeaders(res, 'html');
         res.setHeader('cache-control', 'no-store');
+        res.setHeader('vary', 'Accept-Language');
         res.statusCode = status;
         res.setHeader('content-type', 'text/html; charset=utf-8');
-        res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>DK-MCP</title></head><body><p>${escapeHtml(message)} <a href="/">Back to setup</a></p></body></html>`);
+        res.end(`<!doctype html><html lang="${cbLang}"><head><meta charset="utf-8" /><title>DK-MCP</title></head><body><p>${escapeHtml(message)} <a href="/">${escapeHtml(backLabel)}</a></p></body></html>`);
       };
 
       if (err || !code) {
-        sendCallbackError(400, `Bank authorization was cancelled or failed (${err ?? 'missing code'}).`);
+        sendCallbackError(
+          400,
+          cbLang === 'da'
+            ? `Bankgodkendelsen blev afbrudt eller fejlede (${err ?? 'manglende kode'}).`
+            : `Bank authorization was cancelled or failed (${err ?? 'missing code'}).`,
+        );
         return;
       }
 
@@ -987,14 +1254,25 @@ export function createLocalSetupApp(port: number): Server {
       const pending = state ? pendingAuth.get(state) : undefined;
       if (!pending || Date.now() - pending.createdAt > PENDING_AUTH_TTL_MS) {
         pendingAuth.delete(state);
-        sendCallbackError(400, 'Invalid or expired bank authorization state. Please restart the connection from the local setup page.');
+        sendCallbackError(
+          400,
+          cbLang === 'da'
+            ? 'Ugyldig eller udløbet bankgodkendelses-tilstand. Start forbindelsen igen fra den lokale opsætningsside.'
+            : 'Invalid or expired bank authorization state. Please restart the connection from the local setup page.',
+        );
         return;
       }
       pendingAuth.delete(state);
 
       try {
         const client = await EnableBankingClient.fromVaultOrEnv();
-        if (!client) throw new Error('Enable Banking credentials not found in local vault.');
+        if (!client) {
+          throw new Error(
+            cbLang === 'da'
+              ? 'Enable Banking-nøgler blev ikke fundet i lokal boks.'
+              : 'Enable Banking credentials not found in local vault.',
+          );
+        }
         const session = await client.createSession(code, pending.bankName, pending.country);
         const vault = await loadBankVault();
         vault.sessions = vault.sessions.filter((s) => s.bankName !== session.bankName);
@@ -1005,7 +1283,12 @@ export function createLocalSetupApp(port: number): Server {
         res.setHeader('location', '/');
         res.end();
       } catch (e) {
-        sendCallbackError(500, `Could not complete bank session: ${(e as Error).message}.`);
+        sendCallbackError(
+          500,
+          cbLang === 'da'
+            ? `Kunne ikke fuldføre banksession: ${(e as Error).message}.`
+            : `Could not complete bank session: ${(e as Error).message}.`,
+        );
       }
       return;
     }
@@ -1015,12 +1298,16 @@ export function createLocalSetupApp(port: number): Server {
       if (!check.ok) return json(res, check.status, { ok: false, error: check.error });
       try {
         const body = await readBody(req);
+        if (Array.isArray(body.services) && body.services.length === 0) {
+          return json(res, 400, { ok: false, error: 'Select at least one module.' });
+        }
         const rawServices = Array.isArray(body.services) ? body.services.map(String).join(',') : 'all';
         const services: ServiceName[] = Array.from(parseEnabledServices(rawServices));
         const writeEnabled = Boolean(body.writeEnabled);
+        const mode = body.compactMode ? 'compact' : 'full';
         const cfgPath = claudeDesktopConfigPath();
         const existing = (await readIfExists(cfgPath))?.toString('utf8');
-        const next = mergeDesktopConfig(existing, buildServerEntry({ services, writeEnabled }));
+        const next = mergeDesktopConfig(existing, buildServerEntry({ services, writeEnabled, mode }));
         await writeFileAtomic(cfgPath, next);
         json(res, 200, { ok: true, path: cfgPath });
       } catch (e) {

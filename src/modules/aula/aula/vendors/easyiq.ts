@@ -146,15 +146,20 @@ export const easyiqSkoleportal: Vendor = {
       try {
         // The portal keys its session on cookies, so each child gets its own jar.
         const http = freshHttp();
-        const token = await ctx.tokens.get(widgetId);
-        const opts = portalHeaders(token, ctx, 'UgeplanWidget', {
-          'x-childfilter': child.userId,
-          'x-login': ctx.username,
-          'x-requested-with': 'XMLHttpRequest',
+        const optsFor = (token: string) =>
+          portalHeaders(token, ctx, 'UgeplanWidget', {
+            'x-childfilter': child.userId!,
+            'x-login': ctx.username,
+            'x-requested-with': 'XMLHttpRequest',
+          });
+        let activeToken = '';
+        const authRes = await ctx.tokens.withToken(widgetId, (token) => {
+          activeToken = token;
+          return http.request(`${PORTAL}/Aula/AuthenticateAulaUser`, { ...optsFor(token), method: 'POST' });
         });
         const auth = vendorJson<{ loginId?: string | number; LoginId?: string | number; child?: string; Child?: string }>(
           'EasyIQ SkolePortal',
-          await http.request(`${PORTAL}/Aula/AuthenticateAulaUser`, { ...opts, method: 'POST' }),
+          authRes,
         );
         const authChild = auth.child ?? auth.Child;
         // Without a licence for this child the portal answers for a sibling (Casperjuel #121).
@@ -164,6 +169,7 @@ export const easyiqSkoleportal: Vendor = {
         }
         const loginId = auth.loginId ?? auth.LoginId;
         if (loginId === undefined) throw new VendorError('no login id in the authentication answer');
+        const opts = optsFor(activeToken);
         const date = `${ctx.monday}T00:00:00.000Z`;
         const q = new URLSearchParams({ loginId: String(loginId), date, courseFilter: '-1', textFilter: '', ownWeekPlan: 'false' });
         const events = vendorJson<unknown>('EasyIQ SkolePortal', await http.request(`${PORTAL}/Calendar/CalendarGetWeekplanEvents?${q}`, opts));
@@ -198,14 +204,23 @@ export const easyiqLektier: Vendor = {
     const withIds = ctx.children.filter((c) => c.userId);
     if (withIds.length === 0) return { items: [], warnings: ['EasyIQ Lektier: Aula has no unilogin ids for the children.'] };
     const http = freshHttp();
-    const token = await ctx.tokens.get(widgetId);
     const base = {
       'x-childfilter': withIds.map((c) => c.userId).join(','),
       'x-login': ctx.family.guardianUserId ?? '',
       'x-requested-with': 'Fetch',
     };
-    const opts = (child: Child) => portalHeaders(token, ctx, 'LektierWidget', { ...base, 'x-child': child.userId ?? '' });
-    await http.request(`${PORTAL}/Aula/AuthenticateAulaUser`, { ...opts(withIds[0]!), method: 'POST' });
+    let activeToken = '';
+    const opts = (child: Child, token = activeToken) => portalHeaders(token, ctx, 'LektierWidget', { ...base, 'x-child': child.userId ?? '' });
+    const authRes = await ctx.tokens.withToken(widgetId, (token) => {
+      activeToken = token;
+      return http.request(`${PORTAL}/Aula/AuthenticateAulaUser`, { ...opts(withIds[0]!, token), method: 'POST' });
+    });
+    if (authRes.status >= 300 && authRes.status < 400) {
+      throw new VendorError(`EasyIQ Lektier redirected to ${authRes.headers.get('location') ?? 'a login page'} (session not accepted).`);
+    }
+    if (authRes.status < 200 || authRes.status >= 300) {
+      throw new VendorError(`EasyIQ Lektier authentication answered HTTP ${authRes.status}.`);
+    }
     // The per-child login id comes from GetChildren; the auth answer's id returns [] for everyone.
     const kids = vendorJson<{ Children?: Array<{ Id?: string | number; Login?: string }> }>(
       'EasyIQ Lektier',

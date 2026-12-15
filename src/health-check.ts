@@ -1,5 +1,5 @@
 /**
- * Automated live health & smoke verification for all 18 public Danish modules.
+ * Automated live health & smoke verification for all 34 public Danish modules.
  *
  * Used by:
  *   - `dk-mcp check-live` / `npm run test:live` (CLI & scheduled weekly CI)
@@ -31,6 +31,8 @@ export interface PublicProbeSpec {
   tool: string;
   /** Read-only, polite arguments for the smoke call. */
   args: Record<string, unknown>;
+  /** Optional per-probe timeout override in ms (e.g. for large open-data XML feeds). */
+  timeoutMs?: number;
   /**
    * Optional custom validator on returned text & isError flag.
    * Defaults to: !isError && text.trim().length > 20.
@@ -85,6 +87,13 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
     tier: 'commercial',
     tool: 'dba_search',
     args: { query: 'cykel', limit: 2 },
+  },
+  {
+    module: 'theta',
+    label: 'Theta (app.theta.dk)',
+    tier: 'official',
+    tool: 'theta_groups',
+    args: { limit: 2 },
   },
   {
     module: 'guloggratis',
@@ -223,6 +232,106 @@ export const PUBLIC_PROBES: readonly PublicProbeSpec[] = [
     tool: 'svoemmehal_search',
     args: { query: 'København', limit: 2 },
   },
+  {
+    module: 'priser',
+    label: 'Danske Priser',
+    tier: 'commercial',
+    tool: 'priser_search',
+    args: { query: 'airpods', limitPerSource: 2 },
+  },
+  {
+    module: 'udinaturen',
+    label: 'Udinaturen (Shelters)',
+    tier: 'official',
+    tool: 'udinaturen_search',
+    args: { type: 'shelter', limit: 2 },
+  },
+  {
+    module: 'arter',
+    label: 'Arter.dk & Svampeatlas',
+    tier: 'official',
+    tool: 'arter_observations',
+    args: { species: 'kantarel', limit: 2 },
+  },
+  {
+    module: 'havne',
+    label: 'Havneguide',
+    tier: 'commercial',
+    tool: 'havne_search',
+    args: { query: 'Skagen', limit: 2 },
+  },
+  {
+    module: 'broer',
+    label: 'Broer & Færger',
+    tier: 'official',
+    tool: 'broer_status',
+    args: {},
+  },
+  {
+    module: 'findsmiley',
+    label: 'FindSmiley (FVST)',
+    tier: 'official',
+    tool: 'smiley_search',
+    args: { query: 'Lagkagehuset', limit: 2 },
+    timeoutMs: 35_000,
+  },
+  {
+    module: 'domme',
+    label: 'Domsdatabasen',
+    tier: 'official',
+    tool: 'domme_search',
+    args: { query: 'lejeloven', limit: 2 },
+    timeoutMs: 22_000,
+  },
+  {
+    module: 'statstidende',
+    label: 'Statstidende',
+    tier: 'official',
+    tool: 'statstidende_latest',
+    args: {},
+  },
+  {
+    module: 'energi',
+    label: 'Nettariffer & Fjernvarme',
+    tier: 'official',
+    tool: 'nettarif_lookup',
+    args: { dsoOrCity: 'Radius' },
+  },
+  {
+    module: 'medicin',
+    label: 'Min.Medicin.dk',
+    tier: 'commercial',
+    tool: 'medicin_search',
+    args: { query: 'Panodil', limit: 2 },
+  },
+  {
+    module: 'bibliotek',
+    label: 'Bibliotek.dk & eReolen',
+    tier: 'official',
+    tool: 'bibliotek_search',
+    args: { query: 'Harry Potter', limit: 2 },
+  },
+  {
+    module: 'udbud',
+    label: 'Offentlige Udbud (TED)',
+    tier: 'official',
+    tool: 'udbud_search',
+    args: { limit: 2 },
+  },
+  {
+    module: 'auktioner',
+    label: 'Bruun Rasmussen',
+    tier: 'commercial',
+    tool: 'auktion_search',
+    args: { query: 'Wegner', limit: 2 },
+  },
+  {
+    module: 'affald',
+    label: 'Affald & Genbrugspladser',
+    tier: 'official',
+    tool: 'affald_sort',
+    args: { item: 'mælkekarton' },
+  },
 ];
 
 export interface PublicToolSummary {
@@ -305,7 +414,7 @@ function extractText(content: unknown): string {
 }
 
 export interface RunLiveChecksOptions {
-  /** Only probe these module ids (default: all 18 public modules). */
+  /** Only probe these module ids (default: all 33 public modules). */
   onlyModules?: string[];
   /** Per-probe timeout in milliseconds (default: 15000). */
   timeoutMs?: number;
@@ -339,7 +448,7 @@ export async function runLiveChecks(opts: RunLiveChecksOptions = {}): Promise<Li
       try {
         const res = await withTimeout(
           client.callTool({ name: probe.tool, arguments: probe.args }),
-          timeoutMs,
+          probe.timeoutMs ?? timeoutMs,
           probe.tool,
         );
         const text = extractText(res.content);

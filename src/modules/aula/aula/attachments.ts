@@ -82,19 +82,30 @@ export async function resolveAttachment(
 export async function download(url: string, name: string): Promise<{ path: string; bytes: number; type: string }> {
   let current = new URL(url);
   let res: Response | undefined;
+  let redirected = false;
   for (let hop = 0; hop < 5; hop++) {
     if (!allowedHost(current)) throw new AulaError(`Refusing to download from ${current.host}: not an Aula media host.`);
     res = await fetch(current, { redirect: 'manual', signal: AbortSignal.timeout(120_000) });
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location) {
+      await res.body?.cancel().catch(() => {});
       current = new URL(location, current);
+      redirected = true;
       continue;
     }
+    redirected = false;
     break;
   }
-  if (!res || res.status !== 200 || !res.body) throw new AulaError(`Download failed (HTTP ${res?.status ?? '?'}); the link may have expired, try again.`);
+  if (redirected) throw new AulaError('Download failed: too many redirects.');
+  if (!res || res.status !== 200 || !res.body) {
+    await res?.body?.cancel().catch(() => {});
+    throw new AulaError(`Download failed (HTTP ${res?.status ?? '?'}); the link may have expired, try again.`);
+  }
   const declared = Number(res.headers.get('content-length') ?? 0);
-  if (declared > MAX_BYTES) throw new AulaError(`File is ${Math.round(declared / 1e6)} MB, over the ${MAX_BYTES / 1e6} MB limit.`);
+  if (declared > MAX_BYTES) {
+    await res.body.cancel().catch(() => {});
+    throw new AulaError(`File is ${Math.round(declared / 1e6)} MB, over the ${MAX_BYTES / 1e6} MB limit.`);
+  }
 
   const dir = paths.downloads();
   await ensureDir(dir);

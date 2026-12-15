@@ -9,6 +9,7 @@
 
 import { createSign, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { withTimeoutInit } from '../../core/http-guard.js';
 import { BankAccountRef, BankSessionRecord, loadBankVault } from './store.js';
 
 const BASE = 'https://api.enablebanking.com';
@@ -92,9 +93,9 @@ export class EnableBankingClient {
   ) {}
 
   static async fromVaultOrEnv(env: NodeJS.ProcessEnv = process.env): Promise<EnableBankingClient | undefined> {
-    const envAppId = env.ENABLEBANKING_APP_ID?.trim();
-    const envKeyPath = env.ENABLEBANKING_PRIVATE_KEY_PATH?.trim();
-    const envKeyPem = env.ENABLEBANKING_PRIVATE_KEY?.trim();
+    const envAppId = (env.ENABLEBANKING_APP_ID || env.ENABLE_BANKING_APP_ID)?.trim();
+    const envKeyPath = (env.ENABLEBANKING_PRIVATE_KEY_PATH || env.ENABLE_BANKING_PRIVATE_KEY_PATH)?.trim();
+    const envKeyPem = (env.ENABLEBANKING_PRIVATE_KEY || env.ENABLE_BANKING_PRIVATE_KEY)?.trim();
     if (envAppId && (envKeyPem || envKeyPath)) {
       const pem = envKeyPem || (await readFile(envKeyPath!, 'utf8'));
       return new EnableBankingClient(envAppId, pem);
@@ -117,7 +118,7 @@ export class EnableBankingClient {
       headers['Content-Type'] = 'application/json';
       rawBody = JSON.stringify(body);
     }
-    const res = await this.fetchImpl(`${BASE}${path}`, { method, headers, body: rawBody });
+    const res = await this.fetchImpl(`${BASE}${path}`, withTimeoutInit({ method, headers, body: rawBody }, 20_000));
     const text = await res.text();
     if (!res.ok) {
       let detail = text.slice(0, 200);
@@ -129,7 +130,12 @@ export class EnableBankingClient {
       }
       throw new BankError(`Enable Banking ${method} ${path} failed (${res.status}): ${detail}`, res.status);
     }
-    return (text ? JSON.parse(text) : {}) as T;
+    if (!text) return {} as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new BankError(`Enable Banking ${method} ${path} returned non-JSON response`, res.status);
+    }
   }
 
   async listBanks(country = 'DK'): Promise<Aspsp[]> {

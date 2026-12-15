@@ -189,10 +189,15 @@ export function registerBoligTools(server: McpServer, client: BoligClient = new 
   server.registerTool(
     'bolig_rentals',
     {
-      title: 'Search Danish rentals & postcode rent medians (Lejebolig.dk)',
+      title: 'Search Danish rentals, postcode rent medians & listing details (Lejebolig.dk)',
       description:
-        'Look up Danish rental market medians by postcode (e.g. zipCode="2100", "8000", "2400") or city (e.g. "København", "Aarhus") via Lejebolig.dk — returns postcode median apartment/house/room rent, median kr./m²/month, 1-year change, median days to rented, demand index, optional size-adjusted rent estimate for a specific m², and active listings.',
+        'Look up Danish rental market medians by postcode (e.g. zipCode="2100", "8000", "2400") or city via Lejebolig.dk — returns median apartment/house/room rent, median kr./m²/month, 1-year change, days to rented, demand index, size-adjusted rent estimate, and active listings. Or pass a Lejebolig.dk listing url to read full structured listing details.',
       inputSchema: {
+        url: z
+          .string()
+          .url()
+          .optional()
+          .describe('Optional Lejebolig.dk listing URL to read full structured details (rent, m², rooms, address, date posted)'),
         zipCode: z
           .string()
           .regex(/^\d{4}$/, 'Danish 4-digit postcode, e.g. "2100"')
@@ -218,10 +223,28 @@ export function registerBoligTools(server: McpServer, client: BoligClient = new 
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ zipCode, city, type, sqm, limit }) => {
+    async ({ url, zipCode, city, type, sqm, limit }) => {
       try {
+        if (url) {
+          const d = await client.getRentalDetail(url);
+          const lines = [
+            `# ${d.name}`,
+            [
+              d.priceDkk !== undefined ? `Husleje: ${formatDkk(d.priceDkk)}/md.` : undefined,
+              d.sqm !== undefined ? `${d.sqm} m²` : undefined,
+              d.rooms !== undefined ? `${d.rooms} vær.` : undefined,
+              d.type ? `Type: ${d.type}` : undefined,
+            ]
+              .filter(Boolean)
+              .join(' | '),
+            d.address ? `Adresse: ${d.address}` : undefined,
+            d.datePosted ? `Oprettet: ${d.datePosted}` : undefined,
+            `URL: ${d.url}`,
+          ].filter((x): x is string => Boolean(x));
+          return ok(lines.join('\n'));
+        }
         if (!zipCode && !city) {
-          return fail(new Error('Provide either zipCode (e.g. "2100") or city (e.g. "København").'));
+          return fail(new Error('Provide url (Lejebolig.dk listing), zipCode (e.g. "2100"), or city (e.g. "København").'));
         }
         const res = await client.searchRentals({ zipCode, city, type, limit });
         const areaLabel = res.zipCode ? `${res.city} (${res.zipCode})` : res.city;
@@ -272,40 +295,6 @@ export function registerBoligTools(server: McpServer, client: BoligClient = new 
           lines.push('', 'Aktuelle annoncer:', ...res.items.map((it) => `- ${it.name}\n  ${it.url}`));
         }
         lines.push('', `Se alle: ${res.url}`);
-        return ok(lines.join('\n'));
-      } catch (e) {
-        return fail(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    'bolig_rental_details',
-    {
-      title: 'Get Danish rental listing details (Lejebolig.dk)',
-      description: 'Read structured details (monthly rent in DKK, m², rooms, address, date posted) from any Lejebolig.dk listing URL.',
-      inputSchema: {
-        url: z.string().url().describe('Lejebolig.dk listing URL from bolig_rentals'),
-      },
-      annotations: { readOnlyHint: true, openWorldHint: true },
-    },
-    async ({ url }) => {
-      try {
-        const d = await client.getRentalDetail(url);
-        const lines = [
-          `# ${d.name}`,
-          [
-            d.priceDkk !== undefined ? `Husleje: ${formatDkk(d.priceDkk)}/md.` : undefined,
-            d.sqm !== undefined ? `${d.sqm} m²` : undefined,
-            d.rooms !== undefined ? `${d.rooms} vær.` : undefined,
-            d.type ? `Type: ${d.type}` : undefined,
-          ]
-            .filter(Boolean)
-            .join(' | '),
-          d.address ? `Adresse: ${d.address}` : undefined,
-          d.datePosted ? `Oprettet: ${d.datePosted}` : undefined,
-          `URL: ${d.url}`,
-        ].filter((x): x is string => Boolean(x));
         return ok(lines.join('\n'));
       } catch (e) {
         return fail(e);
@@ -389,7 +378,7 @@ export function registerBoligTools(server: McpServer, client: BoligClient = new 
         if (effectiveLoan !== undefined) {
           lines.push(
             '',
-            `Vejledende månedlig ydelse for ${formatDkk(effectiveLoan)} realkreditlån${priceDkk ? ` (${ltvPct}% af ${formatDkk(priceDkk)})` : ''}:`,
+            `Vejledende månedlig ydelse for ${formatDkk(effectiveLoan)} realkreditlån${loanAmountDkk === undefined && priceDkk ? ` (${ltvPct}% af ${formatDkk(priceDkk)})` : ''}:`,
           );
           const scenarios: ReturnType<typeof estimateMortgageMonthly>[] = [];
           const fixed30 = snap.fixed.find((b) => b.tenorYears === 30 && !b.interestOnlyYears);

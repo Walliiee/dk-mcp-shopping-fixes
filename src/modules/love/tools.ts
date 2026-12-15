@@ -63,8 +63,11 @@ export function registerLoveTools(server: McpServer, client: LoveClient = new Lo
         let mode = `First ${maxSections} of ${doc.paragraffer.length} paragraphs`;
 
         if (section?.trim()) {
-          const norm = section.trim().replace(/^§\s*/, '').replace(/\.$/, '').toLowerCase();
-          picked = doc.paragraffer.filter((p) => p.number === norm || p.label.toLowerCase().includes(`§ ${norm}`));
+          const norm = section.trim().replace(/^§\s*/, '').replace(/\.$/, '').replace(/\s+/g, '').toLowerCase();
+          const labelRe = new RegExp(`§\\s*${norm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9a-zæøå])`, 'i');
+          picked = doc.paragraffer.filter(
+            (p) => p.number.replace(/\s+/g, '').toLowerCase() === norm || labelRe.test(p.label.replace(/\s+/g, ' ')),
+          );
           mode = `Section § ${norm}`;
           if (!picked.length) {
             return ok(`Section "§ ${norm}" not found in ${doc.title} (${doc.paragraffer.length} paragraphs total). URL: ${doc.url}`);

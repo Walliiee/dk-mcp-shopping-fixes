@@ -27,10 +27,13 @@ export class ValutaClient {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(12_000),
     });
+    if (res.status === 404) throw new Error(`Currency "${b}" or "${sym}" is not supported by ECB rates.`);
     if (!res.ok) throw new Error(`Valuta API answered HTTP ${res.status}`);
-    const data = (await res.json()) as { date: string; rates: Record<string, number> };
-    setBoundedCache(this.cache, key, { at: Date.now(), date: data.date, rates: data.rates }, 64);
-    return { base: b, date: data.date, rates: data.rates };
+    const data = (await res.json()) as { date?: string; rates?: Record<string, number> };
+    const rates = data.rates ?? {};
+    const date = data.date ?? '';
+    setBoundedCache(this.cache, key, { at: Date.now(), date, rates }, 64);
+    return { base: b, date, rates };
   }
 }
 
@@ -42,8 +45,18 @@ export function registerValutaTools(server: McpServer, client: ValutaClient = ne
       description: 'Convert between DKK and major currencies (EUR, USD, SEK, NOK, GBP, CHF, JPY, etc.) using live European Central Bank rates.',
       inputSchema: {
         amount: z.number().positive().default(100).describe('Amount to convert'),
-        from: z.string().length(3).default('EUR').describe('Source 3-letter currency code, e.g. "EUR", "USD", "DKK"'),
-        to: z.string().length(3).default('DKK').describe('Target 3-letter currency code, default "DKK"'),
+        from: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z]{3}$/, 'Expected a 3-letter ISO currency code')
+          .default('EUR')
+          .describe('Source 3-letter currency code, e.g. "EUR", "USD", "DKK"'),
+        to: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z]{3}$/, 'Expected a 3-letter ISO currency code')
+          .default('DKK')
+          .describe('Target 3-letter currency code, default "DKK"'),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -51,7 +64,10 @@ export function registerValutaTools(server: McpServer, client: ValutaClient = ne
       try {
         const f = from.toUpperCase();
         const t = to.toUpperCase();
-        if (f === t) return ok(`${amount} ${f} = ${amount} ${t}`);
+        if (f === t) {
+          const fmt = amount.toLocaleString('da-DK');
+          return ok(`${fmt} ${f} = ${fmt} ${t}`);
+        }
         const { date, rates } = await client.rates(f, [t]);
         const rate = rates[t];
         if (!rate) return ok(`Currency "${t}" is not available from ECB rates.`);

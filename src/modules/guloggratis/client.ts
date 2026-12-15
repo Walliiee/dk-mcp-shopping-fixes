@@ -58,8 +58,10 @@ export function parseGgSearchHtml(html: string): GgListing[] {
   for (const entry of itemList.itemListElement) {
     const item = entry.item;
     if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
-    const offers = item.offers as { price?: string | number; priceCurrency?: string } | undefined;
-    const numPrice = offers?.price !== undefined ? Number(offers.price) : undefined;
+    const offers = item.offers as { price?: string | number | null; priceCurrency?: string } | undefined;
+    const rawPrice = offers?.price;
+    const numPrice =
+      rawPrice !== undefined && rawPrice !== null && String(rawPrice).trim() !== '' ? Number(rawPrice) : undefined;
     out.push({
       name: item.name.trim(),
       url: item.url,
@@ -79,8 +81,10 @@ export function parseGgListingHtml(html: string, fallbackUrl: string): GgListing
       Boolean(b && typeof b === 'object' && (b as Record<string, unknown>)['@type'] === 'Product'),
   );
   if (!prod) throw new Error('Could not find listing details on that GulogGratis page.');
-  const offers = prod.offers as { price?: string | number; priceCurrency?: string; availableAtOrFrom?: { name?: string; address?: { addressLocality?: string; postalCode?: string } } } | undefined;
-  const numPrice = offers?.price !== undefined ? Number(offers.price) : undefined;
+  const offers = prod.offers as { price?: string | number | null; priceCurrency?: string; availableAtOrFrom?: { name?: string; address?: { addressLocality?: string; postalCode?: string } } } | undefined;
+  const rawPrice = offers?.price;
+  const numPrice =
+    rawPrice !== undefined && rawPrice !== null && String(rawPrice).trim() !== '' ? Number(rawPrice) : undefined;
   const addr = offers?.availableAtOrFrom?.address;
   const location = [addr?.postalCode, addr?.addressLocality].filter(Boolean).join(' ') || offers?.availableAtOrFrom?.name;
   return {
@@ -96,7 +100,7 @@ export function parseGgListingHtml(html: string, fallbackUrl: string): GgListing
 }
 
 export class GulogGratisClient {
-  private lastAt = 0;
+  private nextSlotAt = 0;
   private cache = new Map<string, { at: number; html: string }>();
 
   constructor(private readonly fetchImpl: typeof fetch = fetch) {}
@@ -107,7 +111,10 @@ export class GulogGratisClient {
     const hit = this.cache.get(href);
     if (hit && Date.now() - hit.at < 5 * 60_000) return hit.html;
 
-    const wait = this.lastAt + 1500 - Date.now();
+    const now = Date.now();
+    const scheduled = Math.max(now, this.nextSlotAt);
+    this.nextSlotAt = scheduled + 1500;
+    const wait = scheduled - now;
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     const { res } = await fetchWithRedirectGuard(
       this.fetchImpl,
@@ -117,7 +124,6 @@ export class GulogGratisClient {
       },
       { allowedHostPattern: GG_HOST_RE, label: 'GulogGratis', base: BASE },
     );
-    this.lastAt = Date.now();
     if (res.status === 404) throw new Error('Listing or search not found on GulogGratis.dk.');
     if (!res.ok) throw new Error(`GulogGratis.dk answered HTTP ${res.status}`);
     const html = await res.text();
@@ -126,7 +132,7 @@ export class GulogGratisClient {
   }
 
   async search(query: string, opts: { minPrice?: number; maxPrice?: number; limit?: number } = {}): Promise<GgListing[]> {
-    const slug = encodeURIComponent(query.trim().toLowerCase().replace(/\s+/g, '-'));
+    const slug = encodeURIComponent(query.trim().toLowerCase().replace(/[/\\]+/g, ' ').replace(/\s+/g, '-'));
     if (!slug) throw new Error('Search query must not be empty.');
     const html = await this.getHtml(`${BASE}/kategori/q-${slug}`);
     let items = parseGgSearchHtml(html);

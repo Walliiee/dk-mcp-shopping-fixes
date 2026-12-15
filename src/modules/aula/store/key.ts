@@ -61,7 +61,12 @@ function useKeychain(): boolean {
 }
 
 function keychainArgs(): string[] {
-  return process.env.AULA_MCP_KEYCHAIN ? [process.env.AULA_MCP_KEYCHAIN] : [];
+  const k = process.env.AULA_MCP_KEYCHAIN;
+  if (!k) return [];
+  if (/[\x00-\x1f\x7f]/.test(k)) {
+    throw new AulaError('AULA_MCP_KEYCHAIN must not contain control characters or newlines.');
+  }
+  return [k];
 }
 
 async function keychainRead(): Promise<Buffer | undefined> {
@@ -79,7 +84,9 @@ async function keychainRead(): Promise<Buffer | undefined> {
 }
 
 async function keychainWrite(key: Buffer): Promise<void> {
-  const target = keychainArgs().map((k) => ` "${k.replace(/"/g, '\\"')}"`).join('');
+  const target = keychainArgs()
+    .map((k) => ` "${k.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`)
+    .join('');
   const command = `add-generic-password -U -s ${SERVICE} -a ${ACCOUNT} -l "aula-mcp token key" -w ${key.toString('hex')}${target}\n`;
   await new Promise<void>((resolve, reject) => {
     const child = spawn('/usr/bin/security', ['-i'], { stdio: ['pipe', 'ignore', 'pipe'] });

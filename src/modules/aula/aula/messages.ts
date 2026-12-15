@@ -79,15 +79,17 @@ export async function threadsPage(client: AulaClient, page: number): Promise<{ t
 export async function listThreads(
   client: AulaClient,
   opts: { unreadOnly: boolean; query?: string; startPage: number; maxPages: number; limit: number },
-): Promise<{ threads: ThreadSummary[]; scannedPages: number; more: boolean }> {
+): Promise<{ threads: ThreadSummary[]; scannedPages: number; scannedThreads: number; more: boolean }> {
   const needle = opts.query?.toLowerCase();
   const out: ThreadSummary[] = [];
   let page = opts.startPage;
   let more = true;
   let scanned = 0;
+  let scannedThreads = 0;
   while (more && scanned < opts.maxPages && out.length < opts.limit) {
     const res = await threadsPage(client, page);
     scanned++;
+    scannedThreads += res.threads.length;
     more = res.more;
     for (const t of res.threads) {
       if (opts.unreadOnly && !t.unread) continue;
@@ -98,7 +100,7 @@ export async function listThreads(
     // Without filters one page is a full answer.
     if (!opts.unreadOnly && !needle) break;
   }
-  return { threads: out.slice(0, opts.limit), scannedPages: scanned, more };
+  return { threads: out.slice(0, opts.limit), scannedPages: scanned, scannedThreads, more };
 }
 
 export function formatThread(t: ThreadSummary): string {

@@ -41,6 +41,20 @@ export function triageMessagesPromptText(ad?: string, writeEnabled = true): stri
   ].join('\n');
 }
 
+export function registerTriageMessagesPrompt(server: McpServer, writeEnabled: boolean): void {
+  server.registerPrompt(
+    'triage_messages',
+    {
+      title: 'Triage unread DBA messages',
+      description: 'Review unread buyer messages, flag MitID/rating, and draft polite Danish replies for your approval.',
+      argsSchema: {
+        ad: z.string().optional().describe('Optional ad id to filter by'),
+      },
+    },
+    ({ ad }) => ({ messages: [{ role: 'user', content: { type: 'text', text: triageMessagesPromptText(ad, writeEnabled) } }] }),
+  );
+}
+
 export function registerPrompts(server: McpServer, writeEnabled: boolean, accountEnabled = true): void {
   server.registerPrompt(
     'sell_item',
@@ -58,16 +72,6 @@ export function registerPrompts(server: McpServer, writeEnabled: boolean, accoun
   );
 
   if (accountEnabled) {
-    server.registerPrompt(
-      'triage_messages',
-      {
-        title: 'Triage unread DBA messages',
-        description: 'Review unread buyer messages, flag MitID/rating, and draft polite Danish replies for your approval.',
-        argsSchema: {
-          ad: z.string().optional().describe('Optional ad id to filter by'),
-        },
-      },
-      ({ ad }) => ({ messages: [{ role: 'user', content: { type: 'text', text: triageMessagesPromptText(ad, writeEnabled) } }] }),
-    );
+    registerTriageMessagesPrompt(server, writeEnabled);
   }
 }

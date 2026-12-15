@@ -6,7 +6,7 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SERVICES, ServiceName } from './core/config.js';
+import { DEFAULT_SERVICES, ServerMode, ServiceName } from './core/config.js';
 import { readIfExists, writeFileAtomic } from './modules/dba/store/files.js';
 
 export interface McpServerEntry {
@@ -33,6 +33,7 @@ function isExactDefaultServices(services: ServiceName[]): boolean {
 export function buildServerEntry(opts: {
   services: ServiceName[];
   writeEnabled: boolean;
+  mode?: ServerMode;
   useNpx?: boolean;
   entryScript?: string;
 }): McpServerEntry {
@@ -42,6 +43,9 @@ export function buildServerEntry(opts: {
   const env: Record<string, string> = {};
   if (!isExactDefaultServices(opts.services)) {
     env.DK_SERVICES = opts.services.join(',');
+  }
+  if (opts.mode === 'compact') {
+    env.DK_MODE = 'compact';
   }
   if (opts.writeEnabled) {
     env.DK_ENABLE_WRITE = '1';
@@ -67,21 +71,31 @@ export function mergeDesktopConfig(existingText: string | undefined, entry: McpS
 export async function runSetup(opts: {
   services: ServiceName[];
   writeEnabled: boolean;
+  mode?: ServerMode;
   useNpx: boolean;
   configPath?: string;
   log?: (s: string) => void;
 }): Promise<void> {
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
   const cfgPath = opts.configPath ?? claudeDesktopConfigPath();
-  const entry = buildServerEntry({ services: opts.services, writeEnabled: opts.writeEnabled, useNpx: opts.useNpx });
+  const entry = buildServerEntry({
+    services: opts.services,
+    writeEnabled: opts.writeEnabled,
+    mode: opts.mode,
+    useNpx: opts.useNpx,
+  });
   const existing = (await readIfExists(cfgPath))?.toString('utf8');
   await writeFileAtomic(cfgPath, mergeDesktopConfig(existing, entry));
 
   log(`Configured Claude Desktop: ${cfgPath}`);
   log(`  services: ${opts.services.join(', ')}`);
+  log(`  mode: ${opts.mode === 'compact' ? 'compact (2-tool router, ~430 tokens)' : 'full (unconfigured personal modules auto-skipped)'}`);
   log(`  write tools: ${opts.writeEnabled ? 'enabled (DK_ENABLE_WRITE=1)' : 'read-only (pass --write to enable)'}`);
   log('\nNext steps (only for the personal services you use):');
   if (opts.services.includes('dba')) log('  DBA.dk:    dk-mcp login dba');
+  if (opts.services.includes('theta')) log('  Theta:     dk-mcp login theta (public search works without login)');
+  if (opts.services.includes('oase')) log('  Oase:      dk-mcp login oase (one-time Promise browser login)');
+  if (opts.services.includes('bank')) log('  Bank:      dk-mcp ui (connect via Enable Banking PSD2)');
   if (opts.services.includes('aula')) log('  Aula:      AULA_MITID_USERNAME=<id> dk-mcp login aula');
   if (opts.services.includes('holdsport')) log('  Holdsport: add HOLDSPORT_USER & HOLDSPORT_PASSWORD to mcpServers.dk.env');
   if (opts.services.includes('nemlig')) log('  Nemlig:    add NEMLIG_USERNAME & NEMLIG_PASSWORD to mcpServers.dk.env');

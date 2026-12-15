@@ -5,7 +5,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { formatDkk } from '../../core/format.js';
+import { copenhagenYmd, formatDkk } from '../../core/format.js';
 import { fail, ok } from '../../core/result.js';
 import { normalizeTransaction, summarizeSpending } from './analytics.js';
 import { EnableBankingClient, maskIban } from './client.js';
@@ -49,24 +49,71 @@ function resolveAccount(sessions: BankSessionRecord[], query?: string): { sessio
 }
 
 function ymdDaysAgo(days: number): string {
-  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  return copenhagenYmd(new Date(Date.now() - days * 86_400_000));
+}
+
+function formatMoney(amount: number, currency = 'DKK'): string {
+  if (!Number.isFinite(amount)) return `? ${currency}`;
+  return currency === 'DKK' ? formatDkk(amount) : `${amount.toFixed(2)} ${currency}`;
 }
 
 export function registerBankTools(server: McpServer): void {
   server.registerTool(
-    'bank_status',
+    'bank_accounts',
     {
-      title: 'Bank connection status (Enable Banking PSD2)',
+      title: 'Connected bank accounts, PSD2 status & management',
       description:
-        'Check Enable Banking configuration, connected Danish/EU banks, accounts, and PSD2 consent expiry. Read-only; zero payment tools and zero stored transactions.',
-      inputSchema: {},
-      annotations: { readOnlyHint: true, openWorldHint: false },
+        'Manage local read-only Enable Banking (PSD2) connections. action="accounts" (default) lists connected banks, consent expiry, and accounts with masked IBANs; "list_banks" lists supported banks by country (default DK); "disconnect" revokes a bank session (previews first, requires confirm=true). Zero payment tools; zero stored transactions.',
+      inputSchema: {
+        action: z
+          .enum(['accounts', 'status', 'list_banks', 'disconnect'])
+          .default('accounts')
+          .describe('Action: "accounts" (default, includes status + masked IBANs), "status", "list_banks", or "disconnect"'),
+        country: z.string().length(2).default('DK').describe('For list_banks: 2-letter ISO country code (default "DK")'),
+        search: z.string().optional().describe('For list_banks: optional bank name filter'),
+        bankName: z.string().optional().describe('For disconnect: connected bank name to revoke'),
+        confirm: z.boolean().optional().describe('For disconnect: pass true after user approval'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
-    async () => {
+    async ({ action, country, search, bankName, confirm }) => {
       try {
+        if (action === 'list_banks') {
+          const client = await EnableBankingClient.fromVaultOrEnv();
+          if (!client) return ok('Enable Banking is not configured yet. Run `dk-mcp ui` to add your free personal Enable Banking app.');
+          let banks = await client.listBanks(country);
+          if (search) {
+            const q = search.trim().toLowerCase();
+            banks = banks.filter((b) => b.name.toLowerCase().includes(q));
+          }
+          if (!banks.length) return ok(`No banks found for ${country.toUpperCase()}${search ? ` matching "${search}"` : ''}.`);
+          return ok(
+            [
+              `Supported banks in ${country.toUpperCase()} (${banks.length}):`,
+              ...banks.slice(0, 40).map((b) => `- ${b.name}${b.bic ? ` (${b.bic})` : ''}`),
+            ].join('\n'),
+          );
+        }
+
+        if (action === 'disconnect') {
+          if (!bankName?.trim()) return fail(new Error('Provide bankName to disconnect.'));
+          const vault = await loadBankVault();
+          const idx = vault.sessions.findIndex((s) => s.bankName.toLowerCase().includes(bankName.trim().toLowerCase()));
+          if (idx < 0) return ok(`No connected bank matching "${bankName}".`);
+          const target = vault.sessions[idx]!;
+          if (!confirm) {
+            return ok(`PREVIEW: Revoke and remove ${target.bankName} (${target.accounts.length} account(s)). Pass confirm=true after user approval.`);
+          }
+          const client = await EnableBankingClient.fromVaultOrEnv();
+          if (client) await client.deleteSession(target.sessionId).catch(() => undefined);
+          vault.sessions.splice(idx, 1);
+          await saveBankVault(vault);
+          return ok(`Disconnected ${target.bankName} and removed its session locally.`);
+        }
+
         const vault = await loadBankVault();
         const client = await EnableBankingClient.fromVaultOrEnv();
-        if (!client) {
+        if (!client && !vault.sessions.length) {
           return ok(
             [
               'Bank module: not configured yet.',
@@ -77,13 +124,13 @@ export function registerBankTools(server: McpServer): void {
         if (!vault.sessions.length) {
           return ok(
             [
-              `Enable Banking app: configured (${client.appId.slice(0, 8)}…).`,
+              `Enable Banking app: configured (${client!.appId.slice(0, 8)}…).`,
               'Connected banks: none yet. Run `dk-mcp ui` to authorize your Danish bank via MitID.',
             ].join('\n'),
           );
         }
         const lines = [
-          `Enable Banking app: configured (${client.appId.slice(0, 8)}…) — strictly read-only, zero stored transactions.`,
+          `Enable Banking (read-only PSD2${client ? `, app ${client.appId.slice(0, 8)}…` : ''}) — zero stored transactions.`,
           '',
           'Connected banks:',
           ...vault.sessions.map(
@@ -91,68 +138,18 @@ export function registerBankTools(server: McpServer): void {
               `- ${s.bankName} (${s.country}) | ${s.accounts.length} account(s) | consent: ${daysUntil(s.validUntil)} | session ${s.sessionId.slice(0, 8)}…`,
           ),
         ];
-        return ok(lines.join('\n'));
-      } catch (e) {
-        return fail(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    'bank_list_banks',
-    {
-      title: 'List supported banks (Enable Banking)',
-      description: 'List banks supported by Enable Banking for a country (default DK — Danske Bank, Nordea, Jyske Bank, Nykredit, Sydbank, Lunar, etc.).',
-      inputSchema: {
-        country: z.string().length(2).default('DK').describe('Two-letter ISO country code, default "DK"'),
-        search: z.string().optional().describe('Optional filter on bank name'),
-      },
-      annotations: { readOnlyHint: true, openWorldHint: true },
-    },
-    async ({ country, search }) => {
-      try {
-        const client = await EnableBankingClient.fromVaultOrEnv();
-        if (!client) return ok('Enable Banking is not configured yet. Run `dk-mcp ui` to add your free personal Enable Banking app.');
-        let banks = await client.listBanks(country);
-        if (search) {
-          const q = search.trim().toLowerCase();
-          banks = banks.filter((b) => b.name.toLowerCase().includes(q));
-        }
-        if (!banks.length) return ok(`No banks found for ${country.toUpperCase()}${search ? ` matching "${search}"` : ''}.`);
-        return ok(
-          [
-            `Supported banks in ${country.toUpperCase()} (${banks.length}):`,
-            ...banks.slice(0, 40).map((b) => `- ${b.name}${b.bic ? ` (${b.bic})` : ''}`),
-          ].join('\n'),
-        );
-      } catch (e) {
-        return fail(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    'bank_accounts',
-    {
-      title: 'List connected bank accounts',
-      description: 'List your connected bank accounts with masked IBANs, bank name, currency, and uid.',
-      inputSchema: {},
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    async () => {
-      try {
-        const vault = await loadBankVault();
-        const list = allAccounts(vault.sessions);
-        if (!list.length) return ok('No bank accounts connected yet. Run `dk-mcp ui` to connect your bank.');
-        return ok(
-          [
-            `Connected bank accounts (${list.length}):`,
+        if (action !== 'status') {
+          const list = allAccounts(vault.sessions);
+          lines.push(
+            '',
+            `Accounts (${list.length}):`,
             ...list.map(
               ({ session, account }) =>
                 `- [${account.uid}] ${session.bankName} — ${account.name || 'Account'} ${maskIban(account.iban)} (${account.currency ?? 'DKK'})`,
             ),
-          ].join('\n'),
-        );
+          );
+        }
+        return ok(lines.join('\n'));
       } catch (e) {
         return fail(e);
       }
@@ -184,7 +181,7 @@ export function registerBankTools(server: McpServer): void {
             .map((b) => {
               const amt = Number(b.balance_amount?.amount ?? NaN);
               const cur = b.balance_amount?.currency ?? acc.currency ?? 'DKK';
-              const formatted = cur === 'DKK' ? formatDkk(amt) : `${amt.toFixed(2)} ${cur}`;
+              const formatted = formatMoney(amt, cur);
               return `${b.balance_type ?? 'balance'}: ${formatted}`;
             })
             .join(' | ');
@@ -229,7 +226,7 @@ export function registerBankTools(server: McpServer): void {
         const shown = list.slice(0, limit);
         const lines = shown.map(
           (t) =>
-            `- ${t.date} | ${t.amount < 0 ? '-' : '+'}${formatDkk(Math.abs(t.amount))} | ${t.merchant} [${t.category}]${t.note && t.note !== t.merchant ? ` — ${t.note.slice(0, 70)}` : ''}`,
+            `- ${t.date} | ${t.amount < 0 ? '-' : '+'}${formatMoney(Math.abs(t.amount), t.currency || target.account.currency || 'DKK')} | ${t.merchant} [${t.category}]${t.note && t.note !== t.merchant ? ` — ${t.note.slice(0, 70)}` : ''}`,
         );
         return ok(
           [
@@ -265,55 +262,25 @@ export function registerBankTools(server: McpServer): void {
         const raw = await client.transactions(target.account.uid, { dateFrom: from });
         if (!raw.length) return ok(`No transactions found since ${from}.`);
         const s = summarizeSpending(raw);
+        const cur = s.currency || target.account.currency || 'DKK';
         const lines = [
           `Spending summary for ${target.session.bankName} — ${target.account.name || 'Account'} (last ${days} days, ${raw.length} transactions):`,
-          `Outflow: -${formatDkk(s.totalOutflow)} | Inflow: +${formatDkk(s.totalInflow)} | Net: ${s.net >= 0 ? '+' : '-'}${formatDkk(Math.abs(s.net))}`,
+          `Outflow: -${formatMoney(s.totalOutflow, cur)} | Inflow: +${formatMoney(s.totalInflow, cur)} | Net: ${s.net >= 0 ? '+' : '-'}${formatMoney(Math.abs(s.net), cur)}`,
           '',
           'By category:',
-          ...s.byCategory.map((c) => `- ${c.category}: ${formatDkk(c.total)} (${c.count} tx)`),
+          ...s.byCategory.map((c) => `- ${c.category}: ${formatMoney(c.total, cur)} (${c.count} tx)`),
           '',
           'Top merchants:',
-          ...s.topMerchants.slice(0, 8).map((m) => `- ${m.merchant}: ${formatDkk(m.total)} (${m.count}x)`),
+          ...s.topMerchants.slice(0, 8).map((m) => `- ${m.merchant}: ${formatMoney(m.total, cur)} (${m.count}x)`),
         ];
         if (s.recurring.length) {
           lines.push(
             '',
             'Suspected recurring subscriptions:',
-            ...s.recurring.slice(0, 10).map((r) => `- ${r.merchant}: ~${formatDkk(r.avgAmount)}/mo (seen in ${r.months} months)`),
+            ...s.recurring.slice(0, 10).map((r) => `- ${r.merchant}: ~${formatMoney(r.avgAmount, cur)}/mo (seen in ${r.months} months)`),
           );
         }
         return ok(lines.join('\n'));
-      } catch (e) {
-        return fail(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    'bank_disconnect',
-    {
-      title: 'Disconnect a bank session',
-      description: 'Revoke a connected Enable Banking session and remove it from your local encrypted vault. Previews first; pass confirm=true to confirm.',
-      inputSchema: {
-        bankName: z.string().describe('Name of the connected bank to disconnect'),
-        confirm: z.boolean().optional(),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    async ({ bankName, confirm }) => {
-      try {
-        const vault = await loadBankVault();
-        const idx = vault.sessions.findIndex((s) => s.bankName.toLowerCase().includes(bankName.trim().toLowerCase()));
-        if (idx < 0) return ok(`No connected bank matching "${bankName}".`);
-        const target = vault.sessions[idx]!;
-        if (!confirm) {
-          return ok(`PREVIEW: Revoke and remove ${target.bankName} (${target.accounts.length} account(s)). Pass confirm=true after user approval.`);
-        }
-        const client = await EnableBankingClient.fromVaultOrEnv();
-        if (client) await client.deleteSession(target.sessionId).catch(() => undefined);
-        vault.sessions.splice(idx, 1);
-        await saveBankVault(vault);
-        return ok(`Disconnected ${target.bankName} and removed its session locally.`);
       } catch (e) {
         return fail(e);
       }

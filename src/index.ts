@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /** Unified DK-MCP entry point: stdio MCP server by default, or CLI subcommands. */
 
-import { ALL_SERVICES, parseEnabledServices } from './core/config.js';
+import { ALL_SERVICES, parseEnabledServices, PUBLIC_BUNDLES, PUBLIC_SERVICES, resolvePublicBundle, ServiceName } from './core/config.js';
 import { runStdio } from './server.js';
 
-const HELP = `dk-mcp: One MCP server for everyday life in Denmark (23 Danish modules + experimental local FB Marketplace)
+const HELP = `dk-mcp: One MCP server for everyday life in Denmark (39 Danish modules + experimental local FB Marketplace)
 
   dk-mcp                            run the local MCP server on stdio
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
   dk-mcp setup [--services a,b]     configure Claude Desktop from CLI
-               [--write] [--npx]
-  dk-mcp login <dba|aula|facebook>  log in locally (DBA browser, Aula MitID, or FB Full mode profile)
-  dk-mcp logout <dba|aula|bank|facebook>  delete saved encrypted session/tokens or local FB profile
+               [--bundle everyday|shopping|home|nature|legal|civic]
+               [--compact] [--write] [--npx]
+  dk-mcp login <dba|aula|theta|oase|facebook>
+                                    log in locally (DBA, Aula MitID, Theta, Oase, or FB Full mode profile)
+  dk-mcp logout <dba|aula|bank|theta|oase|facebook>
+                                    delete saved encrypted session/tokens or local FB profile
   dk-mcp fb-test <query> [--city copenhagen] [--logged-out] [--headful]
                                     test local Facebook Marketplace lookup search directly
   dk-mcp fb-my-ads [--status all|active|sold] [--headful]
@@ -27,7 +30,7 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (23 Danish mod
                                     preview (or with --confirm, toggle) sold/available on your ad
   dk-mcp status                     show local login & configuration status for all services
   dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
-  dk-mcp check-live [--modules a,b] run live smoke checks across all 19 public Danish modules
+  dk-mcp check-live [--modules a,b] run live smoke checks across all 34 public Danish modules
                     [--url URL] [--json] [--timeout MS]
   dk-mcp serve-http [--port N]      run the public read-only Streamable HTTP server (zero PII)
 `;
@@ -67,10 +70,28 @@ async function main(args: string[]): Promise<number> {
     case 'setup': {
       const { runSetup } = await import('./setup.js');
       const svcArg = flagValue(rest, '--services');
-      const services = Array.from(parseEnabledServices(svcArg, process.env));
+      const bundleArg = flagValue(rest, '--bundle');
+      let services: ServiceName[];
+      if (bundleArg) {
+        const resolved = resolvePublicBundle(bundleArg);
+        if (!resolved) {
+          process.stderr.write(`Unknown bundle "${bundleArg}". Valid: ${Object.keys(PUBLIC_BUNDLES).join(', ')}, all.\n`);
+          return 2;
+        }
+        const picked = new Set<ServiceName>(
+          resolved === 'all' ? parseEnabledServices('all', process.env) : PUBLIC_BUNDLES[resolved],
+        );
+        if (svcArg) {
+          for (const s of parseEnabledServices(svcArg, process.env)) picked.add(s);
+        }
+        services = Array.from(picked);
+      } else {
+        services = Array.from(parseEnabledServices(svcArg, process.env));
+      }
       await runSetup({
         services,
         writeEnabled: rest.includes('--write'),
+        mode: rest.includes('--compact') ? 'compact' : 'full',
         useNpx: rest.includes('--npx'),
       });
       return 0;
@@ -304,6 +325,16 @@ async function main(args: string[]): Promise<number> {
         const { runCli } = await import('./modules/aula/cli.js');
         return await runCli(['login', ...rest.slice(1)]);
       }
+      if (target === 'theta') {
+        const { loginTheta } = await import('./modules/theta/login.js');
+        await loginTheta(rest.slice(1));
+        return 0;
+      }
+      if (target === 'oase') {
+        const { loginOase } = await import('./modules/oase/promise-login.js');
+        await loginOase();
+        return 0;
+      }
       if (target === 'facebook') {
         const { loginFacebook } = await import('./modules/facebook/browser.js');
         await loginFacebook();
@@ -314,7 +345,7 @@ async function main(args: string[]): Promise<number> {
         return 0;
       }
       process.stderr.write(
-        'Specify which service to log in to: `dk-mcp login dba`, `dk-mcp login aula`, `dk-mcp login facebook`, or `dk-mcp ui` for Bank.\n',
+        'Specify which service to log in to: `dk-mcp login dba`, `dk-mcp login aula`, `dk-mcp login theta`, `dk-mcp login oase`, `dk-mcp login facebook`, or `dk-mcp ui` for Bank.\n',
       );
       return 2;
     }
@@ -337,13 +368,23 @@ async function main(args: string[]): Promise<number> {
         process.stderr.write('Deleted the saved encrypted bank vault.\n');
         return 0;
       }
+      if (target === 'theta') {
+        const { logoutTheta } = await import('./modules/theta/login.js');
+        await logoutTheta();
+        return 0;
+      }
+      if (target === 'oase') {
+        const { logoutOase } = await import('./modules/oase/promise-login.js');
+        await logoutOase();
+        return 0;
+      }
       if (target === 'facebook') {
         const { deleteFbProfile } = await import('./modules/facebook/browser.js');
         await deleteFbProfile();
         process.stderr.write('Deleted the saved local Facebook Marketplace browser profile.\n');
         return 0;
       }
-      process.stderr.write('Specify which service to log out of: `dk-mcp logout dba|aula|bank|facebook`.\n');
+      process.stderr.write('Specify which service to log out of: `dk-mcp logout dba|aula|bank|theta|oase|facebook`.\n');
       return 2;
     }
 
@@ -351,23 +392,30 @@ async function main(args: string[]): Promise<number> {
       const { loadSession } = await import('./modules/dba/store/session.js');
       const { loadRecord } = await import('./modules/aula/store/tokens.js');
       const { loadBankVault } = await import('./modules/bank/store.js');
+      const { loadThetaSession } = await import('./modules/theta/store.js');
+      const { loadOaseVault } = await import('./modules/oase/store.js');
       const { getFbProfileInfo } = await import('./modules/facebook/browser.js');
       const enabled = parseEnabledServices(process.env.DK_SERVICES, process.env);
       const dba = await loadSession().catch(() => undefined);
       const aula = await loadRecord().catch(() => undefined);
       const bank = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
+      const theta = await loadThetaSession().catch(() => undefined);
+      const oase = await loadOaseVault().catch(() => undefined);
       const fb = await getFbProfileInfo().catch(() => undefined);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
+      const oaseJoined = oase ? Object.keys(oase.oases).length : 0;
       const lines = [
         `Enabled services: ${ALL_SERVICES.filter((s) => enabled.has(s)).join(', ')}`,
         `  dba:       ${dba ? 'session saved (encrypted)' : 'not logged in (`dk-mcp login dba`)'}`,
+        `  theta:     ${theta ? `session saved (${theta.userName || theta.email || 'encrypted'})` : 'public ready; not logged in locally (`dk-mcp login theta`)'}`,
+        `  oase:      ${oase?.refreshToken ? `Promise session saved (${oaseJoined} oase${oaseJoined === 1 ? '' : 's'})` : 'not logged in (`dk-mcp login oase`)'}`,
         `  bank:      ${bank.sessions.length ? `connected (${bank.sessions.map((s) => s.bankName).join(', ')})` : 'not connected (`dk-mcp ui`)'}`,
         `  aula:      ${aula ? 'MitID tokens saved (encrypted)' : 'not logged in (`dk-mcp login aula`)'}`,
         `  holdsport: ${hs ? 'env configured' : 'not configured (HOLDSPORT_USER / HOLDSPORT_PASSWORD)'}`,
         `  nemlig:    ${nem ? 'env configured' : 'not configured (NEMLIG_USERNAME / NEMLIG_PASSWORD)'}`,
         `  facebook:  ${enabled.has('facebook') ? 'enabled (experimental)' : 'disabled (opt-in: DK_ENABLE_FACEBOOK=1)'} · ${fb ? 'local browser profile saved' : 'logged-out mode (`dk-mcp fb-test ladcykel`)'}`,
-        `  public:    19 Danish public modules ready (run \`dk-mcp check-live\` to verify live upstream sources)`,
+        `  public:    ${PUBLIC_SERVICES.length} Danish public modules ready (run \`dk-mcp check-live\` to verify live upstream sources)`,
       ];
       process.stderr.write(`${lines.join('\n')}\n`);
       return 0;

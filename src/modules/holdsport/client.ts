@@ -6,9 +6,11 @@
 
 import * as cheerio from 'cheerio';
 import { CookieJar } from 'tough-cookie';
+import { assertHttpsAllowedHost, withTimeoutInit } from '../../core/http-guard.js';
 
 const API = 'https://api.holdsport.dk/v1';
 const WEB = 'https://www.holdsport.dk';
+const HOLDSPORT_HOSTS = /^(?:www\.)?holdsport\.dk$/i;
 
 export const DECLINE_REASONS = ['Syg', 'Skadet', 'Ferie', 'Skole', 'Arbejde', 'Sport', 'Andet'] as const;
 const JOINED = 1;
@@ -100,6 +102,7 @@ export function matchByNameOrId<T extends { id: number }>(
 ): T {
   if (!items.length) throw new HoldsportError(`No ${kind}s available.`);
   const raw = String(query).trim();
+  if (!raw) throw new HoldsportError(`Empty ${kind} query.`);
   if (/^\d+$/.test(raw)) {
     const id = Number(raw);
     const hit = items.find((i) => i.id === id);
@@ -108,6 +111,7 @@ export function matchByNameOrId<T extends { id: number }>(
   }
   for (const loose of [false, true]) {
     const q = normalizeText(raw, loose);
+    if (!q) continue;
     const exact = items.filter((i) => normalizeText(getLabel(i), loose) === q);
     if (exact.length === 1) return exact[0]!;
     if (exact.length > 1) throw new HoldsportError(`Ambiguous ${kind} "${raw}": ${exact.map((i) => `${getLabel(i)} (${i.id})`).join(', ')}`);
@@ -153,23 +157,29 @@ export class HoldsportClient {
       headers['Content-Type'] = 'application/json';
       body = JSON.stringify(json);
     }
-    const res = await this.fetchImpl(`${API}${path}`, { method, headers, body });
+    const res = await this.fetchImpl(`${API}${path}`, withTimeoutInit({ method, headers, body }, 20_000));
     if (res.status === 401 || res.status === 403) {
       throw new HoldsportError(`${method} ${path}: HTTP ${res.status} (check HOLDSPORT_USER and HOLDSPORT_PASSWORD)`);
     }
     if (res.status === 404) throw new HoldsportError(`${method} ${path}: HTTP 404`);
     if (res.status < 200 || res.status >= 300) throw new HoldsportError(`${method} ${path}: HTTP ${res.status}`);
     const text = await res.text();
-    const data = text ? (JSON.parse(text) as T) : ({} as T);
-    return { status: res.status, data };
+    if (!text) return { status: res.status, data: {} as T };
+    try {
+      return { status: res.status, data: JSON.parse(text) as T };
+    } catch {
+      throw new HoldsportError(`${method} ${path}: response was not valid JSON`);
+    }
   }
 
   async teams(): Promise<HoldsportTeam[]> {
-    return (await this.apiReq<HoldsportTeam[]>('GET', '/teams')).data;
+    const data = (await this.apiReq<HoldsportTeam[]>('GET', '/teams')).data;
+    return Array.isArray(data) ? data : [];
   }
 
   async activities(teamId: number): Promise<HoldsportActivity[]> {
-    return (await this.apiReq<HoldsportActivity[]>('GET', `/teams/${teamId}/activities`)).data;
+    const data = (await this.apiReq<HoldsportActivity[]>('GET', `/teams/${teamId}/activities`)).data;
+    return Array.isArray(data) ? data : [];
   }
 
   async activity(teamId: number, activityId: number): Promise<HoldsportActivity> {
@@ -180,7 +190,8 @@ export class HoldsportClient {
   }
 
   async members(teamId: number): Promise<HoldsportMember[]> {
-    return (await this.apiReq<HoldsportMember[]>('GET', `/teams/${teamId}/members`)).data;
+    const data = (await this.apiReq<HoldsportMember[]>('GET', `/teams/${teamId}/members`)).data;
+    return Array.isArray(data) ? data : [];
   }
 
   async findTeam(query: string | number): Promise<HoldsportTeam> {
@@ -189,13 +200,23 @@ export class HoldsportClient {
 
   async resolveUser(teamId: number, user?: string | number): Promise<HoldsportMember> {
     const members = await this.members(teamId);
+    const matchMember = (q: string | number): HoldsportMember => {
+      const qLow = String(q).trim().toLowerCase();
+      const byExactField = members.filter(
+        (m) =>
+          String(m.email ?? '').trim().toLowerCase() === qLow ||
+          String(m.username ?? '').trim().toLowerCase() === qLow,
+      );
+      if (byExactField.length === 1) return byExactField[0]!;
+      return matchByNameOrId(members, q, memberName, 'member');
+    };
     if (user !== undefined && String(user).trim()) {
-      return matchByNameOrId(members, user, memberName, 'member');
+      return matchMember(user);
     }
     const envId = process.env.HOLDSPORT_USER_ID?.trim();
-    if (envId) return matchByNameOrId(members, envId, memberName, 'member');
+    if (envId) return matchMember(envId);
     const envMember = process.env.HOLDSPORT_MEMBER?.trim();
-    if (envMember) return matchByNameOrId(members, envMember, memberName, 'member');
+    if (envMember) return matchMember(envMember);
 
     const login = this.username.trim().toLowerCase();
     const byEmail = members.filter((m) => String(m.email ?? '').trim().toLowerCase() === login);
@@ -214,29 +235,36 @@ export class HoldsportClient {
     opts: { form?: Record<string, string>; headers?: Record<string, string> } = {},
   ): Promise<{ status: number; text: string; url: string }> {
     let url = path.startsWith('http') ? path : `${WEB}${path}`;
+    assertHttpsAllowedHost(url, HOLDSPORT_HOSTS, 'Holdsport');
     let m = method.toUpperCase();
     let body: string | undefined = opts.form ? new URLSearchParams(opts.form).toString() : undefined;
+    let extraHeaders: Record<string, string> | undefined = opts.headers;
 
     for (let hop = 0; hop < 6; hop++) {
+      assertHttpsAllowedHost(url, HOLDSPORT_HOSTS, 'Holdsport');
       const cookie = await this.webCookies.getCookieString(url);
       const headers: Record<string, string> = {
         Accept: 'text/html,application/xhtml+xml',
-        ...opts.headers,
+        ...extraHeaders,
       };
       if (cookie) headers.cookie = cookie;
       if (body && !headers['Content-Type']) headers['Content-Type'] = 'application/x-www-form-urlencoded';
 
-      const res = await this.fetchImpl(url, { method: m, headers, body, redirect: 'manual' });
+      const res = await this.fetchImpl(url, withTimeoutInit({ method: m, headers, body, redirect: 'manual' }, 20_000));
       const sc = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
       for (const line of sc) await this.webCookies.setCookie(line, url).catch(() => undefined);
 
       if (res.status >= 300 && res.status < 400) {
         const loc = res.headers.get('location');
+        await res.body?.cancel().catch(() => undefined);
         if (!loc) break;
-        url = new URL(loc, url).href;
+        const nextUrl = new URL(loc, url).href;
+        assertHttpsAllowedHost(nextUrl, HOLDSPORT_HOSTS, 'Holdsport');
+        url = nextUrl;
         if (res.status !== 307 && res.status !== 308) {
           m = 'GET';
           body = undefined;
+          extraHeaders = undefined;
         }
         continue;
       }
@@ -329,11 +357,13 @@ export class HoldsportClient {
 
     const html = await this.webGet(`/activities/${activityId}`);
     const $ = cheerio.load(html);
-    const formEl = $(`form[action*="/activities/${activityId}/activities_users"]`).first();
+    const formEl = $('form')
+      .filter((_, el) => new RegExp(`/activities/${activityId}/activities_users/\\d+`).test($(el).attr('action') ?? ''))
+      .first();
     const action = formEl.attr('action');
     const token = formEl.find('input[name="authenticity_token"]').attr('value') || $('meta[name="csrf-token"]').attr('content');
-    if (!action || !token) throw new HoldsportError(`join ${activityId}: could not find web RSVP form`);
-    await this.webReq('POST', action, {
+    if (!action || !token) throw new HoldsportError(`join ${activityId}: could not find web RSVP update form`);
+    const postRes = await this.webReq('POST', action, {
       form: {
         utf8: '✓',
         _method: 'put',
@@ -341,6 +371,9 @@ export class HoldsportClient {
         'activities_user[joined_status]': String(JOINED),
       },
     });
+    if (postRes.status >= 400 || !postRes.text.includes('/sign_out')) {
+      throw new HoldsportError(`join ${activityId}: website RSVP update failed (HTTP ${postRes.status})`);
+    }
   }
 
   async decline(activityId: number, reason: string): Promise<void> {
@@ -348,11 +381,18 @@ export class HoldsportClient {
     if (!cleaned) throw new HoldsportError('Holdsport requires a reason to decline.');
     const html = await this.webGet(`/activities/${activityId}`);
     const $ = cheerio.load(html);
-    const token = $('input[name="authenticity_token"]').attr('value') || $('meta[name="csrf-token"]').attr('content');
+    const formEl = $(`form[action*="/activities/${activityId}/unattends"]`).first();
+    const token =
+      formEl.find('input[name="authenticity_token"]').attr('value') ||
+      $('meta[name="csrf-token"]').attr('content') ||
+      $('input[name="authenticity_token"]').attr('value');
     if (!token) throw new HoldsportError(`decline ${activityId}: no CSRF token found`);
-    await this.webReq('POST', `/activities/${activityId}/unattends`, {
+    const postRes = await this.webReq('POST', `/activities/${activityId}/unattends`, {
       form: { utf8: '✓', authenticity_token: token, unattend_reason: cleaned },
       headers: { 'X-CSRF-Token': token },
     });
+    if (postRes.status >= 400 || !postRes.text.includes('/sign_out')) {
+      throw new HoldsportError(`decline ${activityId}: website decline failed (HTTP ${postRes.status})`);
+    }
   }
 }

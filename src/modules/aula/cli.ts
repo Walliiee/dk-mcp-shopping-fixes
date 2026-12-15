@@ -33,8 +33,12 @@ Usage:
 Environment:
   AULA_MITID_USERNAME      MitID user ID (login default)
   AULA_MCP_KEY             Token encryption key (64 hex chars or a passphrase); default: macOS Keychain
+  AULA_MCP_KEYCHAIN        macOS Keychain file for the key item (default: default keychain)
+  AULA_MCP_NO_KEYCHAIN=1   Use a key file (0600) instead of the macOS Keychain
   AULA_MCP_DIR             Config dir (default ~/.config/aula-mcp)
-  AULA_ENABLE_WRITE=1      Register the write tools (report sick, set pick-up, mark read)
+  AULA_MCP_DOWNLOAD_DIR    Download dir for aula_download (default $AULA_MCP_DIR/downloads)
+  AULA_ENABLE_WRITE        1 for all write tools (aula_report_sick, aula_set_pickup, aula_mark_read,
+                           aula_answer_invitation), or a comma-separated list of write tool names
   AULA_MCP_DEBUG=1         Request log on stderr (tokens redacted)
 `;
 

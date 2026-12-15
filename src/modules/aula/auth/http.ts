@@ -115,9 +115,19 @@ export class HttpClient {
       const res = await this.request(current, currentReq);
       const location = res.headers.get('location');
       if (res.status < 300 || res.status >= 400 || !location) return { final: res, hops };
-      current = new URL(location, current).toString();
+      const nextUrl = new URL(location, current);
+      const crossOrigin = new URL(current).origin !== nextUrl.origin;
       const keep = res.status === 307 || res.status === 308;
-      currentReq = keep ? req : { ...(req.headers ? { headers: req.headers } : {}) };
+      const nextHeaders = filterRedirectHeaders(currentReq.headers, crossOrigin, !keep);
+      current = nextUrl.toString();
+      currentReq = {
+        ...(keep && currentReq.method !== undefined ? { method: currentReq.method } : {}),
+        ...(keep && currentReq.body !== undefined ? { body: currentReq.body } : {}),
+        ...(nextHeaders ? { headers: nextHeaders } : {}),
+        ...(currentReq.bare !== undefined ? { bare: currentReq.bare } : {}),
+        ...(currentReq.timeoutMs !== undefined ? { timeoutMs: currentReq.timeoutMs } : {}),
+        ...(currentReq.signal !== undefined ? { signal: currentReq.signal } : {}),
+      };
     }
     throw new AulaError(`Redirect chain exceeded ${opts.maxHops ?? 12} hops at ${redact(hostAndPath(current))}`);
   }
@@ -126,6 +136,24 @@ export class HttpClient {
     const cookies = await this.jar.getCookies(url);
     return cookies.find((c) => c.key === name)?.value;
   }
+}
+
+const CROSS_ORIGIN_STRIP_HEADERS = new Set(['origin', 'referer', 'authorization', 'cookie']);
+
+function filterRedirectHeaders(
+  headers: Record<string, string> | undefined,
+  crossOrigin: boolean,
+  dropBody: boolean,
+): Record<string, string> | undefined {
+  if (!headers) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(headers)) {
+    const low = k.toLowerCase();
+    if (crossOrigin && CROSS_ORIGIN_STRIP_HEADERS.has(low)) continue;
+    if (dropBody && (low === 'content-type' || low === 'content-length')) continue;
+    out[k] = v;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export function hostAndPath(url: string): string {

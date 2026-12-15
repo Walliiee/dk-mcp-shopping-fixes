@@ -1,19 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ALL_SERVICES, parseEnabledServices, isWriteEnabled } from '../src/core/config.js';
+import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
+import {
+  ALL_SERVICES,
+  isPersonalServiceConfigured,
+  isWriteEnabled,
+  parseEnabledServices,
+  parseHoldsportWriteSetting,
+  parsePublicSelection,
+  parseServerMode,
+  PUBLIC_BUNDLES,
+  PUBLIC_SERVICES,
+} from '../src/core/config.js';
 import { safeJsonForScript, sha256CspHash } from '../src/core/http-guard.js';
 import { prefersJson, prefersMarkdown } from '../src/discovery.js';
 import { createPublicHttpApp, extractClientIp, RateLimiter, runPublicHttp } from '../src/http-server.js';
 import { listPublicPromptNames, listPublicToolNames, PUBLIC_PROBES, StatusMonitor } from '../src/health-check.js';
-import { createServer } from '../src/server.js';
+import { createPublicServer, createServer } from '../src/server.js';
 import { compareSemver } from '../src/update.js';
 import { utm32nToWgs84 } from '../src/modules/adresser/client.js';
 import { summarizeSpending } from '../src/modules/bank/analytics.js';
@@ -29,7 +40,7 @@ import {
 import { renderCompany } from '../src/modules/cvr/client.js';
 import { Http as DbaHttp } from '../src/modules/dba/http.js';
 import { DstClient } from '../src/modules/dst/client.js';
-import { aggregateHourly, ElpriserClient, findCheapestWindow } from '../src/modules/elpriser/client.js';
+import { aggregateHourly, ElpriserClient, findCheapestWindow, nextHourLabel } from '../src/modules/elpriser/client.js';
 import { FacebookMarketplaceClient } from '../src/modules/facebook/browser.js';
 import {
   buildMarketplaceSearchUrl,
@@ -58,18 +69,59 @@ import { isoWeekNumber, KalenderClient, registerKalenderTools } from '../src/mod
 import { buildRetsinfoQuery, LoveClient, parseParagraffer } from '../src/modules/love/client.js';
 import { registerLuftTools } from '../src/modules/luft/tools.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
+import { TilbudClient } from '../src/modules/tilbud/client.js';
+import {
+  parseAlgoliaKeyExpiryMs,
+  parsePrisjagtProductId,
+  parseUcpMcpPayload,
+  PriserClient,
+  stripHtml,
+} from '../src/modules/priser/client.js';
+import { registerPriserTools } from '../src/modules/priser/tools.js';
 import { decodeNuxtData, parseSvoemKbhHours } from '../src/modules/svoemmehal/client.js';
 import { registerValutaTools, ValutaClient } from '../src/modules/valuta/tools.js';
 import { VejrClient } from '../src/modules/vejr/client.js';
+import { AffaldClient, sortDanishWaste } from '../src/modules/affald/client.js';
+import { ArterClient, resolveDanishSpeciesName } from '../src/modules/arter/client.js';
+import { AuktionerClient, parseBruunRasmussenLots } from '../src/modules/auktioner/client.js';
+import { BibliotekClient, buildCqlQuery } from '../src/modules/bibliotek/client.js';
+import { BroerClient, parseOresundHtml, parseStorebaeltHtml } from '../src/modules/broer/client.js';
+import { DommeClient } from '../src/modules/domme/client.js';
+import { EnergiClient, parseFjernvarmeCsv, resolveDsoName } from '../src/modules/energi/client.js';
+import { FindSmileyClient, parseSmileyXmlText } from '../src/modules/findsmiley/client.js';
+import { HavneClient, parseHavneguideHtml } from '../src/modules/havne/client.js';
+import { MedicinClient, parseMedicinDetailHtml } from '../src/modules/medicin/client.js';
+import { StatstidendeClient } from '../src/modules/statstidende/client.js';
+import { UdbudClient } from '../src/modules/udbud/client.js';
+import { UdinaturenClient } from '../src/modules/udinaturen/client.js';
 import { buildServerEntry, mergeDesktopConfig } from '../src/setup.js';
 import { DenmarkPulseService, PUBLIC_TOOL_TO_MODULE, PublicStatsStore } from '../src/stats.js';
+import { renderLandingHtml } from '../src/ui/landing.js';
 import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 23);
-  const sub = parseEnabledServices('dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal');
-  assert.deepEqual(Array.from(sub), ['dba', 'bank', 'elpriser', 'cvr', 'dr', 'rema', 'bolig', 'bil', 'tilbud', 'love', 'svoemmehal']);
+  assert.equal(all.size, 39);
+  const sub = parseEnabledServices(
+    'dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal, priser, udinaturen, findsmiley, affald',
+  );
+  assert.deepEqual(Array.from(sub), [
+    'dba',
+    'bank',
+    'elpriser',
+    'cvr',
+    'dr',
+    'rema',
+    'bolig',
+    'bil',
+    'tilbud',
+    'love',
+    'svoemmehal',
+    'priser',
+    'udinaturen',
+    'findsmiley',
+    'affald',
+  ]);
   assert.equal(isWriteEnabled('dba', { DK_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('bank', { DK_ENABLE_WRITE: '1' }), false); // bank is strictly read-only
   assert.equal(isWriteEnabled('elpriser', { DK_ENABLE_WRITE: '1' }), false);
@@ -78,6 +130,11 @@ test('config parses enabled services and write flags', () => {
   assert.equal(isWriteEnabled('tilbud', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('love', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('svoemmehal', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('priser', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('udinaturen', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('findsmiley', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('domme', { DK_ENABLE_WRITE: '1' }), false);
+  assert.equal(isWriteEnabled('affald', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('dr', { DK_ENABLE_WRITE: '1' }), false);
   assert.equal(isWriteEnabled('nemlig', { NEMLIG_ENABLE_WRITE: '1' }), true);
   assert.equal(isWriteEnabled('dba', {}), false);
@@ -247,8 +304,8 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(html.headers.get('vary'), 'Accept-Language');
     const enText = await html.text();
     assert.match(enText, /Skarnlabs · DK-MCP Local Setup/);
-    assert.match(enText, /all 23 DK-MCP modules/);
-    assert.match(enText, /03 \/ Connect Your AI Client/);
+    assert.match(enText, /all 39 DK-MCP modules/);
+    assert.match(enText, /03 \/ Pick Modules &amp; Connect Your AI Client/);
     assert.match(enText, /Copy MCP JSON/);
     assert.match(enText, /#EAFF00/);
     assert.match(enText, /Schibsted Grotesk/);
@@ -261,8 +318,8 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.equal(daHtml.status, 200);
     const localDaText = await daHtml.text();
     assert.match(localDaText, /Styr dine danske AI-værktøjer\./);
-    assert.match(localDaText, /alle 23 DK-MCP-moduler/);
-    assert.match(localDaText, /03 \/ Forbind din AI-klient/);
+    assert.match(localDaText, /alle 39 DK-MCP-moduler/);
+    assert.match(localDaText, /03 \/ Vælg moduler &amp; forbind din AI-klient/);
     assert.match(localDaText, /Kopiér MCP JSON/);
 
     const st = await fetch(`http://127.0.0.1:${port}/api/status?lang=en`);
@@ -274,6 +331,11 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
       [...ALL_SERVICES],
     );
     assert.match(data.services.find((s) => s.name === 'svoemmehal')!.detail, /Public · 104\+ swimming pools/);
+    assert.match(data.services.find((s) => s.name === 'priser')!.detail, /Public · Prisjagt \(incl\. Proshop\)/);
+    assert.match(data.services.find((s) => s.name === 'udinaturen')!.detail, /Public · Shelters, campfires/);
+    assert.match(data.services.find((s) => s.name === 'findsmiley')!.detail, /Public · Danish Food Safety Smiley/);
+    assert.match(data.services.find((s) => s.name === 'theta')!.detail, /dk-mcp login theta|Encrypted session saved/);
+    assert.match(data.services.find((s) => s.name === 'oase')!.detail, /dk-mcp login oase|Promise session saved/);
     assert.match(data.services.find((s) => s.name === 'facebook')!.detail, /Experimental · (Lookup|Full mode) ready/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
@@ -281,13 +343,18 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     const dataDa = (await stDa.json()) as { services: { name: string; detail: string }[] };
     assert.equal(dataDa.services.length, ALL_SERVICES.length);
     assert.match(dataDa.services.find((s) => s.name === 'svoemmehal')!.detail, /Offentlig · 104\+ svømmehaller/);
+    assert.match(dataDa.services.find((s) => s.name === 'priser')!.detail, /Offentlig · Prisjagt \(inkl\. Proshop\)/);
+    assert.match(dataDa.services.find((s) => s.name === 'udinaturen')!.detail, /Offentlig · Shelters, bålpladser/);
+    assert.match(dataDa.services.find((s) => s.name === 'findsmiley')!.detail, /Offentlig · Fødevarestyrelsen/);
+    assert.match(dataDa.services.find((s) => s.name === 'theta')!.detail, /Offentlig klar|Krypteret session gemt/);
+    assert.match(dataDa.services.find((s) => s.name === 'oase')!.detail, /Kør `dk-mcp login oase`|Promise-session gemt/);
     assert.match(dataDa.services.find((s) => s.name === 'facebook')!.detail, /Eksperimentel · (Opslag|Fuld tilstand) klar/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
 
-test('public HTTP server exposes all 37 zero-PII Danish tools and blocks personal tools', async () => {
+test('public HTTP server exposes all 65 zero-PII Danish tools and blocks personal tools', async () => {
   const rl = new RateLimiter(1, 1000);
   assert.equal(rl.allow('1.1.1.1', 100), true);
   assert.equal(rl.allow('1.1.1.1', 200), false);
@@ -326,13 +393,24 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.match(htmlText, /\/stats/);
     assert.match(htmlText, /data-mod-dot="bolig"/);
     assert.match(htmlText, /data-mod-dot="svoemmehal"/);
+    assert.match(htmlText, /data-mod-dot="priser"/);
+    assert.match(htmlText, /data-mod-dot="udinaturen"/);
+    assert.match(htmlText, /data-mod-dot="findsmiley"/);
+    assert.match(htmlText, /data-mod-dot="domme"/);
+    assert.match(htmlText, /data-mod-dot="affald"/);
     assert.match(htmlText, /href="#workflows"/);
     assert.match(htmlText, /Ready-made Danish flows/);
+    assert.match(htmlText, /id="flowFilters"/);
+    assert.match(htmlText, /data-flow-filter="shop"/);
     assert.match(htmlText, /Home buyer check \(Boligtjek\)/);
+    assert.match(htmlText, /Smart buy check \(Købstjek\)/);
+    assert.match(htmlText, /True home energy audit \(Energitjek\)/);
+    assert.match(htmlText, /Moving to a new address \(Flyttetjek\)/);
+    assert.match(htmlText, /Shelter &amp; nature trip \(Sheltertur\)|Shelter & nature trip \(Sheltertur\)/);
     assert.match(htmlText, /Tenant &amp; deposit check|Tenant & deposit check/);
-    assert.match(htmlText, /data-filter="daily"/);
-    assert.match(htmlText, /Daily &amp; weather|Daily & weather/);
-    assert.match(htmlText, /Show all 19 modules/);
+    assert.match(htmlText, /data-bundle-preset="everyday"/);
+    assert.match(htmlText, /Everyday/);
+    assert.match(htmlText, /Show all 34 modules/);
     assert.match(htmlText, /EU-hosted · GDPR/);
     assert.match(htmlText, /Made in Europe/);
     assert.match(htmlText, /class="eu-seal-svg"/);
@@ -411,6 +489,11 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     }
     assert.match(htmlText, /Share DK-MCP/);
     assert.match(htmlText, /Copy link/);
+    assert.match(htmlText, /<div class="quiet-nod" id="quietNod" hidden>/);
+    assert.match(htmlText, /Fair play/);
+    assert.match(htmlText, /Your blocker hid the share buttons, and we respect that\./);
+    assert.match(htmlText, /id="quietCopyBtn"/);
+    assert.match(htmlText, /function syncBlockedShareFallback\(\)/);
 
     for (const ogPath of ['/og-image.png', '/og-image-da.png']) {
       const ogRes = await fetch(`${base}${ogPath}`);
@@ -455,24 +538,38 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     const daText = await daHtml.text();
     assert.match(daText, /Hverdagens Danmark, forbundet/);
     assert.match(daText, /Færdige danske flows/);
+    assert.match(daText, /data-i18n="flowCatAll">Alle</);
+    assert.match(daText, /Bolig &amp; energi|Bolig & energi/);
     assert.match(daText, /Boligtjek før køb/);
+    assert.match(daText, /Købstjek \(ny vs\. brugt vs\. lån\)/);
+    assert.match(daText, /Fuldt bolig- &amp; energitjek|Fuldt bolig- & energitjek/);
+    assert.match(daText, /Flyttetjek til ny adresse/);
+    assert.match(daText, /Børneuge &amp; pakkeliste|Børneuge & pakkeliste/);
+    assert.match(daText, /Shelter- &amp; naturtur|Shelter- & naturtur/);
+    assert.match(daText, /Restaurant- &amp; smileytjek|Restaurant- & smileytjek/);
     assert.match(daText, /Lejer- &amp; depositumstjek|Lejer- & depositumstjek/);
     assert.match(daText, /<meta property="og:site_name" content="DK-MCP" \/>/);
     assert.match(daText, /property="og:image" content="https:\/\/dkmcp\.dk\/og-image-da\.png"/);
     assert.match(daText, /Del DK-MCP/);
     assert.match(daText, /Del med en dansk gruppe eller kollega/);
     assert.match(daText, /Kopiér link/);
+    assert.match(daText, /<div class="quiet-nod" id="quietNod" hidden>/);
+    assert.match(daText, /God stil/);
+    assert.match(daText, /Din blocker skjulte deleknapperne, og den slags respekterer vi\./);
     assert.match(daText, /Offentlig MCP-tæller/);
     assert.match(daText, /Løbende verificeret/);
     assert.match(daText, /EU-hostet · GDPR/);
     assert.match(daText, /Bygget i Europa/);
-    assert.match(daText, /Hverdag &amp; vejr|Hverdag & vejr/);
-    assert.match(daText, /Vis alle 19 moduler/);
+    assert.match(daText, /data-bundle-preset="everyday"[^>]*>Hverdag</);
+    assert.match(daText, /Vis alle 34 moduler/);
     assert.match(daText, /Nøglering &amp; privatliv|Nøglering & privatliv/);
     assert.match(daText, /Privatliv, GDPR & driftssikkerhed/);
     assert.match(daText, /Nummerplade \(Motorregister\)/);
     assert.match(daText, /Danske Love \(Retsinformation\)/);
     assert.match(daText, /Svømmehaller/);
+    assert.match(daText, /Danske Priser/);
+    assert.match(daText, /Udinaturen &amp; shelters|Udinaturen & shelters/);
+    assert.match(daText, /Affald &amp; genbrug|Affald & genbrug/);
     assert.match(daText, /Opsætningsguides:/);
     assert.match(daText, /Anden MCP/);
 
@@ -481,6 +578,8 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     const discovery = (await discoveryRes.json()) as {
       title: string;
       serverCardEndpoint: string;
+      compactEndpoint: string;
+      bundles: string[];
       tools: string[];
       prompts: string[];
       statusEndpoint: string;
@@ -490,14 +589,34 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     assert.equal(discovery.serverCardEndpoint, '/mcp/server-card');
     assert.equal(discovery.statusEndpoint, '/status.json');
     assert.equal(discovery.statsEndpoint, '/stats');
-    assert.equal(discovery.tools.length, 37);
-    assert.equal(discovery.prompts.length, 11);
-    assert.ok(discovery.prompts.includes('home_check'));
-    assert.ok(discovery.prompts.includes('used_car_check'));
-    assert.ok(discovery.prompts.includes('tenant_rights_check'));
-    assert.ok(discovery.prompts.includes('sell_item'));
-    assert.ok(!discovery.prompts.includes('family_dinner_shop'));
-    assert.ok(!discovery.prompts.includes('budget_audit'));
+    assert.equal(discovery.tools.length, 65);
+    assert.equal(discovery.compactEndpoint, '/mcp/compact');
+    assert.deepEqual(discovery.bundles, Object.keys(PUBLIC_BUNDLES));
+    assert.equal(discovery.prompts.length, 24);
+    for (const expectedPrompt of [
+      'home_check',
+      'used_car_check',
+      'tenant_rights_check',
+      'shelter_trip',
+      'restaurant_check',
+      'sail_harbour_plan',
+      'tender_radar',
+      'everyday_dk_helper',
+      'smart_buy_check',
+      'design_auction_hunt',
+      'home_energy_audit',
+      'moving_home_dk',
+      'court_and_gazette_check',
+      'political_fact_brief',
+      'road_and_island_trip',
+      'foraging_and_wildlife',
+      'sell_item',
+    ]) {
+      assert.ok(discovery.prompts.includes(expectedPrompt), `missing public prompt ${expectedPrompt}`);
+    }
+    for (const localOnly of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell', 'crosslist_and_sync']) {
+      assert.ok(!discovery.prompts.includes(localOnly), `public discovery must not include local prompt ${localOnly}`);
+    }
 
     for (const cardPath of ['/mcp/server-card', '/.well-known/mcp/server-card.json', '/.well-known/mcp.json']) {
       const cardRes = await fetch(`${base}${cardPath}`);
@@ -533,9 +652,9 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
       tiers: { official: { total: number }; commercial: { total: number } };
     };
     assert.equal(statusJson.status, 'pending');
-    assert.equal(statusJson.summary.total, 19);
-    assert.equal(statusJson.tiers.official.total, 13);
-    assert.equal(statusJson.tiers.commercial.total, 6);
+    assert.equal(statusJson.summary.total, 34);
+    assert.equal(statusJson.tiers.official.total, 24);
+    assert.equal(statusJson.tiers.commercial.total, 10);
 
     assert.match(htmlText, /Open-Meteo\.com \(CC BY 4\.0\)/);
     assert.match(daText, /Open-Meteo\.com \(CC BY 4\.0\)/);
@@ -589,10 +708,13 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
       assert.match(body, new RegExp(expected), `missing public tool ${expected}`);
     }
     assert.match(body, /bolig_rentals/);
-    assert.match(body, /bolig_rental_details/);
+    assert.doesNotMatch(body, /bolig_rental_details/);
     assert.match(body, /bolig_mortgage_rates/);
     assert.match(body, /svoemmehal_search/);
     assert.match(body, /svoemmehal_info/);
+    assert.match(body, /priser_search/);
+    assert.match(body, /priser_offers/);
+    assert.match(body, /priser_product/);
     assert.doesNotMatch(body, /bank_|aula_|holdsport_|nemlig_|dba_my_ads|dba_messages|dba_publish_ad|dba_login/);
 
     const promptsRes = await fetch(`${base}/mcp`, {
@@ -605,7 +727,7 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
     for (const expected of discovery.prompts) {
       assert.match(promptsBody, new RegExp(`"${expected}"`), `missing public prompt ${expected}`);
     }
-    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit/);
+    assert.doesNotMatch(promptsBody, /family_dinner_shop|budget_audit|kids_week_prep|declutter_and_sell|crosslist_and_sync/);
 
     // Verify background hydration header is NOT counted, while /install.sh IS counted
     const bgRes = await fetch(`${base}/mcp`, {
@@ -628,14 +750,14 @@ test('public HTTP server exposes all 37 zero-PII Danish tools and blocks persona
   }
 });
 
-test('health probes cover all 19 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
+test('health probes cover all 34 public modules with valid registered tools and StatusMonitor caches snapshots', async () => {
   const publicTools = new Set(await listPublicToolNames());
-  assert.equal(publicTools.size, 37);
+  assert.equal(publicTools.size, 65);
   const publicPrompts = await listPublicPromptNames();
-  assert.equal(publicPrompts.length, 11);
-  assert.equal(PUBLIC_PROBES.length, 19);
-  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 13);
-  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 6);
+  assert.equal(publicPrompts.length, 24);
+  assert.equal(PUBLIC_PROBES.length, 34);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'official').length, 24);
+  assert.equal(PUBLIC_PROBES.filter((p) => p.tier === 'commercial').length, 10);
   assert.deepEqual(Object.keys(PUBLIC_TOOL_TO_MODULE).sort(), Array.from(publicTools).sort());
   const seenModules = new Set<string>();
   for (const p of PUBLIC_PROBES) {
@@ -651,13 +773,13 @@ test('health probes cover all 19 public modules with valid registered tools and 
       calls++;
       return {
         status: 'ok',
-        version: '0.1.0',
+        version: '0.2.0',
         checkedAt: '2026-12-12T01:00:00.000Z',
         durationMs: 120,
-        summary: { total: 19, ok: 19, failed: 0 },
+        summary: { total: 34, ok: 34, failed: 0 },
         tiers: {
-          official: { total: 13, ok: 13, failed: 0 },
-          commercial: { total: 6, ok: 6, failed: 0 },
+          official: { total: 24, ok: 24, failed: 0 },
+          commercial: { total: 10, ok: 10, failed: 0 },
         },
         modules: {
           elpriser: { module: 'elpriser', label: 'Elpriser', tier: 'official', tool: 'elpriser_today', ok: true, latencyMs: 42 },
@@ -666,15 +788,15 @@ test('health probes cover all 19 public modules with valid registered tools and 
     },
   });
   assert.equal(monitor.getSnapshot().status, 'pending');
-  assert.equal(monitor.getSnapshot().tiers.official.total, 13);
-  assert.equal(monitor.getSnapshot().tiers.commercial.total, 6);
+  assert.equal(monitor.getSnapshot().tiers.official.total, 24);
+  assert.equal(monitor.getSnapshot().tiers.commercial.total, 10);
   await Promise.all([monitor.refreshNow(), monitor.refreshNow()]);
   assert.equal(calls, 1, 'concurrent refreshNow calls should be deduplicated');
   const snap = monitor.getSnapshot();
   assert.equal(snap.status, 'ok');
-  assert.equal(snap.summary.ok, 19);
-  assert.equal(snap.tiers.official.ok, 13);
-  assert.equal(snap.tiers.commercial.ok, 6);
+  assert.equal(snap.summary.ok, 34);
+  assert.equal(snap.tiers.official.ok, 24);
+  assert.equal(snap.tiers.commercial.ok, 10);
   assert.equal(snap.modules.elpriser?.tier, 'official');
   assert.equal(snap.modules.elpriser?.latencyMs, 42);
 });
@@ -769,7 +891,7 @@ test('compareSemver orders versions accurately', () => {
   assert.ok(compareSemver('0.1.0', '0.1.1') < 0);
 });
 
-test('landing page renders server-side live snapshot for crawlers and link previews in EN and DA', async () => {
+test('landing page renders server-side live carousel snapshot for crawlers and link previews in EN and DA', async () => {
   const mockFetch = (async (url: string) => {
     if (url.includes('DayAheadPrices') && url.includes('DK2')) {
       return new Response(
@@ -798,6 +920,61 @@ test('landing page renders server-side live snapshot for crawlers and link previ
     if (url.includes('frankfurter.dev')) {
       return new Response(JSON.stringify({ date: '2026-12-12', rates: { DKK: 7.458 } }), { status: 200 });
     }
+    if (url.includes('get-bond-products-and-prices') && url.includes('FIXED_RATE_COUPON_BOND')) {
+      return new Response(
+        JSON.stringify({
+          bondProductsAndPrices: [
+            {
+              isinCode: 'DK0009552994',
+              interestRateInformation: { interestRate: { percentage: 4 } },
+              characteristics: { loanTenorPeriod: 'P30Y', loanTypeDisplayName: '4% 2059 med afdrag' },
+              disbursementPriceInformation: { offerPrice: { value: 96.48 }, spotPrice: { value: 96.19 }, yieldToMaturity: { percentage: 4.39 } },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('get-bond-products-and-prices') && url.includes('FLOATING_RATE_COUPON_BOND')) {
+      return new Response(
+        JSON.stringify({
+          bondProductsAndPrices: [
+            {
+              isinCode: 'DK0009555823',
+              interestRateInformation: { interestRate: { percentage: 2.51 } },
+              characteristics: { loanTenorPeriod: 'P30Y', loanTypeDisplayName: 'F-kort' },
+              disbursementPriceInformation: { offerPrice: { value: 99.9 } },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.includes('get-loan-products-and-prices')) {
+      return new Response(JSON.stringify({ loanProductsAndPrices: [] }), { status: 200 });
+    }
+    if (url.includes('api.etilbudsavis.dk/v2/offers/search')) {
+      return new Response(
+        JSON.stringify([
+          { id: '1', heading: 'Merrild kaffe', pricing: { price: 35 }, dealer: { name: 'SuperBrugsen' } },
+          { id: '2', heading: 'Lavazza Oro', pricing: { price: 44 }, dealer: { name: 'REMA 1000' } },
+        ]),
+        { status: 200 },
+      );
+    }
+    if (url.includes('dba.dk')) {
+      return new Response(
+        JSON.stringify({
+          metadata: { result_size: { match_count: 98 }, paging: { current: 1, last: 2 } },
+          docs: [
+            { id: '1', heading: 'Christianiacykel', price: { amount: 4000 } },
+            { id: '2', heading: 'Christianiacykel med el', price: { amount: 4300 } },
+            { id: '3', heading: 'Christianiacykel til salg', price: { amount: 5000 } },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
     return new Response('{}', { status: 404 });
   }) as unknown as typeof fetch;
 
@@ -809,11 +986,14 @@ test('landing page renders server-side live snapshot for crawlers and link previ
     const enRes = await fetch(`http://127.0.0.1:${port}/`, { headers: { accept: 'text/html' } });
     assert.equal(enRes.status, 200);
     const enHtml = await enRes.text();
+    assert.match(enHtml, /class="horizon-carousel"/);
+    assert.match(enHtml, /id="hzDealsVal">35 kr\.</);
+    assert.match(enHtml, /id="hzMortgageVal">4,00%</);
     assert.match(enHtml, /id="hzPowerVal">0,65 kr\/kWh</);
-    assert.match(enHtml, /id="hzWeatherVal">4,2°C</);
-    assert.match(enHtml, /id="hzSeaVal">5,4°C</);
+    assert.match(enHtml, /id="hzDbaVal">4\.300 kr\.</);
+    assert.match(enHtml, /id="hzLoveVal">§ 59</);
     assert.match(enHtml, /Cheapest 2-hour window in DK2/);
-    assert.match(enHtml, /property="og:description" content="Power DK2: 0,65 kr\/kWh/);
+    assert.match(enHtml, /property="og:description" content="Power DK2: 0,65 kr\/kWh[^"]*30y Mortgage: 4,00%[^"]*Coffee deal: 35 kr\. \(SuperBrugsen\)/);
     assert.doesNotMatch(enHtml, /id="demoOut"[^>]*>Fetching…/);
     const enScript = enHtml.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(enScript);
@@ -823,11 +1003,32 @@ test('landing page renders server-side live snapshot for crawlers and link previ
       headers: { accept: 'text/html', 'accept-language': 'da-DK,da;q=0.9' },
     });
     const daHtml = await daRes.text();
+    assert.match(daHtml, /id="hzMortgageSub">Kurs 96,48 · F-kort 2,51%</);
+    assert.match(daHtml, /id="hzDealsSub">SuperBrugsen · kaffe</);
+    assert.match(daHtml, /id="hzDbaSub">Christianiacykel · 3 stk\.</);
     assert.match(daHtml, /Billigste 2-timers vindue i DK2/);
-    assert.match(daHtml, /property="og:description" content="Strøm DK2: 0,65 kr\/kWh/);
+    assert.match(daHtml, /property="og:description" content="Strøm DK2: 0,65 kr\/kWh[^"]*Realkredit 30 år: 4,00%/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test('TilbudClient caches weekly offer and catalog queries politely', async () => {
+  let fetches = 0;
+  const mockFetch = (async () => {
+    fetches++;
+    return new Response(
+      JSON.stringify([{ id: '1', heading: 'Merrild kaffe', pricing: { price: 35 }, dealer: { name: 'SuperBrugsen' } }]),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch;
+
+  const client = new TilbudClient(mockFetch, 60_000);
+  const first = await client.searchOffers({ query: 'kaffe', city: 'København', limit: 6 });
+  const second = await client.searchOffers({ query: 'kaffe', city: 'København', limit: 6 });
+  assert.equal(fetches, 1, 'identical tilbud_search query should hit cache');
+  assert.equal(first.offers.length, 1);
+  assert.equal(second.offers[0]?.dealer?.name, 'SuperBrugsen');
 });
 
 test('DstClient expands Danish/English synonyms and resolves (-N) relative periods before querying StatBank', async () => {
@@ -1027,7 +1228,7 @@ test('BoligClient parses postcode rental medians and fetches live mortgage rates
   assert.equal(est.totalWithExpenseNetDkk, est.netMonthlyDkk + 3500);
 });
 
-test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
+test('all 30 portable SKILL.md files exist with valid YAML frontmatter', () => {
   const slugs = [
     'boligtjek',
     'biltjek',
@@ -1039,8 +1240,24 @@ test('all 14 portable SKILL.md files exist with valid YAML frontmatter', () => {
     'brugtfund',
     'morgenbrief',
     'lovtjek',
+    'sheltertur',
+    'restauranttjek',
+    'sejltur',
+    'udbudstjek',
+    'hverdagstjek',
+    'koebstjek',
+    'auktionsjagt',
+    'energitjek',
+    'flyttetjek',
+    'kredittjek',
+    'politikbrief',
+    'koeretur',
+    'naturjagt',
     'madplan-indkoeb',
     'oekonomitjek',
+    'boerneuge',
+    'ryd-op-saelg',
+    'saelg-paa-tvaers',
     'dk-ugeplan',
     'dk-tjek',
   ];
@@ -1089,6 +1306,8 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/llms\.txt<\/loc>/);
     assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/dk-tjek\/SKILL\.md<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/sheltertur\/SKILL\.md<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/koebstjek\/SKILL\.md<\/loc>/);
 
     // AI Catalog & ARD alias
     for (const path of ['/.well-known/ai-catalog.json', '/.well-known/ard.json']) {
@@ -1114,7 +1333,7 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const skillsIdx = (await skillsIdxRes.json()) as {
       skills: { name: string; type: string; url: string; digest: string; description: string }[];
     };
-    assert.equal(skillsIdx.skills.length, 14, 'should publish all 14 bundled skills');
+    assert.equal(skillsIdx.skills.length, 30, 'should publish all 30 bundled skills');
     for (const s of skillsIdx.skills) {
       assert.equal(s.type, 'skill-md');
       assert.match(s.url, /^https:\/\/dkmcp\.dk\/\.well-known\/agent-skills\/[a-z0-9-]+\/SKILL\.md$/);
@@ -1143,9 +1362,13 @@ test('web agent discovery endpoints, Markdown negotiation, Agent Skills SHA-256 
     const llmsFullRes = await fetch(`${base}/llms-full.txt`);
     assert.equal(llmsFullRes.status, 200);
     const llmsFullText = await llmsFullRes.text();
-    assert.match(llmsFullText, /All Public Tools \(37 tools/);
+    assert.match(llmsFullText, /All Public Tools \(65 tools/);
     assert.match(llmsFullText, /`elpriser_today`/);
     assert.match(llmsFullText, /`bolig_mortgage_rates`/);
+    assert.match(llmsFullText, /`priser_search`/);
+    assert.match(llmsFullText, /`udinaturen_nearby`/);
+    assert.match(llmsFullText, /`smiley_search`/);
+    assert.match(llmsFullText, /`affald_sort`/);
 
     const mdRootRes = await fetch(`${base}/`, { headers: { accept: 'text/markdown, text/html;q=0.9' } });
     assert.equal(mdRootRes.status, 200);
@@ -1726,6 +1949,1406 @@ test('runPublicHttp binds dual-stack by default so both IPv4 127.0.0.1 and IPv6 
   }
 });
 
+test('priser helpers parse Prisjagt IDs, UCP SSE/JSON payloads, Algolia key expiry, and HTML', () => {
+  assert.equal(parsePrisjagtProductId(14604268), 14604268);
+  assert.equal(parsePrisjagtProductId('14604268'), 14604268);
+  assert.equal(parsePrisjagtProductId('https://prisjagt.dk/product.php?p=14604268'), 14604268);
+  assert.equal(parsePrisjagtProductId('https://www.prisjagt.dk/p14604268'), 14604268);
+  assert.throws(() => parsePrisjagtProductId('not-an-id'), /Could not parse Prisjagt product ID/);
+
+  const sse =
+    'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{\\"products\\":[{\\"id\\":\\"1345611\\"}]}"}]}}\n\n';
+  const parsedSse = parseUcpMcpPayload(sse) as { products: { id: string }[] };
+  assert.equal(parsedSse.products[0]?.id, '1345611');
+
+  const rawKey = Buffer.from('abc123restrictIndices=commerce_*&validUntil=1800000000').toString('base64');
+  assert.equal(parseAlgoliaKeyExpiryMs(rawKey), 1800000000 * 1000);
+  assert.equal(parseAlgoliaKeyExpiryMs('not-a-valid-until'), undefined);
+
+  assert.equal(stripHtml('<h2>Laptop</h2><p>RTX 5060 &amp; Ryzen 7</p>'), 'Laptop\nRTX 5060 & Ryzen 7');
+});
+
+test('PriserClient searches all 4 Danish sources, handles partial failures, retries expired Algolia keys, and fetches offers & product details', async () => {
+  let algoliaKeyCalls = 0;
+  let algoliaQueryCalls = 0;
+  const keyBase64 = Buffer.from('deadbeefrestrictIndices=commerce_*&validUntil=1999999999').toString('base64');
+
+  const mockFetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === 'https://prisjagt.dk/_internal/bff') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { query: string; variables?: Record<string, unknown> };
+      if (body.query.includes('newSearch')) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              newSearch: {
+                results: {
+                  products: {
+                    nodes: [
+                      {
+                        __typename: 'Product',
+                        productId: 14604268,
+                        name: 'Lenovo Legion 5 RTX 5060',
+                        pathName: '/product.php?p=14604268',
+                        priceSummary: { regular: 11499 },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          data: {
+            product: {
+              id: 14604268,
+              name: 'Lenovo Legion 5 RTX 5060',
+              pathName: '/product.php?p=14604268',
+              brand: { name: 'Lenovo' },
+              category: { name: 'Bærbar computer' },
+              priceSummary: { regular: 11499 },
+              prices: {
+                nodes: [
+                  {
+                    name: 'Lenovo Legion 5',
+                    price: { inclShipping: 11990, exclShipping: 11990 },
+                    store: { id: 1, name: 'Proshop' },
+                    externalUri: 'https://prisjagt.dk/go-to-shop/1/offer/99',
+                    stock: { status: 'in_stock', statusText: '' },
+                  },
+                  {
+                    name: 'Lenovo Legion 5',
+                    price: { inclShipping: null, exclShipping: 11499 },
+                    store: { id: 2, name: 'Elgiganten' },
+                    externalUri: '',
+                    stock: { status: 'in_stock', statusText: '' },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url === 'https://www.komplett.dk/api/ucp/mcp') {
+      const req = JSON.parse(String(init?.body ?? '{}')) as { params?: { name?: string } };
+      const tool = req.params?.name;
+      const inner =
+        tool === 'get_product'
+          ? {
+              product: {
+                id: '1345611',
+                title: 'GIGABYTE AERO X16 16" QHD 165Hz',
+                url: 'https://www.komplett.dk/product/1345611?utm_source=ucp',
+                price_range: { min: { amount: 1279000, currency: 'DKK' } },
+                list_price_range: { min: { amount: 1949000, currency: 'DKK' } },
+                description: { plain: 'GeForce RTX 5060, Ryzen AI 7', html: '<p>GeForce RTX 5060, 16 GB RAM</p>' },
+                categories: [{ value: 'Gaming > Gaming laptop', taxonomy: 'merchant' }],
+                variants: [
+                  {
+                    id: '1345611',
+                    barcodes: [{ type: 'GTIN', value: '4719331764487' }],
+                    availability: { available: true, status: 'in_stock' },
+                  },
+                ],
+              },
+            }
+          : {
+              products: [
+                {
+                  id: '1345611',
+                  title: 'GIGABYTE AERO X16 16" QHD 165Hz',
+                  url: 'https://www.komplett.dk/product/1345611?utm_source=ucp',
+                  price_range: { min: { amount: 1279000, currency: 'DKK' } },
+                  list_price_range: { min: { amount: 1949000, currency: 'DKK' } },
+                  description: { plain: 'GeForce RTX 5060, Ryzen AI 7' },
+                  variants: [
+                    {
+                      id: '1345611',
+                      barcodes: [{ type: 'GTIN', value: '4719331764487' }],
+                      availability: { available: true, status: 'in_stock' },
+                    },
+                  ],
+                },
+              ],
+            };
+      return new Response(
+        `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: JSON.stringify(inner) }] } })}\n\n`,
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      );
+    }
+
+    if (url === 'https://www.elgiganten.dk/api/algolia/signed-api-key') {
+      algoliaKeyCalls++;
+      return new Response(JSON.stringify({ apiKey: keyBase64 }), { status: 200 });
+    }
+
+    if (url.includes('algolia.net')) {
+      algoliaQueryCalls++;
+      if (algoliaQueryCalls === 1) {
+        return new Response(JSON.stringify({ message: 'expired' }), { status: 403 });
+      }
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              hits: [
+                {
+                  objectID: '1130199',
+                  title: 'Asus TUF F16 RTX 5060',
+                  brand: 'Asus',
+                  price: { amount: 12999, currency: 'DKK' },
+                  discountAmount: 2000,
+                  isBuyableOnline: true,
+                  storesWithStock: ['101', '102'],
+                  shortDescription: 'RTX 5060 · 16 GB RAM · 512 GB SSD',
+                  manufacturerArticleNumber: 'FX608JMI',
+                  GTIN: '4711387000001',
+                  urlB2C: 'https://www.elgiganten.dk/product/1130199/1130199',
+                },
+              ],
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.startsWith('https://www.power.dk/api/v2/productlists')) {
+      return new Response(
+        JSON.stringify({
+          products: [
+            {
+              productId: 4125280,
+              title: 'Lenovo LOQ Essential RTX 5060',
+              manufacturerName: 'Lenovo',
+              categoryName: 'Bærbar gaming PC',
+              price: 10999,
+              stockCount: 5,
+              clickNCollectStoreCount: 3,
+              storesStockCount: 4,
+              canAddToCart: true,
+              salesArguments: 'RTX 5060 8 GB\n16 GB RAM',
+              shortDescription: '144 Hz IPS',
+              productManufactorIdentity: '83SC001AMX',
+              url: '/p-4125280/',
+              productReview: { overallAverageRating: 4.5, overallTotalReviewCount: 12 },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url === 'https://www.power.dk/api/v2/products?ids=4125280') {
+      return new Response(
+        JSON.stringify([
+          {
+            productId: 4125280,
+            title: 'Lenovo LOQ Essential RTX 5060',
+            manufacturerName: 'Lenovo',
+            categoryName: 'Bærbar gaming PC',
+            price: 10999,
+            stockCount: 5,
+            clickNCollectStoreCount: 3,
+            storesStockCount: 4,
+            canAddToCart: true,
+            salesArguments: 'RTX 5060 8 GB\n16 GB RAM',
+            url: '/p-4125280/',
+          },
+        ]),
+        { status: 200 },
+      );
+    }
+
+    throw new Error(`Unexpected fetch URL: ${url}`);
+  }) as unknown as typeof fetch;
+
+  const client = new PriserClient(mockFetch);
+  const searchOut = await callSingleTool((s) => registerPriserTools(s, client), 'priser_search', {
+    query: 'rtx 5060 laptop',
+    sort: 'price_asc',
+  });
+  assert.equal(algoliaKeyCalls, 2, 'should refresh Algolia key once on 403');
+  assert.match(searchOut, /\[power:4125280\] Lenovo LOQ Essential RTX 5060/);
+  assert.match(searchOut, /\[prisjagt:14604268\] Lenovo Legion 5 RTX 5060/);
+  assert.match(searchOut, /\[komplett:1345611\] GIGABYTE AERO X16/);
+  assert.match(searchOut, /\[elgiganten:1130199\] Asus TUF F16 RTX 5060/);
+  assert.match(searchOut, /10\.999,00 kr\./);
+  assert.match(searchOut, /12\.790,00 kr\./);
+  assert.match(searchOut, /før 19\.490,00 kr\./);
+  assert.doesNotMatch(searchOut, /utm_source=ucp/);
+
+  const offersOut = await callSingleTool((s) => registerPriserTools(s, client), 'priser_offers', {
+    productId: 'https://prisjagt.dk/product.php?p=14604268',
+  });
+  assert.match(offersOut, /Elgiganten.*11\.499,00 kr\./);
+  assert.match(offersOut, /Proshop.*11\.990,00 kr\./);
+  assert.ok(offersOut.indexOf('Elgiganten') < offersOut.indexOf('Proshop'), 'offers should be sorted cheapest first');
+
+  const prodOut = await callSingleTool((s) => registerPriserTools(s, client), 'priser_product', {
+    source: 'komplett',
+    id: '1345611',
+  });
+  assert.match(prodOut, /GIGABYTE AERO X16/);
+  assert.match(prodOut, /4719331764487/);
+  assert.match(prodOut, /På lager/);
+
+  // Reject unsafe IDs (prevents Algolia filter injection)
+  await assert.rejects(() => client.getElgigantenProduct('1130199" OR "1"="1'), /Invalid Elgiganten\.dk product ID/);
+  await assert.rejects(() => client.getPowerProduct('4125280&foo=bar'), /Invalid Power\.dk product ID/);
+
+  // Partial failure resilience: one failing source must not block the remaining sources
+  const flakyFetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('power.dk')) return new Response('down', { status: 503 });
+    return mockFetch(input, init);
+  }) as unknown as typeof fetch;
+  const flakyClient = new PriserClient(flakyFetch);
+  const partial = await flakyClient.search('rtx 5060', { sources: ['prisjagt', 'power'] });
+  assert.equal(partial.items.length, 1);
+  assert.equal(partial.items[0]?.source, 'prisjagt');
+  assert.match(partial.sourceErrors.power ?? '', /503/);
+});
+
+test('UdinaturenClient and ArterClient query GeoFA & GBIF with Danish shortcuts and geocoding', async () => {
+  const mockVejr = {
+    resolvePlace: async () => ({ name: 'Silkeborg', lat: 56.17, lon: 9.55 }),
+  } as unknown as VejrClient;
+
+  const geofaFetch = (async () =>
+    new Response(
+      JSON.stringify({
+        features: [
+          {
+            properties: {
+              navn: 'Himmelbjerget Shelter',
+              facil_ty: 'Shelter',
+              beskrivels: 'Flot shelter ved søen med bålplads',
+              link: 'https://udinaturen.dk/shelter/1',
+              lat: 56.105,
+              lon: 9.685,
+              dist_km: 10.2,
+            },
+          },
+        ],
+      }),
+      { status: 200 },
+    )) as unknown as typeof fetch;
+
+  const udi = new UdinaturenClient(geofaFetch, mockVejr);
+  const nearby = await udi.nearby({ place: 'Silkeborg', type: 'shelter', radiusKm: 15, limit: 5 });
+  assert.equal(nearby.centerLabel, 'Silkeborg');
+  assert.equal(nearby.spots.length, 1);
+  assert.equal(nearby.spots[0]?.name, 'Himmelbjerget Shelter');
+
+  assert.equal(resolveDanishSpeciesName('kantarel'), 'Cantharellus cibarius');
+  assert.equal(resolveDanishSpeciesName('havørn'), 'Haliaeetus albicilla');
+
+  const gbifFetch = (async (input: string | URL) => {
+    const u = String(input);
+    if (u.includes('/species/match')) {
+      return new Response(JSON.stringify({ usageKey: 5249504, scientificName: 'Cantharellus cibarius' }), { status: 200 });
+    }
+    if (u.includes('/occurrence/search')) {
+      return new Response(
+        JSON.stringify({
+          count: 1,
+          results: [
+            {
+              key: 999,
+              species: 'Cantharellus cibarius',
+              vernacularName: 'Almindelig kantarel',
+              eventDate: '2026-09-12',
+              locality: 'Gribskov',
+              decimalLatitude: 55.98,
+              decimalLongitude: 12.31,
+              recordedBy: 'Test Finder',
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    return new Response(JSON.stringify({ results: [{ key: 5249504, scientificName: 'Cantharellus cibarius', rank: 'SPECIES' }] }), {
+      status: 200,
+    });
+  }) as unknown as typeof fetch;
+
+  const arter = new ArterClient(gbifFetch, mockVejr);
+  const obs = await arter.searchObservations({ species: 'kantarel', source: 'svampe', limit: 5 });
+  assert.equal(obs.total, 1);
+  assert.equal(obs.items[0]?.locality, 'Gribskov');
+  const sp = await arter.lookupSpecies('kantarel');
+  assert.equal(sp[0]?.scientificName, 'Cantharellus cibarius');
+});
+
+test('HavneClient, BroerClient, and FindSmileyClient parse live catalog HTML and FVST XML', async () => {
+  const havneHtml = `<html><script type="application/json" data-drupal-selector="drupal-settings-json">${JSON.stringify({
+    havneguide: {
+      filters: {
+        data: {
+          regioner: [{ id: 1, name: 'Det Sydfynske Øhav' }],
+          faciliteter: [{ id: 10, name: 'El' }, { id: 11, name: 'Diesel' }],
+        },
+      },
+      harbors: {
+        data: [
+          {
+            id: 42,
+            name: 'Svendborg Havn',
+            category: 'Lystbådehavn',
+            region_id: 1,
+            depth: 3.2,
+            lat: 55.059,
+            lng: 10.615,
+            facility_type_ids: [10, 11],
+            url: '/havn/svendborg',
+          },
+        ],
+      },
+    },
+  })}</script></html>`;
+
+  const parsedHarbours = parseHavneguideHtml(havneHtml);
+  assert.equal(parsedHarbours.length, 1);
+  assert.equal(parsedHarbours[0]?.region, 'Det Sydfynske Øhav');
+  assert.deepEqual(parsedHarbours[0]?.facilities, ['El', 'Diesel']);
+
+  const havne = new HavneClient((async () => new Response(havneHtml, { status: 200 })) as unknown as typeof fetch);
+  const foundHarbour = await havne.findOne('Svendborg');
+  assert.equal(foundHarbour?.depthM, 3.2);
+
+  const sb = parseStorebaeltHtml('<h1>Trafik og vejr</h1><p>Broen er åben for normal trafik. Vind 7 m/s fra vest.</p>');
+  assert.match(sb.status, /åben|normal|open/i);
+  const os = parseOresundHtml('<h1>Trafikinformation</h1><p>Øresundsbron er åben. Normal trafik.</p>');
+  assert.match(os.status, /åben|normal|open/i);
+
+  const broer = new BroerClient(
+    (async (input: string | URL) =>
+      String(input).includes('storebaelt')
+        ? new Response('<p>Broen er åben for normal trafik</p>', { status: 200 })
+        : new Response('<p>Øresundsbron er åben</p>', { status: 200 })) as unknown as typeof fetch,
+  );
+  const statuses = await broer.getBridgeStatus();
+  assert.equal(statuses.length, 2);
+  assert.ok(broer.filterFerries('samsø').length >= 1);
+
+  const smileyXml = `<?xml version="1.0" encoding="utf-8"?><document><Row>
+    <ID_nummer>123456</ID_nummer>
+    <CVR_nummer>24256790</CVR_nummer>
+    <Virksomhed>Café Test København</Virksomhed>
+    <Adresse>Bredgade 1</Adresse>
+    <Postnummer>1260</Postnummer>
+    <By>København K</By>
+    <Smileybranche>Restauranter</Smileybranche>
+    <Elite_Smiley>1</Elite_Smiley>
+    <Seneste_kontrol>1</Seneste_kontrol>
+    <Seneste_kontrol_dato>10-11-2026 00:00:00</Seneste_kontrol_dato>
+  </Row></document>`;
+
+  const recs = parseSmileyXmlText(smileyXml);
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0]?.elite, true);
+  assert.equal(recs[0]?.latestSmiley, 1);
+
+  const smiley = new FindSmileyClient((async () => new Response(smileyXml, { status: 200 })) as unknown as typeof fetch);
+  const lookup = await smiley.lookup('24256790');
+  assert.equal(lookup.items.length, 1);
+  assert.equal(lookup.items[0]?.name, 'Café Test København');
+});
+
+test('DommeClient, StatstidendeClient, EnergiClient, MedicinClient, BibliotekClient, UdbudClient, AuktionerClient, and AffaldClient work cleanly and enforce SSRF guards', async () => {
+  // DommeClient
+  const domme = new DommeClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('/Case/search')) {
+        return new Response(
+          JSON.stringify({
+            totalCount: 1,
+            items: [{ id: 'c1', courtCaseNumber: 'BS-123/2026', headline: 'Depositum ved fraflytning', officeName: 'Østre Landsret' }],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({ id: 'c1', courtCaseNumber: 'BS-123/2026', headline: 'Depositum ved fraflytning', officeName: 'Østre Landsret' }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch,
+  );
+  const domRes = await domme.search('depositum', 5);
+  assert.equal(domRes.totalCount, 1);
+  assert.equal((await domme.getCase('c1'))?.caseNumber, 'BS-123/2026');
+
+  // StatstidendeClient
+  const stats = new StatstidendeClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('/api/section')) {
+        return new Response(JSON.stringify([{ id: 1, name: 'Konkursboer', messageTypes: [{ id: 10, name: 'Dekret' }] }]), { status: 200 });
+      }
+      return new Response(
+        JSON.stringify({ date: '2026-12-12T00:00:00', number: 240, sectionCounts: { '1': 18 }, topMessageTypeCounts: [{ name: 'Dekret', count: 18, sectionId: 1 }] }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch,
+  );
+  const edition = await stats.getLatestEdition();
+  assert.equal(edition.totalNotices, 18);
+  assert.equal(edition.sections[0]?.sectionName, 'Konkursboer');
+
+  // EnergiClient
+  assert.equal(resolveDsoName('radius'), 'Radius Elnet A/S');
+  const csvRows = parseFjernvarmeCsv(
+    'P_NR;Selskab;Postnr;MWh;Lejlighed;Hus;Aendr3;Pct3;Aendr1;Pct1\n100;HOFOR Fjernvarme;2300;720,50;11.500;16.200;100;1%;50;0,5%\n',
+  );
+  assert.equal(csvRows.length, 1);
+  assert.equal(csvRows[0]?.name, 'HOFOR Fjernvarme');
+  assert.equal(csvRows[0]?.annualHouseDkk, 16200);
+
+  const energi = new EnergiClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('forsyningstilsynet.dk/analyser')) {
+        return new Response('<a href="/media/fjernvarme.csv">CSV</a>', { status: 200 });
+      }
+      return new Response('P_NR;Selskab;Postnr;MWh;Lejlighed;Hus\n100;HOFOR Fjernvarme;2300;720;11500;16200\n', { status: 200 });
+    }) as unknown as typeof fetch,
+  );
+  const fj = await energi.searchFjernvarme({ query: 'HOFOR' });
+  assert.equal(fj.items.length, 1);
+
+  // MedicinClient
+  const medDetail = parseMedicinDetailHtml(
+    '100',
+    '<h1>Panodil®</h1><p>bruges mod svage smerter og feber i kroppen. Virksomme stoffer: Paracetamol. Graviditet: Kan anvendes.</p>',
+  );
+  assert.equal(medDetail.title, 'Panodil®');
+  assert.match(medDetail.pregnancy ?? '', /Kan anvendes/);
+  const med = new MedicinClient(
+    (async (input: string | URL) => {
+      const u = String(input);
+      if (u.includes('JSONSearchResult')) {
+        return new Response(JSON.stringify({ results: [{ title: 'Panodil (Præparat)', url: '/Medicin/Praeparater/100' }] }), { status: 200 });
+      }
+      return new Response('<h1>Panodil</h1><p>Graviditet: Kan anvendes.</p>', { status: 200 });
+    }) as unknown as typeof fetch,
+  );
+  assert.equal((await med.search('panodil'))[0]?.id, '100');
+  assert.equal((await med.getPreparation('100'))?.title, 'Panodil');
+
+  // BibliotekClient
+  assert.equal(buildCqlQuery('Tove Ditlevsen', 'lydbog'), '(Tove and Ditlevsen) and term.type="lydbog"');
+  const bib = new BibliotekClient(
+    (async () =>
+      new Response(
+        JSON.stringify({
+          searchResponse: {
+            result: {
+              hitCount: { $: '1' },
+              searchResult: [
+                {
+                  collection: {
+                    object: [
+                      {
+                        record: {
+                          identifier: [{ '@': 'ac', $: '51234567|870970' }],
+                          title: [{ $: 'Barndommens gade' }],
+                          creator: [{ $: 'Tove Ditlevsen' }],
+                          type: [{ $: 'Bog' }],
+                          date: [{ $: '1943' }],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch,
+  );
+  const bibRes = await bib.search({ query: 'Tove Ditlevsen' });
+  assert.equal(bibRes.hitCount, 1);
+  assert.equal(bibRes.items[0]?.title, 'Barndommens gade');
+
+  // UdbudClient
+  const udbud = new UdbudClient(
+    (async () =>
+      new Response(
+        JSON.stringify({
+          totalNoticeCount: 1,
+          notices: [
+            {
+              'publication-number': '12345-2026',
+              'notice-title': { dan: 'Cloud-platform til Københavns Kommune' },
+              'buyer-name': { dan: 'Københavns Kommune' },
+              'publication-date': '2026-12-01',
+              'deadline-receipt-tender-date-lot': ['2027-01-15'],
+            },
+          ],
+        }),
+        { status: 200 },
+      )) as unknown as typeof fetch,
+  );
+  const tenders = await udbud.search({ query: 'cloud' });
+  assert.equal(tenders.total, 1);
+  assert.equal(tenders.items[0]?.buyer, 'Københavns Kommune');
+
+  // AuktionerClient: CAS gateway cookie hop + SSRF host block
+  const lotHtml = `<ul><li id="lot_98765"><header>Lot 101</header><a href="/m/lots/98765"><p class="description">Hans J. Wegner Y-stol</p></a><span>Estimate: DKK 4,000–5,000 Current bid: DKK 3,200</span></li></ul>`;
+  assert.equal(parseBruunRasmussenLots(lotHtml)[0]?.title, 'Hans J. Wegner Y-stol');
+
+  let hopCount = 0;
+  let sawCookie = false;
+  const gatewayFetch = (async (_input: string | URL, init?: RequestInit) => {
+    hopCount++;
+    const hdrs = init?.headers as Record<string, string> | undefined;
+    if (hopCount === 1) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: 'https://bruun-rasmussen.dk/m/lots?q=wegner&hop=2', 'set-cookie': '_session_id=anon123; Path=/' },
+      });
+    }
+    if (hdrs?.cookie?.includes('_session_id=anon123')) sawCookie = true;
+    return new Response(lotHtml, { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const auk = new AuktionerClient(gatewayFetch);
+  const lots = await auk.search('wegner');
+  assert.equal(lots.length, 1);
+  assert.equal(sawCookie, true, 'should forward anonymous gateway cookie on same-host redirect');
+
+  const evilRedirectAuk = new AuktionerClient(
+    (async () =>
+      new Response(null, { status: 302, headers: { location: 'https://169.254.169.254/latest/meta-data' } })) as unknown as typeof fetch,
+  );
+  await assert.rejects(() => evilRedirectAuk.search('wegner'), /Refusing to fetch non-Bruun Rasmussen host/);
+
+  // AffaldClient
+  const pizzaRules = sortDanishWaste('fedtet pizzabakke');
+  assert.equal(pizzaRules[0]?.fraction, 'Restaffald');
+  const milkRules = sortDanishWaste('mælkekarton');
+  assert.equal(milkRules[0]?.fraction, 'Mad- og drikkekartoner');
+  const affald = new AffaldClient(
+    (async () =>
+      new Response(
+        JSON.stringify([{ display_name: 'Amager Genbrugsplads, Vermlandsgade, København', lat: '55.66', lon: '12.61' }]),
+        { status: 200 },
+      )) as unknown as typeof fetch,
+  );
+  const centers = await affald.searchRecyclingCenters('Amager');
+  assert.equal(centers.length, 1);
+  assert.match(centers[0]!.name, /Amager Genbrugsplads/);
+});
+
+test('context-polite tool budget: every public module stays <= 4 tools, heavy modules are consolidated, and local auto-skips unconfigured personal accounts', async () => {
+  async function listFromServer(server: McpServer) {
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: 'budget-test', version: '0.0.0' });
+    await client.connect(clientTransport);
+    try {
+      const { tools } = await client.listTools();
+      return tools;
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  }
+
+  // 1. Public server tool budget: 65 tools across 34 modules, strictly <= 4 per module
+  const pubTools = await listFromServer(createPublicServer());
+  assert.equal(pubTools.length, 65);
+  const perMod = new Map<string, number>();
+  for (const t of pubTools) {
+    const mod = PUBLIC_TOOL_TO_MODULE[t.name];
+    assert.ok(mod, `public tool ${t.name} missing from PUBLIC_TOOL_TO_MODULE`);
+    perMod.set(mod, (perMod.get(mod) ?? 0) + 1);
+  }
+  for (const [mod, count] of perMod) {
+    assert.ok(count <= 4, `public module ${mod} exceeds 4-tool cap (${count})`);
+  }
+
+  // 2. Consolidated bank (4 tools) & aula read (10 tools)
+  const bankTools = await listFromServer(createServer({ services: new Set(['bank']), env: {} }));
+  const bankNames = bankTools.map((t) => t.name).filter((n) => n.startsWith('bank_'));
+  assert.deepEqual(bankNames.sort(), ['bank_accounts', 'bank_balances', 'bank_spending_summary', 'bank_transactions']);
+
+  const aulaTools = await listFromServer(createServer({ services: new Set(['aula']), env: {} }));
+  const aulaNames = aulaTools.map((t) => t.name).filter((n) => n.startsWith('aula_'));
+  assert.equal(aulaNames.length, 10, `expected 10 consolidated aula read tools, got ${aulaNames.length}`);
+  assert.ok(!aulaNames.includes('aula_thread'));
+  assert.ok(!aulaNames.includes('aula_notifications'));
+
+  // 3. Auto-skip unconfigured personal modules locally
+  const cleanHome = mkdtempSync(join(tmpdir(), 'dk-mcp-autoskip-'));
+  try {
+    const emptyEnv: NodeJS.ProcessEnv = {
+      HOME: cleanHome,
+      DK_MCP_DIR: join(cleanHome, '.config', 'dk-mcp'),
+      DBA_MCP_DIR: join(cleanHome, '.config', 'dba-mcp'),
+      AULA_MCP_DIR: join(cleanHome, '.config', 'aula-mcp'),
+      DK_NO_UPDATE_CHECK: '1',
+    };
+    const leanTools = await listFromServer(createServer({ env: emptyEnv }));
+    assert.equal(
+      leanTools.length,
+      67,
+      `expected 65 public + dk_status + dk_modules = 67 tools when unconfigured, got ${leanTools.length}`,
+    );
+    const leanNames = new Set(leanTools.map((t) => t.name));
+    assert.ok(leanNames.has('dk_status'));
+    assert.ok(leanNames.has('dk_modules'));
+    assert.ok(leanNames.has('dba_search'));
+    assert.ok(!leanNames.has('bank_accounts'));
+    assert.ok(!leanNames.has('aula_today'));
+    assert.ok(!leanNames.has('holdsport_overview'));
+    assert.ok(!leanNames.has('nemlig_search'));
+    assert.ok(!leanNames.has('dba_my_ads'));
+
+    // dk_status clearly mentions auto-skipped modules
+    const statusServer = createServer({ env: emptyEnv });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await statusServer.connect(st);
+    const sc = new Client({ name: 'status-check', version: '0.0.0' });
+    await sc.connect(ct);
+    const statusRes = await sc.callTool({ name: 'dk_status', arguments: {} });
+    const statusText = (statusRes.content as { text: string }[]).map((x) => x.text).join('\n');
+    await sc.close();
+    await statusServer.close();
+    assert.match(statusText, /auto-skipped/);
+    assert.match(statusText, /DK_MODE=compact/);
+
+    // Configuring a personal service automatically loads ONLY that service's tools
+    mkdirSync(join(cleanHome, '.config', 'dk-mcp'), { recursive: true });
+    writeFileSync(join(cleanHome, '.config', 'dk-mcp', 'bank.enc'), Buffer.from('placeholder'));
+    const withBankAndHs = await listFromServer(
+      createServer({
+        env: { ...emptyEnv, HOLDSPORT_USER: 'u', HOLDSPORT_PASSWORD: 'p' },
+      }),
+    );
+    const withNames = new Set(withBankAndHs.map((t) => t.name));
+    assert.ok(withNames.has('bank_accounts'));
+    assert.ok(withNames.has('holdsport_overview'));
+    assert.ok(!withNames.has('aula_today'));
+    assert.ok(!withNames.has('nemlig_search'));
+
+    // DK_INCLUDE_UNCONFIGURED=1 registers all personal modules even without credentials
+    const allUnconfigured = await listFromServer(
+      createServer({ env: { ...emptyEnv, DK_INCLUDE_UNCONFIGURED: '1' } }),
+    );
+    const allNames = new Set(allUnconfigured.map((t) => t.name));
+    assert.ok(allNames.has('aula_today'));
+    assert.ok(allNames.has('nemlig_search'));
+    assert.ok(allNames.has('dba_my_ads'));
+  } finally {
+    rmSync(cleanHome, { recursive: true, force: true });
+  }
+});
+
+test('public HTTP URL filtering, 6 topic bundles covering all 34 modules, compact 2-tool router, and EN/DA builder UI', async () => {
+  assert.equal(parseServerMode('compact'), 'compact');
+  assert.equal(parseServerMode('full'), 'full');
+  assert.equal(parseServerMode('bogus'), undefined);
+  assert.equal(parsePublicSelection({ servicesRaw: 'bank' }).ok, false);
+  assert.equal(parsePublicSelection({ bundleRaw: 'nonexistent' }).ok, false);
+  const daBundle = parsePublicSelection({ bundleRaw: 'hverdag' });
+  assert.equal(daBundle.ok, true);
+  if (daBundle.ok) assert.equal(daBundle.bundle, 'everyday');
+  const naturBundle = parsePublicSelection({ bundleRaw: 'natur' });
+  assert.equal(naturBundle.ok, true);
+  if (naturBundle.ok) assert.equal(naturBundle.bundle, 'nature');
+  const juraBundle = parsePublicSelection({ bundleRaw: 'jura' });
+  assert.equal(juraBundle.ok, true);
+  if (juraBundle.ok) assert.equal(juraBundle.bundle, 'legal');
+
+  // Every one of the 34 public modules belongs to at least one curated topic bundle
+  const covered = new Set<string>();
+  for (const list of Object.values(PUBLIC_BUNDLES)) {
+    for (const s of list) covered.add(s);
+  }
+  for (const svc of PUBLIC_SERVICES) {
+    assert.ok(covered.has(svc), `public module ${svc} is not covered by any bundle in PUBLIC_BUNDLES`);
+  }
+
+  const stats = new PublicStatsStore({ statsFile: null });
+  const app = createPublicHttpApp({
+    stats,
+    pulse: false,
+    enableStatusProbe: false,
+    log: () => undefined,
+  });
+  await new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve));
+  const { port } = app.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+
+  async function mcpPost(path: string, payload: unknown) {
+    const res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    return { status: res.status, text };
+  }
+
+  function extractJsonRpc(sseOrJson: string): Record<string, unknown> {
+    const trimmed = sseOrJson.trim();
+    if (trimmed.startsWith('{')) return JSON.parse(trimmed) as Record<string, unknown>;
+    const dataLine = trimmed
+      .split(/\r?\n/)
+      .reverse()
+      .find((l) => l.startsWith('data: '));
+    assert.ok(dataLine, `expected JSON-RPC data line in: ${sseOrJson}`);
+    return JSON.parse(dataLine.slice(6)) as Record<string, unknown>;
+  }
+
+  try {
+    // 1. Topic bundle path routes (/mcp/everyday -> 18 tools, /mcp/nature -> 12 tools, /mcp/legal -> 11 tools)
+    const everydayRes = await mcpPost('/mcp/everyday', { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+    assert.equal(everydayRes.status, 200);
+    const everydayJson = extractJsonRpc(everydayRes.text) as { result: { tools: { name: string }[] } };
+    const everydayNames = everydayJson.result.tools.map((t) => t.name);
+    assert.equal(everydayNames.length, 18);
+    assert.ok(everydayNames.includes('elpriser_today'));
+    assert.ok(everydayNames.includes('dk_weather'));
+    assert.ok(everydayNames.includes('smiley_search'));
+    assert.ok(everydayNames.includes('affald_sort'));
+    assert.ok(everydayNames.includes('theta_groups'));
+    assert.ok(!everydayNames.includes('bolig_search'));
+    assert.ok(!everydayNames.includes('cvr_lookup'));
+
+    const natureRes = await mcpPost('/mcp/nature', { jsonrpc: '2.0', id: 101, method: 'tools/list', params: {} });
+    assert.equal(natureRes.status, 200);
+    const natureNames = (extractJsonRpc(natureRes.text) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
+    assert.equal(natureNames.length, 12);
+    assert.ok(natureNames.includes('udinaturen_nearby'));
+    assert.ok(natureNames.includes('havne_search'));
+    assert.ok(!natureNames.includes('cvr_lookup'));
+
+    const legalRes = await mcpPost('/mcp/legal', { jsonrpc: '2.0', id: 102, method: 'tools/list', params: {} });
+    assert.equal(legalRes.status, 200);
+    const legalNames = (extractJsonRpc(legalRes.text) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
+    assert.equal(legalNames.length, 11);
+    assert.ok(legalNames.includes('domme_search'));
+    assert.ok(legalNames.includes('udbud_search'));
+    assert.ok(!legalNames.includes('dk_weather'));
+
+    // 2. Custom ?services= filter
+    const filteredRes = await mcpPost('/mcp?services=elpriser,kalender', {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/list',
+      params: {},
+    });
+    assert.equal(filteredRes.status, 200);
+    const filteredJson = extractJsonRpc(filteredRes.text) as { result: { tools: { name: string }[] } };
+    assert.deepEqual(
+      filteredJson.result.tools.map((t) => t.name).sort(),
+      ['dk_holidays', 'elpriser_cheapest', 'elpriser_greenest', 'elpriser_today'],
+    );
+
+    // 3. Invalid personal service / invalid bundle / invalid mode rejected with 400
+    assert.equal((await mcpPost('/mcp?services=bank', { jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} })).status, 400);
+    assert.equal((await mcpPost('/mcp?bundle=nope', { jsonrpc: '2.0', id: 4, method: 'tools/list', params: {} })).status, 400);
+    assert.equal((await mcpPost('/mcp?mode=evil', { jsonrpc: '2.0', id: 5, method: 'tools/list', params: {} })).status, 400);
+
+    // 4. Compact 2-tool router (/mcp/compact)
+    const compactListRes = await mcpPost('/mcp/compact', { jsonrpc: '2.0', id: 6, method: 'tools/list', params: {} });
+    assert.equal(compactListRes.status, 200);
+    const compactListJson = extractJsonRpc(compactListRes.text) as {
+      result: { tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] };
+    };
+    assert.deepEqual(
+      compactListJson.result.tools.map((t) => t.name).sort(),
+      ['dk_call', 'dk_find_tool'],
+    );
+    // Public HTTP compact dk_call advertises readOnlyHint: true
+    const dkCallDef = compactListJson.result.tools.find((t) => t.name === 'dk_call');
+    assert.equal(dkCallDef?.annotations?.readOnlyHint, true);
+
+    // dk_find_tool finds dk_holidays by Danish keyword
+    const findRes = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'dk_find_tool', arguments: { query: 'helligdag' } },
+    });
+    assert.equal(findRes.status, 200);
+    assert.match(findRes.text, /dk_holidays/);
+
+    // dk_call invokes dk_holidays and records anonymous stat once
+    const callRes = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'dk_holidays', arguments: { year: 2026 } } },
+    });
+    assert.equal(callRes.status, 200);
+    assert.match(callRes.text, /Grundlovsdag|2026/);
+    assert.equal(stats.snapshot().counters.byTool.dk_holidays, 1);
+
+    // dk_call blocks personal tools, recursion, and out-of-bundle tools
+    const blockedPersonal = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'bank_balances', arguments: {} } },
+    });
+    assert.match(blockedPersonal.text, /not enabled on this endpoint/);
+
+    const blockedRecurse = await mcpPost('/mcp/compact', {
+      jsonrpc: '2.0',
+      id: 10,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'dk_call', arguments: {} } },
+    });
+    assert.match(blockedRecurse.text, /Recursive call/);
+
+    const blockedOutOfBundle = await mcpPost('/mcp/everyday?mode=compact', {
+      jsonrpc: '2.0',
+      id: 11,
+      method: 'tools/call',
+      params: { name: 'dk_call', arguments: { tool: 'cvr_lookup', arguments: { cvr: '24256790' } } },
+    });
+    assert.match(blockedOutOfBundle.text, /not enabled on this endpoint/);
+
+    // 5. Landing page renders single-place Connect Wizard (cost/verdict + hover tips, all 34 modules, starter packs, missing source link, inline guide) with NO bottom picker (#pubCard) and NO floating dock (#urlDock)
+    const enHtml = await (await fetch(`${base}/?lang=en`, { headers: { accept: 'text/html' } })).text();
+    assert.match(enHtml, /id="connectWizard"/);
+    assert.match(enHtml, /data-wiz-edition="full"/);
+    assert.match(enHtml, /data-wiz-edition="compact"/);
+    assert.match(enHtml, /data-wiz-edition="custom"/);
+    assert.match(enHtml, /id="wizFullTip"/);
+    assert.match(enHtml, /id="wizCompactTip"/);
+    assert.match(enHtml, /id="wizCustomTip"/);
+    assert.match(enHtml, /~14\.6K tok/);
+    assert.match(enHtml, /~430 tok/);
+    assert.match(enHtml, /Lean ✓/);
+    assert.match(enHtml, /Heavy/);
+    assert.match(enHtml, /id="builderTipPop"/);
+    assert.match(enHtml, /id="modeCompactTip"/);
+    assert.match(enHtml, /id="modeDirectTip"/);
+    assert.match(enHtml, /id="modeCompactCount">2 tools</);
+    assert.match(enHtml, /id="modeDirectCount">65 tools</);
+    assert.doesNotMatch(enHtml, /id="wizHeavyNudge"/);
+    assert.doesNotMatch(enHtml, /Compact \(2t\)/);
+    assert.match(enHtml, /id="wizConnectTip"/);
+    assert.match(enHtml, /id="wizGuidePanel"/);
+    assert.match(enHtml, /Missing a Danish source\?/);
+    assert.doesNotMatch(enHtml, /id="urlDock"/);
+    assert.doesNotMatch(enHtml, /id="dockPopover"/);
+    assert.doesNotMatch(enHtml, /id="dockMoreBtn"/);
+    assert.doesNotMatch(enHtml, /id="pubCard"/);
+    assert.match(enHtml, /id="proofStrip"/);
+    assert.match(enHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Details ↓</);
+    assert.match(enHtml, /id="statsHeading"[^>]*data-i18n="statsH2">Live stats</);
+    assert.match(enHtml, /0 bytes user data/);
+    assert.match(enHtml, /1\. Choose your DK-MCP edition/);
+    assert.match(enHtml, /2\. Add personal accounts — 100% local/);
+    assert.ok(
+      enHtml.indexOf('id="proofStrip"') < enHtml.indexOf('id="connect"') &&
+        enHtml.indexOf('id="connect"') < enHtml.indexOf('id="services"') &&
+        enHtml.indexOf('id="services"') < enHtml.indexOf('id="stats"') &&
+        enHtml.indexOf('id="stats"') < enHtml.indexOf('id="workflows"') &&
+        enHtml.indexOf('id="workflows"') < enHtml.indexOf('id="why-mcp"') &&
+        enHtml.indexOf('id="why-mcp"') < enHtml.indexOf('id="privacy"'),
+      'expected Option 1 flow: #proofStrip -> #connect (Step 1) -> #services (Step 2) -> #stats -> #workflows -> #why-mcp -> #privacy',
+    );
+    assert.match(enHtml, /data-i18n="whyMcpH2">Why use an MCP\?</);
+    assert.match(enHtml, /id="whyMcpStage"/);
+    assert.match(enHtml, /id="whyPlugHit"/);
+    assert.match(enHtml, /data-why-plug="on"/);
+    assert.match(enHtml, /data-why-plug="off"/);
+    assert.match(enHtml, /Live facts, not guesses/);
+    assert.doesNotMatch(enHtml, /id="heroModeBar"/);
+    assert.doesNotMatch(enHtml, /No login, no tracking\. Live in 10 seconds\./);
+    assert.match(enHtml, /id="mcpUrl"[^>]*>[^<]*\/mcp\/compact</);
+    assert.match(enHtml, /data-bundle-preset="all-compact"[^>]*>All</);
+    assert.doesNotMatch(enHtml, /data-i18n="pubSub"/);
+    assert.doesNotMatch(enHtml, /Starter packs/);
+    assert.match(enHtml, /data-i18n="techBudgetNote"/);
+    assert.match(enHtml, /Context-polite by design: public \/mcp exposes 65 tools across 34 modules/);
+    assert.match(enHtml, /\/mcp\/nature/);
+    assert.match(enHtml, /\/mcp\/legal/);
+    // All 34 separate public MCP modules rendered once inside #wizModGrid
+    const pubTileMatches = enHtml.match(/data-pub-mod="[a-z0-9]+"/g) ?? [];
+    assert.equal(pubTileMatches.length, 34, `expected 34 selectable public tiles inside wizard, got ${pubTileMatches.length}`);
+
+    const daHtml = await (await fetch(`${base}/?lang=da`, { headers: { accept: 'text/html' } })).text();
+    assert.match(daHtml, /href="#stats"[^>]*id="proofJumpLink"[^>]*>Detaljer ↓</);
+    assert.match(daHtml, /id="statsHeading"[^>]*data-i18n="statsH2">Live statistik</);
+    assert.match(daHtml, /0 bytes brugerdata/);
+    assert.match(daHtml, /1\. Vælg DK-MCP-udgave/);
+    assert.match(daHtml, /2\. Tilføj personlige konti — 100 % lokalt/);
+    assert.match(daHtml, /data-i18n="whyMcpH2">Hvorfor bruge en MCP\?</);
+    assert.match(daHtml, /Friske tal, ikke gætterier/);
+    assert.match(daHtml, /data-i18n="whyToggleOn">Med MCP</);
+    assert.match(daHtml, /data-i18n="whyToggleOff">Uden MCP</);
+    assert.match(daHtml, /data-i18n="wizFullTitle">Fuld</);
+    assert.match(daHtml, /data-i18n="wizCompactTitle">Kompakt</);
+    assert.match(daHtml, /data-i18n="wizCustomTitle">Tilpas</);
+    assert.match(daHtml, /id="modeCompactCount">2 værktøjer</);
+    assert.match(daHtml, /id="modeDirectCount">65 værktøjer</);
+    assert.doesNotMatch(daHtml, /Kompakt \(2v\)/);
+    assert.doesNotMatch(daHtml, /id="wizHeavyNudge"/);
+    assert.match(daHtml, /~14,6K tok/);
+    assert.match(daHtml, /Let ✓/);
+    assert.match(daHtml, /Tung/);
+    assert.match(daHtml, /Mangler en dansk kilde\?/);
+    assert.match(daHtml, /data-i18n="wizGuideLabel">Opsætningsguide</);
+    assert.doesNotMatch(daHtml, /id="urlDock"/);
+    assert.doesNotMatch(daHtml, /id="pubCard"/);
+    assert.doesNotMatch(daHtml, /Ingen konto, ingen tracking\. Klar på 10 sekunder\./);
+    assert.match(daHtml, /data-bundle-preset="all-compact"[^>]*>Alle</);
+    assert.match(daHtml, /data-bundle-preset="home"[^>]*>Bolig</);
+    assert.doesNotMatch(daHtml, /Startpakker/);
+    assert.doesNotMatch(daHtml, /data-i18n="pubSub"/);
+    assert.match(daHtml, /Høflig mod din AI’s kontekst: offentlig \/mcp rummer 65 værktøjer på tværs af 34 moduler/);
+    assert.match(daHtml, /DK_MODE=compact/);
+  } finally {
+    await new Promise<void>((resolve) => app.close(() => resolve()));
+  }
+
+  // 6. Local stdio compact mode via DK_MODE=compact + buildServerEntry compact support
+  const compactEntry = buildServerEntry({ services: ['kalender', 'elpriser'], writeEnabled: false, mode: 'compact' });
+  assert.equal(compactEntry.env?.DK_MODE, 'compact');
+  assert.equal(compactEntry.env?.DK_SERVICES, 'kalender,elpriser');
+
+  const localCompact = createServer({ env: { DK_MODE: 'compact', DK_SERVICES: 'kalender' } });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  await localCompact.connect(st);
+  const lc = new Client({ name: 'local-compact-test', version: '0.0.0' });
+  await lc.connect(ct);
+  try {
+    const { tools } = await lc.listTools();
+    assert.deepEqual(
+      tools.map((t) => t.name).sort(),
+      ['dk_call', 'dk_find_tool'],
+    );
+    const res = await lc.callTool({ name: 'dk_call', arguments: { tool: 'dk_holidays', arguments: { year: 2026 } } });
+    const text = (res.content as { text: string }[]).map((x) => x.text).join('\n');
+    assert.match(text, /2026/);
+  } finally {
+    await lc.close();
+    await localCompact.close();
+  }
+});
+
+test('local setup UI renders presets, live budget meter, and compact toggle in EN & DA', async () => {
+  const server = createLocalSetupApp(0);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  try {
+    const html = await (await fetch(`http://127.0.0.1:${port}/`)).text();
+    assert.match(html, /id="localPresets"/);
+    assert.match(html, /id="compactToggle"/);
+    assert.match(html, /id="localBudgetStats"/);
+    assert.match(html, /All 39 \(Compact · 2 tools\)/);
+    assert.match(html, /Alle 39 \(Kompakt · 2 værktøjer\)/);
+    assert.match(html, /Compact 2-tool router mode/);
+    assert.match(html, /Kompakt 2-værktøjs router-tilstand/);
+    assert.match(html, /DK_MODE=compact/);
+    const daHtml = await (await fetch(`http://127.0.0.1:${port}/`, { headers: { 'accept-language': 'da-DK,da;q=0.9' } })).text();
+    assert.match(daHtml, /03 \/ Vælg moduler &amp; forbind din AI-klient/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('local stdio dk_modules toggles modules live and emits notifications/tools/list_changed', async () => {
+  const server = createServer({
+    services: new Set(['kalender']),
+    env: { DK_NO_UPDATE_CHECK: '1' },
+  });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  let listChangedCount = 0;
+  const client = new Client({ name: 'live-modules-test', version: '0.0.0' });
+  client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
+    listChangedCount += 1;
+  });
+  await server.connect(st);
+  await client.connect(ct);
+
+  try {
+    // Initially only dk_status + dk_modules + dk_holidays
+    const initial = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(initial, ['dk_holidays', 'dk_modules', 'dk_status']);
+
+    // Enable valuta live -> list_changed fires once and dk_currency_convert appears
+    const enableRes = await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'enable', modules: ['valuta'] },
+    });
+    const enableText = (enableRes.content as { text: string }[]).map((x) => x.text).join('\n');
+    assert.match(enableText, /Enabled 1 module\(s\): valuta/);
+    assert.match(enableText, /notifications\/tools\/list_changed/);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(listChangedCount, 1);
+
+    const afterEnable = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(afterEnable, ['dk_currency_convert', 'dk_holidays', 'dk_modules', 'dk_status']);
+
+    // Disable kalender -> dk_holidays disappears
+    await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'disable', modules: ['kalender'] },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(listChangedCount, 2);
+    const afterDisable = (await client.listTools()).tools.map((t) => t.name).sort();
+    assert.deepEqual(afterDisable, ['dk_currency_convert', 'dk_modules', 'dk_status']);
+
+    // Switch to bundle "natur" (Danish alias for nature -> 12 tools + dk_status + dk_modules = 14)
+    const onlyRes = await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'only', bundle: 'natur' },
+    });
+    const onlyText = (onlyRes.content as { text: string }[]).map((x) => x.text).join('\n');
+    assert.match(onlyText, /udinaturen/);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(listChangedCount, 3);
+    const afterBundle = (await client.listTools()).tools.map((t) => t.name);
+    assert.equal(afterBundle.length, 14);
+    assert.ok(afterBundle.includes('udinaturen_nearby'));
+    assert.ok(!afterBundle.includes('dk_currency_convert'));
+
+    // Enabling a personal module without write flags never registers write tools
+    await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'enable', modules: ['holdsport'] },
+    });
+    const afterPersonal = (await client.listTools()).tools.map((t) => t.name);
+    assert.ok(afterPersonal.includes('holdsport_overview'));
+    assert.ok(!afterPersonal.includes('holdsport_rsvp'));
+
+    // Unknown module is rejected cleanly
+    const bad = await client.callTool({
+      name: 'dk_modules',
+      arguments: { action: 'enable', modules: ['not_a_real_mod'] },
+    });
+    assert.equal(bad.isError, true);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test('all 10 new cross-service tool flows execute cleanly via MCP prompts/get (public + local)', async () => {
+  const pubServer = createPublicServer();
+  const [pubClientTx, pubServerTx] = InMemoryTransport.createLinkedPair();
+  const pubClient = new Client({ name: 'test-pub-flows', version: '1.0.0' });
+  await Promise.all([pubServer.connect(pubServerTx), pubClient.connect(pubClientTx)]);
+  try {
+    const pubPrompts = (await pubClient.listPrompts()).prompts.map((p) => p.name);
+    assert.equal(pubPrompts.length, 24);
+    const pubCases: [string, Record<string, string>, RegExp][] = [
+      ['smart_buy_check', { item: 'Sony WH-1000XM5', foreignPrice: '€289' }, /priser_search.*priser_offers.*dba_price_check.*bibliotek_search.*dk_currency_convert/s],
+      ['design_auction_hunt', { query: 'Wegner Y-stol', currency: 'EUR' }, /auktion_search.*dba_price_check.*dk_currency_convert/s],
+      ['home_energy_audit', { addressOrCity: '2300 København S', area: 'DK2' }, /bolig_bbr.*elpriser_today.*nettarif_lookup.*fjernvarme_priser/s],
+      ['moving_home_dk', { address: 'Rentemestervej 8, 2400 København NV' }, /dk_address_search.*dk_address_details.*bolig_bbr.*genbrugsplads_search/s],
+      ['court_and_gazette_check', { subject: '24256790' }, /cvr_lookup.*statstidende_latest.*statstidende_sections.*domme_search.*domme_get/s],
+      ['political_fact_brief', { topic: 'boligskat', politician: 'Mette Frederiksen' }, /dk_news.*ft_search_cases.*ft_search_politicians.*dst_search_tables/s],
+      ['road_and_island_trip', { destination: 'Samsø', fromArea: 'DK2' }, /broer_status.*dk_holidays.*dk_weather.*elpriser_today.*smiley_search/s],
+      ['foraging_and_wildlife', { speciesOrArea: 'kantarel', place: 'Silkeborg' }, /arter_species.*arter_observations.*udinaturen_nearby.*dk_weather/s],
+    ];
+    for (const [name, args, pattern] of pubCases) {
+      const res = await pubClient.getPrompt({ name, arguments: args });
+      const text = res.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+      assert.match(text, pattern, `unexpected prompt text for ${name}`);
+    }
+  } finally {
+    await pubClient.close();
+    await pubServer.close();
+  }
+
+  const localServer = createServer({ services: new Set(['kalender']), env: {} });
+  const [locClientTx, locServerTx] = InMemoryTransport.createLinkedPair();
+  const locClient = new Client({ name: 'test-local-flows', version: '1.0.0' });
+  await Promise.all([localServer.connect(locServerTx), locClient.connect(locClientTx)]);
+  try {
+    const locPrompts = (await locClient.listPrompts()).prompts.map((p) => p.name);
+    for (const expected of ['family_dinner_shop', 'budget_audit', 'kids_week_prep', 'declutter_and_sell', 'crosslist_and_sync', 'smart_buy_check']) {
+      assert.ok(locPrompts.includes(expected), `missing local prompt ${expected}`);
+    }
+    const kidsRes = await locClient.getPrompt({ name: 'kids_week_prep', arguments: { place: 'Aarhus' } });
+    const kidsText = kidsRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    assert.match(kidsText, /aula_today.*holdsport_overview.*dk_holidays.*dk_weather.*dk_pollen_aqi/s);
+
+    const sellRes = await locClient.getPrompt({ name: 'declutter_and_sell', arguments: { items: 'iPad Air, defekt brødrister', cityOrZip: '2500 Valby' } });
+    const sellText = sellRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    assert.match(sellText, /priser_search.*dba_price_check.*affald_sort.*genbrugsplads_search.*dba_draft_ad/s);
+
+    const crossRes = await locClient.getPrompt({
+      name: 'crosslist_and_sync',
+      arguments: { mode: 'sync', item: 'jakke solgt på Vinted' },
+    });
+    const crossText = crossRes.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    assert.match(crossText, /Sælg på tværs.*Vinted.*Facebook Marketplace.*dba_my_ads.*dba_ad_action/s);
+    assert.match(crossText, /Focus on Mode B/);
+
+    const enLanding = renderLandingHtml({ version: '1.0.0', lang: 'en', explicitLang: 'en' });
+    assert.match(enLanding, /crosslist_and_sync/);
+    assert.match(enLanding, /Cross-list &amp; sync sold items|Cross-list & sync sold items/);
+    const daLanding = renderLandingHtml({ version: '1.0.0', lang: 'da', explicitLang: 'da' });
+    assert.match(daLanding, /crosslist_and_sync/);
+    assert.match(daLanding, /Sælg på tværs &amp; fjern solgte|Sælg på tværs & fjern solgte/);
+  } finally {
+    await locClient.close();
+    await localServer.close();
+  }
+});
+
+test('audit regressions: compact prompts, granular write flags, env aliases, and module fixes', async () => {
+  // 1. Compact local server exposes dk_week_overview + DBA prompts (sell_item, triage_messages)
+  const compactServer = createServer({
+    mode: 'compact',
+    services: new Set(['dba', 'kalender']),
+    includeUnconfigured: true,
+    env: { DBA_ENABLE_WRITE: '1' },
+  });
+  const [cTx, sTx] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'test-compact-prompts', version: '1.0.0' });
+  await Promise.all([compactServer.connect(sTx), client.connect(cTx)]);
+  try {
+    const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
+    for (const expected of ['dk_week_overview', 'sell_item', 'triage_messages', 'kids_week_prep', 'crosslist_and_sync', 'smart_buy_check']) {
+      assert.ok(prompts.includes(expected), `compact local server missing prompt ${expected}`);
+    }
+  } finally {
+    await client.close();
+    await compactServer.close();
+  }
+
+  // 2. Granular HOLDSPORT_ENABLE_WRITE=join|decline and AULA_ENABLE_WRITE=all
+  assert.deepEqual(parseHoldsportWriteSetting('join'), { writeEnabled: true, allowJoin: true, allowDecline: false });
+  assert.deepEqual(parseHoldsportWriteSetting('decline'), { writeEnabled: true, allowJoin: false, allowDecline: true });
+  assert.deepEqual(parseHoldsportWriteSetting('1'), { writeEnabled: true, allowJoin: true, allowDecline: true });
+  assert.deepEqual(parseHoldsportWriteSetting('false'), { writeEnabled: false, allowJoin: false, allowDecline: false });
+  assert.equal(isWriteEnabled('aula', { AULA_ENABLE_WRITE: 'all' }), true);
+  assert.equal(isWriteEnabled('holdsport', { HOLDSPORT_ENABLE_WRITE: 'join' }), true);
+  assert.equal(isWriteEnabled('dba', { DBA_ENABLE_WRITE: '0', DK_ENABLE_WRITE: '1' }), false);
+
+  const hsJoinServer = createServer({
+    services: new Set(['holdsport']),
+    includeUnconfigured: true,
+    env: { HOLDSPORT_ENABLE_WRITE: 'join' },
+  });
+  const [hsCTx, hsSTx] = InMemoryTransport.createLinkedPair();
+  const hsClient = new Client({ name: 'test-hs-join', version: '1.0.0' });
+  await Promise.all([hsJoinServer.connect(hsSTx), hsClient.connect(hsCTx)]);
+  try {
+    const tools = (await hsClient.listTools()).tools.map((t) => t.name);
+    assert.ok(tools.includes('holdsport_join'), 'HOLDSPORT_ENABLE_WRITE=join must register holdsport_join');
+    assert.ok(!tools.includes('holdsport_decline'), 'HOLDSPORT_ENABLE_WRITE=join must NOT register holdsport_decline');
+  } finally {
+    await hsClient.close();
+    await hsJoinServer.close();
+  }
+
+  const aulaAllServer = createServer({
+    services: new Set(['aula']),
+    includeUnconfigured: true,
+    env: { AULA_ENABLE_WRITE: 'all' },
+  });
+  const [aCTx, aSTx] = InMemoryTransport.createLinkedPair();
+  const aClient = new Client({ name: 'test-aula-all', version: '1.0.0' });
+  await Promise.all([aulaAllServer.connect(aSTx), aClient.connect(aCTx)]);
+  try {
+    const tools = (await aClient.listTools()).tools.map((t) => t.name);
+    for (const w of ['aula_report_sick', 'aula_set_pickup', 'aula_mark_read', 'aula_answer_invitation']) {
+      assert.ok(tools.includes(w), `AULA_ENABLE_WRITE=all must register ${w}`);
+    }
+  } finally {
+    await aClient.close();
+    await aulaAllServer.close();
+  }
+
+  // 3. ENABLE_BANKING_* alias parity
+  assert.equal(
+    isPersonalServiceConfigured('bank', { ENABLE_BANKING_APP_ID: 'app-1', ENABLE_BANKING_PRIVATE_KEY_PATH: '/tmp/key.pem' }),
+    true,
+  );
+  assert.equal(
+    isPersonalServiceConfigured('bank', { ENABLEBANKING_APP_ID: 'app-1', ENABLEBANKING_PRIVATE_KEY_PATH: '/tmp/key.pem' }),
+    true,
+  );
+
+  // 4. Affald word-boundary matching: "kabler" & "æble" must NOT match "ble" (Restaffald)
+  const cableRes = sortDanishWaste('kabler');
+  assert.ok(cableRes.length > 0 && cableRes[0]!.fraction.startsWith('Elektronikaffald'), `expected Elektronikaffald, got ${cableRes[0]?.fraction}`);
+  const appleRes = sortDanishWaste('æble');
+  assert.ok(appleRes.length > 0 && appleRes[0]!.fraction.startsWith('Madaffald'), `expected Madaffald, got ${appleRes[0]?.fraction}`);
+
+  // 5. Elpriser nextHourLabel midnight date rollover
+  assert.equal(nextHourLabel('2026-12-13T23:00:00'), '2026-12-14T00:00:00');
+  assert.equal(nextHourLabel('2026-12-31T23:00:00'), '2027-01-01T00:00:00');
+
+  // 6. Havneguide comma decimal depth & Storebælt FAQ false-positive wind guard & Bibliotek CQL quoting
+  const havne = parseHavneguideHtml(
+    `<html><script type="application/json" data-drupal-selector="drupal-settings-json">${JSON.stringify({
+      havneguide: {
+        filters: { data: { regioner: [{ id: 1, name: 'Fyn' }], faciliteter: [] } },
+        harbors: {
+          data: [{ id: 1, name: 'Test Havn', region_id: 1, depth: '2,5', lat: 55.3, lng: 10.4, facility_type_ids: [], url: '/havn/test-havn' }],
+        },
+      },
+    })}</script></html>`,
+  );
+  assert.equal(havne[0]?.depthM, 2.5);
+
+  const sb = parseStorebaeltHtml(
+    '<html><body><div class="status">Broen er åben · Normal trafik</div><div class="faq">Ved blæst over 15 m/s frarådes kørsel med vindfølsomme køretøjer.</div></body></html>',
+  );
+  assert.doesNotMatch(sb.status, /vindfølsomme|frarådes/i);
+
+  const cql = buildCqlQuery('rock and roll');
+  assert.match(cql, /"and"/);
+
+  // 7. CO2EmisProg uses YYYY-MM-DDTHH:MM (no seconds) and EnergiClient falls back to DT_C_01 when D03 top-200 has only commercial rows
+  let co2Url = '';
+  const co2Client = new ElpriserClient((async (u: string | URL) => {
+    co2Url = String(u);
+    return new Response(JSON.stringify({ records: [{ Minutes5DK: '2026-12-13T12:00:00', CO2Emission: 95 }] }), { status: 200 });
+  }) as unknown as typeof fetch);
+  const co2 = await co2Client.co2Prognosis('DK2', new Date('2026-12-13T11:05:00Z'));
+  assert.match(co2Url, /start=2026-12-13T12%3A00(&|$)/);
+  assert.equal(co2[0]?.gCo2, 95);
+
+  const energiCalls: string[] = [];
+  const energiClient = new EnergiClient((async (u: string | URL) => {
+    const s = String(u);
+    energiCalls.push(s);
+    if (s.includes('Nettarif%20C') && s.includes('Radius')) {
+      return new Response(
+        JSON.stringify({
+          records: [
+            {
+              ChargeOwner: 'Radius Elnet A/S',
+              ChargeType: 'D03',
+              ChargeTypeCode: 'DT_C_01',
+              Note: 'Nettarif C',
+              ValidFrom: '2026-10-01T00:00:00',
+              ValidTo: '2027-01-01T00:00:00',
+              Price1: 0.1062,
+              Price18: 0.9556,
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (s.includes('Note')) {
+      return new Response(JSON.stringify({ records: [] }), { status: 200 });
+    }
+    return new Response(
+      JSON.stringify({
+        records: [
+          {
+            ChargeOwner: 'Custom Elnet A/S',
+            ChargeType: 'D03',
+            ChargeTypeCode: 'C_01',
+            Note: 'Privat 0,4 kV',
+            ValidFrom: '2026-10-01T00:00:00',
+            ValidTo: '2027-04-01T00:00:00',
+            Price1: 0.12,
+            Price18: 0.85,
+          },
+        ],
+      }),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch);
+  const tariff = await energiClient.lookupNettarif('Nordhavn', new Date('2026-12-13T11:00:00Z'));
+  assert.equal(energiCalls.length, 1, 'Radius Nettarif C should resolve in a single DatahubPricelist request');
+  assert.equal(tariff?.chargeTypeCode, 'DT_C_01');
+  assert.equal(tariff?.note, 'Nettarif C');
+
+  const customTariff = await energiClient.lookupNettarif('Custom Elnet A/S', new Date('2026-12-13T11:00:00Z'));
+  assert.equal(energiCalls.length, 3, 'DSO with custom Note should fall back cleanly to unfiltered D03');
+  assert.equal(customTariff?.note, 'Privat 0,4 kV');
+});
+
+test('audit regressions: local setup UI EN/DA civic preset, empty services guard, localized callback, and landing canonicalOrigin', async () => {
+  const setupServer = createLocalSetupApp(0);
+  await new Promise<void>((resolve) => setupServer.listen(0, '127.0.0.1', () => resolve()));
+  const { port } = setupServer.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // EN & DA local setup pages both include civic preset and Vary: Accept-Language
+    const enRes = await fetch(`${base}/?lang=en`);
+    assert.equal(enRes.status, 200);
+    assert.match(enRes.headers.get('vary') ?? '', /Accept-Language/i);
+    const enHtml = await enRes.text();
+    assert.ok(enHtml.includes('data-local-preset="civic"'));
+    assert.ok(enHtml.includes('Civic'));
+
+    const daRes = await fetch(`${base}/?lang=da`);
+    assert.equal(daRes.status, 200);
+    assert.match(daRes.headers.get('vary') ?? '', /Accept-Language/i);
+    const daHtml = await daRes.text();
+    assert.ok(daHtml.includes('data-local-preset="civic"'));
+    assert.ok(daHtml.includes('Samfund'));
+
+    // Localized /callback/enablebanking errors in EN and DA
+    const cbEn = await fetch(`${base}/callback/enablebanking?error=access_denied`, {
+      headers: { 'accept-language': 'en-US,en;q=0.9' },
+    });
+    assert.equal(cbEn.status, 400);
+    assert.match(cbEn.headers.get('vary') ?? '', /Accept-Language/i);
+    const cbEnBody = await cbEn.text();
+    assert.match(cbEnBody, /lang="en"/i);
+    assert.match(cbEnBody, /Bank authorization was cancelled or failed/i);
+
+    const cbDa = await fetch(`${base}/callback/enablebanking?error=access_denied`, {
+      headers: { 'accept-language': 'da-DK,da;q=0.9' },
+    });
+    assert.equal(cbDa.status, 400);
+    assert.match(cbDa.headers.get('vary') ?? '', /Accept-Language/i);
+    const cbDaBody = await cbDa.text();
+    assert.match(cbDaBody, /lang="da"/i);
+    assert.match(cbDaBody, /annulleret|fejlede/i);
+
+    // Reject empty services array on /api/setup/desktop
+    const csrfMatch = enHtml.match(/const CSRF_TOKEN = "([a-f0-9]+)"/);
+    assert.ok(csrfMatch?.[1]);
+    const emptyRes = await fetch(`${base}/api/setup/desktop`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: base,
+        'x-dk-csrf-token': csrfMatch[1],
+      },
+      body: JSON.stringify({ services: [] }),
+    });
+    assert.equal(emptyRes.status, 400);
+  } finally {
+    await new Promise<void>((resolve) => setupServer.close(() => resolve()));
+  }
+
+  // Landing page uses canonicalOrigin for /install.sh and includes updated tool lists in both EN & DA
+  for (const lang of ['en', 'da'] as const) {
+    const html = renderLandingHtml({
+      mcpUrl: 'https://staging.example.dk/mcp',
+      version: '0.2.0',
+      lang,
+      explicitLang: lang,
+    });
+    assert.ok(html.includes('curl -fsSL https://staging.example.dk/install.sh | sh'), `missing canonicalOrigin install.sh in ${lang}`);
+    assert.ok(html.includes('dba_status') && html.includes('aula_download'), `missing updated modal tools in ${lang}`);
+  }
+});
+
 test('facebook marketplace config is opt-in, write-gated, and never exposed on public server', async () => {
   const defaults = parseEnabledServices(undefined);
   assert.equal(defaults.has('facebook'), false);
@@ -2189,7 +3812,3 @@ test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN promp
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
-
-
-
-

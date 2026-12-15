@@ -66,7 +66,8 @@ export async function login(opts: LoginOptions): Promise<LoginResult> {
   const state = base64url(randomBytes(16));
 
   step('Opening Aula login');
-  const mitidPage = await walkToMitid(http, authorizeUrl(state, pkce.challenge), guard);
+  const sig = opts.signal ? { signal: opts.signal } : {};
+  const mitidPage = await walkToMitid(http, authorizeUrl(state, pkce.challenge), guard, opts.signal);
   const token = verificationToken(mitidPage.body);
   if (!token) throw new LoginError('The NemLog-in page had no verification token.');
 
@@ -80,15 +81,16 @@ export async function login(opts: LoginOptions): Promise<LoginResult> {
       'x-requested-with': 'XMLHttpRequest',
     },
     body: new URLSearchParams({ __RequestVerificationToken: token }),
+    ...sig,
   });
   if (init.status !== 200) throw new LoginError(`NemLog-in initialize failed (HTTP ${init.status}).`);
 
-  const mitid = await MitidClient.start(http, parseAux(init.body));
+  const mitid = await MitidClient.start(http, parseAux(init.body), opts.signal);
   const offered = await mitid.identify(opts.username);
   step(`MitID user found (offers: ${offered.join(', ')})`);
 
   if (opts.method === 'app') {
-    await mitid.approveWithApp(opts.onPrompt, opts.signal ? { signal: opts.signal } : {});
+    await mitid.approveWithApp(opts.onPrompt, sig);
   } else {
     if (!opts.askCodeToken || !opts.askPassword) throw new LoginError('Code token login needs a digits and password prompt.');
     await mitid.approveWithCodeToken((await opts.askCodeToken()).replace(/\s/g, ''));
@@ -108,7 +110,7 @@ export async function login(opts: LoginOptions): Promise<LoginResult> {
     SessionStorageActiveSessionUuid: (await http.cookie(`${NEMLOGIN}/login/mitid`, 'SessionUuid')) ?? '',
     SessionStorageActiveChallenge: (await http.cookie(`${NEMLOGIN}/login/mitid`, 'Challenge')) ?? '',
   });
-  let page = (await http.follow(`${NEMLOGIN}/login/mitid`, { method: 'POST', body: completion }, { onHop: guard })).final;
+  let page = (await http.follow(`${NEMLOGIN}/login/mitid`, { method: 'POST', body: completion, ...sig }, { onHop: guard })).final;
 
   let identity: string | undefined;
   if (page.url.startsWith(`${NEMLOGIN}/loginoption`)) {
@@ -122,30 +124,31 @@ export async function login(opts: LoginOptions): Promise<LoginResult> {
     body.set('ChosenOptionJson', picked.loginOptionsJson);
     body.set('SessionStorageActiveSessionUuid', (await http.cookie(`${NEMLOGIN}/loginoption`, 'SessionUuid')) ?? completion.get('SessionStorageActiveSessionUuid') ?? '');
     body.set('SessionStorageActiveChallenge', (await http.cookie(`${NEMLOGIN}/loginoption`, 'Challenge')) ?? completion.get('SessionStorageActiveChallenge') ?? '');
-    page = (await http.follow(`${NEMLOGIN}/loginoption`, { method: 'POST', body }, { onHop: guard })).final;
+    page = (await http.follow(`${NEMLOGIN}/loginoption`, { method: 'POST', body, ...sig }, { onHop: guard })).final;
   }
 
   const nemloginSaml = samlForm(page.body);
   if (!nemloginSaml) throw new LoginError(`NemLog-in did not return a SAML response (ended at ${hostAndPath(page.url)}).`);
 
-  const aulaSaml = await brokerHandoff(http, nemloginSaml.samlResponse, nemloginSaml.relayState, guard);
-  const callback = await postToAula(http, aulaSaml.action || OAUTH.defaultAcs, aulaSaml.samlResponse, aulaSaml.relayState, guard);
+  const aulaSaml = await brokerHandoff(http, nemloginSaml.samlResponse, nemloginSaml.relayState, guard, opts.signal);
+  const callback = await postToAula(http, aulaSaml.action || OAUTH.defaultAcs, aulaSaml.samlResponse, aulaSaml.relayState, guard, opts.signal);
 
   const params = new URL(callback).searchParams;
   if (params.get('state') !== state) throw new LoginError('OAuth state mismatch on the Aula callback.');
   const code = params.get('code');
   if (!code) throw new LoginError('The Aula callback carried no authorization code.');
 
-  const tokens = await exchangeCode(http, code, pkce.verifier);
+  const tokens = await exchangeCode(http, code, pkce.verifier, opts.signal);
   return identity === undefined ? { tokens } : { tokens, identity };
 }
 
 /** Follow the authorize chain until the NemLog-in MitID page. */
-async function walkToMitid(http: HttpClient, start: string, guard: (url: string) => void): Promise<HttpResponse> {
+async function walkToMitid(http: HttpClient, start: string, guard: (url: string) => void, signal?: AbortSignal): Promise<HttpResponse> {
+  const sig = signal ? { signal } : {};
   let url = start;
   for (let hop = 0; hop < 20; hop++) {
     guard(url);
-    const res = await http.request(url);
+    const res = await http.request(url, sig);
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location) {
       url = new URL(location, url).toString();
@@ -155,7 +158,7 @@ async function walkToMitid(http: HttpClient, start: string, guard: (url: string)
     const host = new URL(url).host;
     if (host === 'nemlog-in.mitid.dk' || host === 'www.mitid.dk') return res;
     if (host === 'broker.unilogin.dk') {
-      url = await chooseNemloginIdp(http, url, res.body);
+      url = await chooseNemloginIdp(http, url, res.body, signal);
       continue;
     }
     const refresh = metaRefreshUrl(res.body);
@@ -173,14 +176,15 @@ async function walkToMitid(http: HttpClient, start: string, guard: (url: string)
  * years; the other field/value pairs are the upstream fallbacks in case it is
  * renamed. The first one that redirects wins.
  */
-async function chooseNemloginIdp(http: HttpClient, pageUrl: string, html: string): Promise<string> {
+async function chooseNemloginIdp(http: HttpClient, pageUrl: string, html: string, signal?: AbortSignal): Promise<string> {
+  const sig = signal ? { signal } : {};
   const { action, inputs } = brokerForm(html);
   if (!action) throw new LoginError('The UniLogin broker page has no form.');
   const target = new URL(action, pageUrl).toString();
   const tried: string[] = [];
   for (const field of ['selectedIdp', 'idp', 'authMethod', 'provider']) {
     for (const value of ['nemlogin3', 'mitid', 'MitID', 'nemlogin']) {
-      const res = await http.request(target, { method: 'POST', body: new URLSearchParams({ ...inputs, [field]: value }) });
+      const res = await http.request(target, { method: 'POST', body: new URLSearchParams({ ...inputs, [field]: value }), ...sig });
       const location = res.headers.get('location');
       if (res.status >= 300 && res.status < 400 && location) return new URL(location, target).toString();
       tried.push(`${field}=${value}:${res.status}`);
@@ -197,13 +201,16 @@ async function brokerHandoff(
   samlResponse: string,
   relayState: string,
   guard: (url: string) => void,
+  signal?: AbortSignal,
 ): Promise<{ action: string; samlResponse: string; relayState: string }> {
+  const sig = signal ? { signal } : {};
   const { final } = await http.follow(
     OAUTH.brokerSaml,
     {
       method: 'POST',
       headers: { origin: NEMLOGIN, referer: `${NEMLOGIN}/login/mitid` },
       body: new URLSearchParams({ SAMLResponse: samlResponse, RelayState: relayState }),
+      ...sig,
     },
     { onHop: guard },
   );
@@ -222,16 +229,16 @@ async function brokerHandoff(
   if (form.hasRoleField) inputs['selected-aktoer'] = 'KONTAKT';
 
   const postUrl = `${OAUTH.postBrokerLogin}?${new URLSearchParams(params).toString()}`;
-  let res = await http.request(postUrl, { method: 'POST', body: new URLSearchParams(inputs) });
+  let res = await http.request(postUrl, { method: 'POST', body: new URLSearchParams(inputs), ...sig });
   if (res.status === 200) {
     const confirm = confirmationForm(res.body);
-    if (confirm) res = await http.request(new URL(confirm.action, postUrl).toString(), { method: 'POST', body: new URLSearchParams(confirm.inputs) });
+    if (confirm) res = await http.request(new URL(confirm.action, postUrl).toString(), { method: 'POST', body: new URLSearchParams(confirm.inputs), ...sig });
   }
   const location = res.headers.get('location');
   if (res.status < 300 || res.status >= 400 || !location) {
     throw new LoginError(`UniLogin post-broker-login answered HTTP ${res.status} without a redirect.`);
   }
-  const { final: landing } = await http.follow(new URL(location, postUrl).toString(), {}, { onHop: guard });
+  const { final: landing } = await http.follow(new URL(location, postUrl).toString(), sig, { onHop: guard });
   const toAula = samlForm(landing.body);
   if (!toAula) throw new LoginError(`No SAML form for Aula after the broker (${hostAndPath(landing.url)}).`);
   return toAula;
@@ -244,15 +251,18 @@ async function postToAula(
   samlResponse: string,
   relayState: string,
   guard: (url: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
-  let res = await http.request(acs, { method: 'POST', body: new URLSearchParams({ SAMLResponse: samlResponse, RelayState: relayState }) });
+  const sig = signal ? { signal } : {};
+  let res = await http.request(acs, { method: 'POST', body: new URLSearchParams({ SAMLResponse: samlResponse, RelayState: relayState }), ...sig });
   for (let hop = 0; hop < 12; hop++) {
     const location = res.headers.get('location');
     if (res.status < 300 || res.status >= 400 || !location) break;
     const next = new URL(location, res.url).toString();
-    if (next.startsWith(OAUTH.redirectUri) && next.includes('code=')) return next;
+    const nextUrl = new URL(next);
+    if (nextUrl.origin === OAUTH.redirectUri && nextUrl.searchParams.has('code')) return next;
     guard(next);
-    res = await http.request(next);
+    res = await http.request(next, sig);
   }
   throw new LoginError(`Aula did not redirect back with a code (stopped at ${hostAndPath(res.url)}, HTTP ${res.status}).`);
 }
