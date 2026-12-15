@@ -2083,12 +2083,22 @@ test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN promp
     {
       thread_key: { thread_fbid: '888888888888889' },
       name: 'Sofie · Stol',
+      folder: 'MARKETPLACE',
       unread_count: 0,
       last_message: { nodes: [{ snippet: 'Tak for handlen!' }] },
+    },
+    {
+      // Personal family/friends chat — MUST be ignored by extractMarketplaceThreads
+      thread_key: { thread_fbid: '1131234403659374' },
+      name: 'Advent den 28 dec',
+      folder: 'INBOX',
+      unread_count: 3,
+      last_message: { nodes: [{ snippet: 'Husk æbleskiver!' }] },
     },
   ];
   const allThreads = extractMarketplaceThreads(inboxPayload);
   assert.equal(allThreads.length, 2);
+  assert.ok(!allThreads.some((t) => t.threadId === '1131234403659374'), 'personal chats must never leak into Marketplace inbox');
   const unreadThreads = extractMarketplaceThreads(inboxPayload, { unreadOnly: true });
   assert.equal(unreadThreads.length, 1);
   assert.equal(unreadThreads[0]!.threadId, '888888888888888');
@@ -2120,7 +2130,7 @@ test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN promp
     const env = { DK_FB_PROFILE_DIR: tmpDir };
     const client = new FacebookMarketplaceClient(env, {
       fetchPage: async (url, { mode }) => {
-        if (url.includes('/marketplace/inbox')) {
+        if (url.includes('/messages/marketplace')) {
           return {
             finalUrl: url,
             html: `<script type="application/json">${JSON.stringify(inboxPayload)}</script>`,

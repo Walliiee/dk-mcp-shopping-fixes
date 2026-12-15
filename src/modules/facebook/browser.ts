@@ -150,6 +150,7 @@ const IDLE_CLOSE_MS = 2 * 60_000;
 const LOGIN_TIMEOUT_MS = 10 * 60_000;
 const MAX_GQL_RESPONSES = 30;
 const MAX_GQL_BYTES = 4_000_000;
+const CHROMIUM_LAUNCH_ARGS = ['--hide-crash-restore-bubble', '--no-first-run', '--no-default-browser-check'];
 
 export function fbProfileDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.DK_FB_PROFILE_DIR?.trim() || join(homedir(), '.config', 'dk-mcp', 'fb-profile');
@@ -226,6 +227,7 @@ export async function loginFacebook(
       headless: false,
       viewport: null,
       locale: 'da-DK',
+      args: CHROMIUM_LAUNCH_ARGS,
     })
     .catch((e: Error) => {
       throw new Error(
@@ -349,11 +351,51 @@ async function extractDomFallbackListings(page: Page): Promise<FbListing[]> {
   return listings;
 }
 
+async function isMarketplaceFolderActive(page: Page): Promise<boolean> {
+  const url = page.url();
+  if (/\/messages\/marketplace(?:\/|$|\?)|\/marketplace\/inbox(?:\/|$|\?)/i.test(url)) {
+    return true;
+  }
+  return await page
+    .evaluate(() => {
+      // Only treat the sidebar as the Marketplace folder when a Marketplace heading sits inside navigation/banner
+      const headings = Array.from(document.querySelectorAll('[role="navigation"] h1, [role="navigation"] h2, [role="banner"] h1'));
+      return headings.some((h) => /^marketplace$/i.test((h.textContent || '').trim()));
+    })
+    .catch(() => false);
+}
+
+async function openMarketplaceFolderIfNeeded(page: Page): Promise<boolean> {
+  if (await isMarketplaceFolderActive(page)) return true;
+  // Click the "Marketplace" folder/tab inside Messenger's left rail if Facebook redirected to main Chats
+  const nav = page.locator('[role="navigation"]');
+  const mpBtn = nav
+    .getByRole('link', { name: /^marketplace$/i })
+    .or(nav.getByRole('button', { name: /^marketplace$/i }))
+    .or(nav.getByRole('tab', { name: /^marketplace$/i }))
+    .or(page.locator('a[href*="/messages/marketplace"]'))
+    .first();
+  if (await mpBtn.isVisible({ timeout: 2_500 }).catch(() => false)) {
+    await mpBtn.click({ timeout: 2_500 }).catch(() => undefined);
+    await page.waitForTimeout(1_500);
+  }
+  return await isMarketplaceFolderActive(page);
+}
+
 async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
+  // Privacy guard: NEVER scrape DOM thread links from the personal Messenger Chats sidebar
+  if (!(await isMarketplaceFolderActive(page))) return [];
+
   const raw = await page
     .evaluate(() => {
+      // Scope strictly to the Marketplace thread list navigation container
+      const navs = Array.from(document.querySelectorAll('[role="navigation"]'));
+      const mpContainer =
+        navs.find((n) => Array.from(n.querySelectorAll('h1, h2')).some((h) => /^marketplace$/i.test((h.textContent || '').trim()))) ??
+        navs.find((n) => n.querySelector('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"]')) ??
+        document;
       const anchors = Array.from(
-        document.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]'),
+        mpContainer.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]'),
       );
       const seen = new Set<string>();
       const out: Array<{ id: string; lines: string[]; unread: boolean }> = [];
@@ -552,6 +594,7 @@ export class FacebookMarketplaceClient {
         headless: !headful,
         locale: 'da-DK',
         viewport: { width: 1280, height: 900 },
+        args: CHROMIUM_LAUNCH_ARGS,
       })
       .catch(async (e: Error) => {
         if (this.exitCleanup) {
@@ -603,7 +646,7 @@ export class FacebookMarketplaceClient {
       pendingReads.push(p);
     };
 
-    const isInboxUrl = /\/marketplace\/inbox/i.test(url);
+    const isInboxUrl = /\/(?:marketplace\/inbox|messages\/marketplace)/i.test(url);
     const isThreadUrl = /\/messages\/(?:e2ee\/)?t\//i.test(url);
 
     page.on('response', onResponse);
@@ -611,15 +654,17 @@ export class FacebookMarketplaceClient {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT_MS });
       await dismissOverlays(page);
       if (isInboxUrl) {
+        await page.waitForTimeout(1_500);
+        await openMarketplaceFolderIfNeeded(page);
         await page
           .waitForSelector('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]', {
-            timeout: 6_000,
+            timeout: 8_000,
           })
           .catch(() => undefined);
-        await page.waitForTimeout(1_200);
+        await page.waitForTimeout(1_500);
       } else if (isThreadUrl) {
         await page
-          .waitForSelector('[role="row"], [data-scope="messages_table"], div[role="textbox"]', { timeout: 6_000 })
+          .waitForSelector('[role="row"], [data-scope="messages_table"], div[role="textbox"]', { timeout: 8_000 })
           .catch(() => undefined);
         await page.waitForTimeout(1_200);
       } else {
@@ -856,6 +901,7 @@ export class FacebookMarketplaceClient {
           headless: false,
           viewport: null,
           locale: 'da-DK',
+          args: CHROMIUM_LAUNCH_ARGS,
         })
         .catch((e: Error) => {
           throw new Error(
@@ -1111,7 +1157,7 @@ export class FacebookMarketplaceClient {
         return { ...hit2.value, cached: true };
       }
 
-      const snap = await this.fetchPage(`${FB_BASE}/marketplace/inbox`, {
+      const snap = await this.fetchPage(`${FB_BASE}/messages/marketplace/`, {
         mode: 'profile',
         headful: opts.headful,
       });

@@ -724,15 +724,23 @@ export function extractMarketplaceThreads(
   const byId = new Map<string, FbInboxThread>();
 
   walkObjects(payloads, (obj) => {
+    const mpData = asRecord(obj.marketplace_thread_data);
+    const isMarketplaceThread =
+      Boolean(mpData) ||
+      (typeof obj.folder === 'string' && /marketplace/i.test(obj.folder)) ||
+      (typeof obj.thread_type === 'string' && /marketplace/i.test(obj.thread_type)) ||
+      (typeof obj.__typename === 'string' && /marketplace/i.test(obj.__typename)) ||
+      obj.is_marketplace_thread === true;
+    if (!isMarketplaceThread) return;
+
     const keyObj = asRecord(obj.thread_key);
     const threadId =
       asString(keyObj?.thread_fbid) ??
       asString(keyObj?.other_user_id) ??
       asString(obj.thread_fbid) ??
-      (obj.marketplace_thread_data ? asString(obj.id) : undefined);
+      asString(obj.id);
     if (!threadId || !/^\d{5,25}$/.test(threadId)) return;
 
-    const mpData = asRecord(obj.marketplace_thread_data);
     const listing = asRecord(mpData?.listing);
     const listingTitle =
       asString(listing?.marketplace_listing_title) ??
