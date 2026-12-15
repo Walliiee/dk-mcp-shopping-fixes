@@ -2130,7 +2130,7 @@ test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN promp
     const env = { DK_FB_PROFILE_DIR: tmpDir };
     const client = new FacebookMarketplaceClient(env, {
       fetchPage: async (url, { mode }) => {
-        if (url.includes('/marketplace/inbox')) {
+        if (url.endsWith('/messages/')) {
           return {
             finalUrl: url,
             html: `<script type="application/json">${JSON.stringify(inboxPayload)}</script>`,
