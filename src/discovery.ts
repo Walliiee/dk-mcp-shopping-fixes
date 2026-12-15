@@ -304,7 +304,7 @@ export function buildLlmsTxt(origin: string, mcpUrl: string, version: string, sk
   return [
     '# DK-MCP',
     '',
-    `> Free, zero-auth Streamable HTTP MCP server for everyday life in Denmark (34 public modules, 65 tools) at \`${mcpUrl}\`, plus a 100% local mode for personal Danish accounts (Bank PSD2, Aula, Holdsport, Nemlig, Theta personal, Oase, DBA selling). Built by Skarnlabs (MIT).`,
+    `> Free, zero-auth Streamable HTTP MCP server for everyday life in Denmark (34 public modules, 65 tools) at \`${mcpUrl}\`, plus a 100% local mode for personal accounts (Bank PSD2, Aula, Holdsport, Nemlig, Theta personal, Oase, Tradera, DBA selling & opt-in local Facebook Marketplace). Built by Skarnlabs (MIT).`,
     '',
     '## Connect Instantly (No Auth, No API Key)',
     '',
@@ -337,7 +337,7 @@ export function buildLlmsTxt(origin: string, mcpUrl: string, version: string, sk
     '',
     '## Local Personal Mode (100% On-Device)',
     '',
-    'For personal accounts (**Bank via Enable Banking PSD2**, **Aula via MitID**, **Holdsport**, **Nemlig.com**, **Theta personal feed/DMs**, **Oase encrypted spaces**, and **DBA selling/messages**), credentials stay encrypted locally:',
+    'For personal accounts (**Bank via Enable Banking PSD2**, **Aula via MitID**, **Holdsport**, **Nemlig.com**, **Theta personal feed/DMs**, **Oase encrypted spaces**, **Tradera REST API v4**, **DBA selling/messages**, and opt-in local **Facebook Marketplace**), credentials and browser profiles stay locally on your device:',
     '',
     '```sh',
     `curl -fsSL ${origin}/install.sh | sh`,

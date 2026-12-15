@@ -4052,5 +4052,15 @@ test('tradera module enforces URL/SSRF guards, auto-skips when unconfigured, con
       err.isRateLimited &&
       !err.message.includes(secretKey),
   );
+
+  // 4. Website (dkmcp.dk) EN + DA local account cards & modals include both Tradera and FB Marketplace
+  const enHtml = renderLandingHtml({ version: '0.2.0', lang: 'en', explicitLang: 'en' });
+  const daHtml = renderLandingHtml({ version: '0.2.0', lang: 'da', explicitLang: 'da' });
+  assert.ok(enHtml.includes('data-service="tradera"') && enHtml.includes('Nordic auctions, Buy Now & sold prices in DKK'));
+  assert.ok(enHtml.includes('data-service="facebook"') && enHtml.includes('FB Marketplace (beta)'));
+  assert.ok(enHtml.includes('tradera_sold_prices') && enHtml.includes('fb_marketplace_search'));
+  assert.ok(daHtml.includes('data-service="tradera"') && daHtml.includes('Nordiske auktioner, Køb Nu & solgte priser i DKK'));
+  assert.ok(daHtml.includes('data-service="facebook"') && daHtml.includes('Lokal browsersøgning, annoncekladder'));
 });
+
 

@@ -368,6 +368,10 @@ interface LandingCopy {
   svcHoldsportDesc: string;
   svcNemligName: string;
   svcNemligDesc: string;
+  svcTraderaName: string;
+  svcTraderaDesc: string;
+  svcFacebookName: string;
+  svcFacebookDesc: string;
   studioKicker: string;
   studioH3: string;
   studioBody: string;
@@ -696,7 +700,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoIdle: 'Pick a prompt above to query live Danish data.',
       demoCalling: 'Fetching',
       servicesH2: '2. Add personal accounts — 100% local',
-      servicesSub: 'Optional: connect Bank, Aula, Holdsport, Nemlig, Theta, Oase, or DBA selling. Everything stays encrypted on your own machine.',
+      servicesSub: 'Optional: connect Bank, Aula, Holdsport, Nemlig, Theta, Oase, Tradera, Facebook Marketplace, or DBA selling. Everything stays on your own machine.',
       pubTag: 'Hosted · 34 modules · 65 tools · 23 flows',
       pubH3: 'Public Danish data',
       pubSub: 'Read-only, stateless, no account needed.',
@@ -711,7 +715,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSuggestDesc: 'Suggest a module or open a PR on GitHub (MIT)',
       svcPrivacyTileName: 'Keychain & privacy',
       svcPrivacyTileDesc: 'AES-256-GCM locally — never touches our server',
-      privTag: 'Local only · 5 private + DBA & Theta',
+      privTag: 'Local only · 7 local + DBA & Theta',
       privH3: 'Personal accounts',
       privSub: 'Encrypted locally. You approve every write.',
       installNoteHtml: 'Installs into <code>~/.dk-mcp</code> and opens the local setup dashboard. Keep it current anytime with <code>dk-mcp update</code>.',
@@ -722,7 +726,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p2Title: 'European infrastructure',
       p2Body: 'Hosted in Europe at dkmcp.dk and open-source (MIT) so anyone can inspect the code or self-host.',
       p3Title: 'Private stays on your machine',
-      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, Oase, and DBA selling never touch our server — encrypted locally in your Keychain with manual approval before every write.',
+      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, Oase, Tradera, Facebook Marketplace, and DBA selling never touch our server — encrypted locally with manual approval before every write.',
       p4Title: 'Continuously verified',
       p4Body: 'All 34 public Danish sources (24 official open APIs + 10 commercial sites) are smoke-tested automatically on a schedule and tracked by tier via /status.json with zero user tracking.',
       verifyChecking: 'Automated source verification active · /status.json',
@@ -890,6 +894,10 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcHoldsportDesc: 'Training, matches, RSVPs & club chat',
       svcNemligName: 'Nemlig.com',
       svcNemligDesc: 'Grocery search, organic filter & basket',
+      svcTraderaName: 'Tradera.com',
+      svcTraderaDesc: 'Nordic auctions, Buy Now & sold prices in DKK',
+      svcFacebookName: 'FB Marketplace (beta)',
+      svcFacebookDesc: 'Local browser search, assisted drafts & Marketplace inbox',
       studioKicker: 'Skarnlabs · Copenhagen',
       studioH3: 'AI systems your team actually runs.',
       studioBody:
@@ -1418,6 +1426,30 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: 'NEMLIG_USERNAME=you@example.dk NEMLIG_PASSWORD=... node dist/index.js status',
           tools: ['nemlig_search', 'nemlig_basket', 'nemlig_add', 'nemlig_set_quantity', 'nemlig_clear'],
+        },
+        tradera: {
+          badge: 'Local · Free REST API v4 Key',
+          title: 'Tradera.com (Nordic Auctions & Sold Prices)',
+          sub: 'Search active auctions and Buy Now listings on Tradera, inspect items, and check real completed sold-price percentiles — automatically converted from SEK to live DKK.',
+          steps: [
+            ['Get a free API key', 'Register a developer app at api.tradera.com to get TRADERA_APP_ID and TRADERA_APP_KEY.'],
+            ['Add to local env', 'Add both variables to mcpServers.dk.env — Tradera auto-loads when configured.'],
+            ['Read-only & DKK-ready', 'Every SEK price is converted via live ECB rates; never places bids automatically.'],
+          ],
+          code: 'TRADERA_APP_ID=1234 TRADERA_APP_KEY=... node dist/index.js tradera-test "Royal Copenhagen"',
+          tools: ['tradera_search', 'tradera_get_listing', 'tradera_sold_prices', 'tradera_categories'],
+        },
+        facebook: {
+          badge: 'Local · Opt-in Browser (Beta)',
+          title: 'Facebook Marketplace (100% Local Browser)',
+          sub: 'Lookup mode searches listings and details in Denmark with zero Facebook login. Optional Full mode adds your own ads, visible-browser draft handoff, and a Marketplace-only inbox.',
+          steps: [
+            ['Opt in locally', 'Set DK_ENABLE_FACEBOOK=1 (or tick facebook in dk-mcp ui). Never hosted on dkmcp.dk.'],
+            ['Lookup mode (no login)', 'Search Danish cities and read full listing details using your local Chromium browser.'],
+            ['Optional Full mode', 'Run "node dist/index.js login facebook" for own ads, assisted drafts (stops before Publish), and Marketplace-only messages (personal chats excluded).'],
+          ],
+          code: 'node dist/index.js fb-test ladcykel --city copenhagen --logged-out',
+          tools: ['fb_marketplace_search', 'fb_marketplace_get_listing', 'fb_marketplace_my_ads', 'fb_marketplace_messages', 'fb_marketplace_thread', 'fb_marketplace_status', 'fb_marketplace_draft_ad', 'fb_marketplace_mark_sold', 'fb_marketplace_reply'],
         },
       },
       workflows: [
@@ -2112,7 +2144,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       demoIdle: 'Vælg et spørgsmål ovenfor for at hente live danske data.',
       demoCalling: 'Henter',
       servicesH2: '2. Tilføj personlige konti — 100 % lokalt',
-      servicesSub: 'Valgfrit: kobl Bank, Aula, Holdsport, Nemlig, Theta, Oase eller DBA-salg på. Alt forbliver krypteret på din egen maskine.',
+      servicesSub: 'Valgfrit: kobl Bank, Aula, Holdsport, Nemlig, Theta, Oase, Tradera, Facebook Marketplace eller DBA-salg på. Alt forbliver på din egen maskine.',
       pubTag: 'Hostet · 34 moduler · 65 værktøjer · 23 flows',
       pubH3: 'Offentlige danske data',
       pubSub: 'Skrivebeskyttet, uden konto og uden cookies.',
@@ -2127,7 +2159,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcSuggestDesc: 'Foreslå et modul eller åbn en PR på GitHub (MIT)',
       svcPrivacyTileName: 'Nøglering & privatliv',
       svcPrivacyTileDesc: 'AES-256-GCM lokalt — rammer aldrig vores server',
-      privTag: 'Kun lokalt · 5 private + DBA & Theta',
+      privTag: 'Kun lokalt · 7 lokale + DBA & Theta',
       privH3: 'Personlige konti',
       privSub: 'Krypteret lokalt. Du godkender hver ændring.',
       installNoteHtml: 'Installerer i <code>~/.dk-mcp</code> og åbner det lokale opsætningspanel. Opdatér når som helst med <code>dk-mcp update</code>.',
@@ -2138,7 +2170,7 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       p2Title: 'Europæisk infrastruktur',
       p2Body: 'Hostet i Europa på dkmcp.dk og udgivet som open-source (MIT), så alle kan gennemgå koden eller selv hoste den.',
       p3Title: 'Privat bliver på din maskine',
-      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personlig, Oase og DBA-salg rammer aldrig vores server — alt krypteres lokalt i din Nøglering med manuel godkendelse før hver ændring.',
+      p3Body: 'Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personlig, Oase, Tradera, Facebook Marketplace og DBA-salg rammer aldrig vores server — alt krypteres lokalt med manuel godkendelse før hver ændring.',
       p4Title: 'Løbende verificeret',
       p4Body: 'Alle 34 offentlige danske datakilder (24 officielle åbne API’er + 10 kommercielle sites) smoke-testes automatisk og følges pr. lag via /status.json uden brugerdata.',
       verifyChecking: 'Automatisk kildeverificering aktiv · /status.json',
@@ -2306,6 +2338,10 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
       svcHoldsportDesc: 'Træning, kampe, til-/afmelding og holdchat',
       svcNemligName: 'Nemlig.com',
       svcNemligDesc: 'Dagligvaresøgning, økologifilter og kurv',
+      svcTraderaName: 'Tradera.com',
+      svcTraderaDesc: 'Nordiske auktioner, Køb Nu & solgte priser i DKK',
+      svcFacebookName: 'FB Marketplace (beta)',
+      svcFacebookDesc: 'Lokal browsersøgning, annoncekladder & Marketplace-indbakke',
       studioKicker: 'Skarnlabs · København',
       studioH3: 'AI-systemer dit team faktisk bruger.',
       studioBody:
@@ -2834,6 +2870,30 @@ export function buildCopy(mcpUrl: string, version: string): Record<UiLang, Landi
           ],
           code: 'NEMLIG_USERNAME=dig@eksempel.dk NEMLIG_PASSWORD=... node dist/index.js status',
           tools: ['nemlig_search', 'nemlig_basket', 'nemlig_add', 'nemlig_set_quantity', 'nemlig_clear'],
+        },
+        tradera: {
+          badge: 'Lokalt · Gratis REST API v4-nøgle',
+          title: 'Tradera.com (Nordiske auktioner & salgspriser)',
+          sub: 'Søg aktive auktioner og Køb Nu-annoncer på Tradera, læs detaljer og tjek faktiske solgte priser (p25/median/p75) — automatisk omregnet fra SEK til DKK.',
+          steps: [
+            ['Hent gratis API-nøgle', 'Opret en developer-app på api.tradera.com for at få TRADERA_APP_ID og TRADERA_APP_KEY.'],
+            ['Tilføj til lokal env', 'Indsæt begge nøgler i mcpServers.dk.env — Tradera indlæses automatisk når nøglen er sat.'],
+            ['Skrivebeskyttet i DKK', 'Alle SEK-priser omregnes med live ECB-kurs; byder aldrig automatisk på auktioner.'],
+          ],
+          code: 'TRADERA_APP_ID=1234 TRADERA_APP_KEY=... node dist/index.js tradera-test "Royal Copenhagen"',
+          tools: ['tradera_search', 'tradera_get_listing', 'tradera_sold_prices', 'tradera_categories'],
+        },
+        facebook: {
+          badge: 'Lokalt · Tilvalgs-browser (Beta)',
+          title: 'Facebook Marketplace (100 % lokal browser)',
+          sub: 'Opslagstilstand søger annoncer og detaljer i Danmark helt uden Facebook-login. Valgfri Fuld tilstand tilføjer egne annoncer, kladder i synlig browser og ren Marketplace-indbakke.',
+          steps: [
+            ['Slå til lokalt', 'Sæt DK_ENABLE_FACEBOOK=1 (eller vælg facebook i dk-mcp ui). Hostes aldrig på dkmcp.dk.'],
+            ['Opslag uden login', 'Søg danske byer og læs annoncetekst og billeder via din egen lokale Chromium-browser.'],
+            ['Valgfri Fuld tilstand', 'Kør "node dist/index.js login facebook" for egne annoncer, kladder (stopper før Udgiv) og Marketplace-beskeder (private chats udelukkes).'],
+          ],
+          code: 'node dist/index.js fb-test ladcykel --city copenhagen --logged-out',
+          tools: ['fb_marketplace_search', 'fb_marketplace_get_listing', 'fb_marketplace_my_ads', 'fb_marketplace_messages', 'fb_marketplace_thread', 'fb_marketplace_status', 'fb_marketplace_draft_ad', 'fb_marketplace_mark_sold', 'fb_marketplace_reply'],
         },
       },
       workflows: [
@@ -3620,7 +3680,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           },
           {
             q: 'Gemmer dkmcp.dk persondata eller cookies?',
-            a: 'Nej. Den hostede server på dkmcp.dk/mcp er 100 % stateless, skrivebeskyttet og uden login, cookies eller brugertracking. Personlige moduler som Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personlig og Oase kører udelukkende lokalt og krypteret på din egen computer.',
+            a: 'Nej. Den hostede server på dkmcp.dk/mcp er 100 % stateless, skrivebeskyttet og uden login, cookies eller brugertracking. Personlige moduler som Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personlig, Oase, Tradera og Facebook Marketplace kører udelukkende lokalt på din egen computer.',
           },
           {
             q: 'Hvilke AI-klienter virker med DK-MCP?',
@@ -3634,7 +3694,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           },
           {
             q: 'Does dkmcp.dk store personal data or use cookies?',
-            a: 'No. The hosted server at dkmcp.dk/mcp is stateless, read-only, and runs with zero login, zero cookies, and zero user tracking. Personal connectors such as Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, and Oase run 100% locally and encrypted on your own machine.',
+            a: 'No. The hosted server at dkmcp.dk/mcp is stateless, read-only, and runs with zero login, zero cookies, and zero user tracking. Personal connectors such as Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, Oase, Tradera, and Facebook Marketplace run 100% locally on your own machine.',
           },
           {
             q: 'Which AI clients work with DK-MCP?',
@@ -3684,7 +3744,7 @@ export function renderLandingPage(opts: RenderLandingOptions): { html: string; s
           'Motorregister (DMR nummerplade), CVR Register & Adressevælger (DAR)',
           'DMI Harmonie Weather, Sea Temp & Pollen/AQI',
           'Retsinformation (Danske Love), Domsdatabasen, Statstidende, EU TED Tenders, Folketinget & Danmarks Statistik',
-          'Local encrypted mode for Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal & Oase',
+          'Local mode for Bank (PSD2), Aula (MitID), Holdsport, Nemlig, Theta personal, Oase, Tradera & opt-in Facebook Marketplace',
         ],
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'DKK' },
@@ -6837,6 +6897,14 @@ ${pubTilesHtml}
               <button class="svc-btn" type="button" data-service="nemlig">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcNemligName">${c.svcNemligName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
                 <span class="svc-desc" data-i18n="svcNemligDesc">${c.svcNemligDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="tradera">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcTraderaName">${c.svcTraderaName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcTraderaDesc">${c.svcTraderaDesc}</span>
+              </button>
+              <button class="svc-btn" type="button" data-service="facebook">
+                <span class="svc-head"><span class="svc-name" data-i18n="svcFacebookName">${c.svcFacebookName}</span><span class="svc-arrow" aria-hidden="true">→</span></span>
+                <span class="svc-desc" data-i18n="svcFacebookDesc">${c.svcFacebookDesc}</span>
               </button>
               <a class="svc-btn svc-meta-tile" href="#privacy">
                 <span class="svc-head"><span class="svc-name" data-i18n="svcPrivacyTileName">${c.svcPrivacyTileName}</span><span class="svc-arrow" aria-hidden="true">↓</span></span>
