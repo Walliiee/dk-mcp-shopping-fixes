@@ -2064,7 +2064,7 @@ test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN promp
     normalizeMessengerThreadUrl('https://www.facebook.com/messages/e2ee/t/999999999999999/?ref=marketplace'),
     {
       threadId: '999999999999999',
-      url: 'https://www.facebook.com/messages/t/999999999999999/',
+      url: 'https://www.facebook.com/messages/e2ee/t/999999999999999/',
     },
   );
   assert.throws(() => normalizeMessengerThreadUrl('https://evil.example/messages/t/888888888888888/'), /non-Facebook/i);

@@ -685,8 +685,12 @@ export function normalizeMessengerThreadUrl(threadIdOrUrl: string): { threadId: 
     return { threadId: raw, url: `${FB_BASE}/messages/t/${raw}/` };
   }
   const u = assertHttpsAllowedHost(raw, FB_HOST_RE, 'Facebook Messages');
+  const e2eeMatch = u.pathname.match(/\/messages\/e2ee\/t\/(\d{5,25})(?:\/|$)/);
+  if (e2eeMatch?.[1]) {
+    return { threadId: e2eeMatch[1], url: `${FB_BASE}/messages/e2ee/t/${e2eeMatch[1]}/` };
+  }
   const m =
-    u.pathname.match(/\/messages\/(?:e2ee\/)?t\/(\d{5,25})(?:\/|$)/) ??
+    u.pathname.match(/\/messages\/t\/(\d{5,25})(?:\/|$)/) ??
     u.pathname.match(/\/marketplace\/inbox\/(\d{5,25})(?:\/|$)/);
   if (!m?.[1]) {
     throw new Error(

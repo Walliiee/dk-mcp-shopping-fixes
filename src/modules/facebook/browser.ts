@@ -389,21 +389,36 @@ async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
 
   const raw = await page
     .evaluate(() => {
+      const hasMpHeading = (el: Element | null) =>
+        Boolean(
+          el &&
+            Array.from(el.querySelectorAll('h1, h2')).some(
+              (h) => !h.closest('[role="banner"]') && /^marketplace$/i.test((h.textContent || '').trim()),
+            ),
+        );
+      const navs = Array.from(document.querySelectorAll('[role="navigation"]')).filter(
+        (n) => !n.closest('[role="banner"]'),
+      );
       const main = document.querySelector('[role="main"]');
-      const navs = Array.from(document.querySelectorAll('[role="navigation"]'));
+      const dedicatedUrl = /\/messages\/marketplace(?:\/|$|\?)|\/marketplace\/inbox(?:\/|$|\?)/i.test(
+        window.location.pathname,
+      );
+      // Prefer the Messenger sidebar that explicitly shows the Marketplace folder heading
       const mpContainer =
-        main ??
-        navs.find((n) => Array.from(n.querySelectorAll('h1, h2')).some((h) => /^marketplace$/i.test((h.textContent || '').trim())));
+        navs.find((n) => hasMpHeading(n)) ??
+        (hasMpHeading(main) ? main : dedicatedUrl ? main : null);
       if (!mpContainer) return [];
       const anchors = Array.from(
         mpContainer.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]'),
       );
       const seen = new Set<string>();
-      const out: Array<{ id: string; lines: string[]; unread: boolean }> = [];
+      const out: Array<{ id: string; isE2ee: boolean; lines: string[]; unread: boolean }> = [];
       for (const a of anchors) {
         const href = a.getAttribute('href') || '';
+        const e2eeMatch = href.match(/\/messages\/e2ee\/t\/(\d{5,25})/);
         const m =
-          href.match(/\/messages\/(?:e2ee\/)?t\/(\d{5,25})/) ??
+          e2eeMatch ??
+          href.match(/\/messages\/t\/(\d{5,25})/) ??
           href.match(/\/marketplace\/inbox\/(\d{5,25})/);
         if (!m || !m[1] || seen.has(m[1])) continue;
         seen.add(m[1]);
@@ -416,7 +431,7 @@ async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
         const aria = (a.getAttribute('aria-label') || '').toLowerCase();
         const hasUnreadDot = Boolean(a.querySelector('[aria-label*="ulæst" i], [aria-label*="unread" i]'));
         const unread = hasUnreadDot || /ulæst|unread/.test(aria);
-        out.push({ id: m[1], lines, unread });
+        out.push({ id: m[1], isE2ee: Boolean(e2eeMatch), lines, unread });
       }
       return out;
     })
@@ -424,7 +439,7 @@ async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
 
   return raw.map((row) => ({
     threadId: row.id,
-    url: `${FB_BASE}/messages/t/${row.id}/`,
+    url: row.isE2ee ? `${FB_BASE}/messages/e2ee/t/${row.id}/` : `${FB_BASE}/messages/t/${row.id}/`,
     title: row.lines[0] ?? `Thread ${row.id}`,
     snippet: row.lines[1],
     timeLabel: row.lines.length > 2 ? row.lines[row.lines.length - 1] : undefined,
@@ -435,11 +450,13 @@ async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
 async function extractDomFallbackMessages(page: Page): Promise<FbThreadMessage[]> {
   const raw = await page
     .evaluate(() => {
+      // Strictly anchor to [role="main"] so we never scrape the left-hand Chats sidebar grid
+      const main = document.querySelector('[role="main"]');
+      if (!main) return [];
       const scope =
-        document.querySelector('[role="grid"][aria-label]') ??
-        document.querySelector('[data-scope="messages_table"]') ??
-        document.querySelector('[role="main"]') ??
-        document.body;
+        main.querySelector('[data-scope="messages_table"]') ??
+        main.querySelector('[role="grid"][aria-label]') ??
+        main;
       const rows = Array.from(scope.querySelectorAll('[role="row"], [data-scope="messages_table"] [dir="auto"]'));
       const seen = new Set<string>();
       const out: Array<{ text: string; sender?: string }> = [];
@@ -1053,6 +1070,7 @@ export class FacebookMarketplaceClient {
 
       const ctx = await this.ensureContext('profile', Boolean(opts.headful));
       const page = await ctx.newPage();
+      await closeExtraBlankTabs(ctx, page);
       try {
         await page.goto(`${FB_BASE}/marketplace/you/selling`, {
           waitUntil: 'domcontentloaded',
@@ -1095,6 +1113,28 @@ export class FacebookMarketplaceClient {
             clickedLabel = (await btn.innerText().catch(() => '')).trim() || action;
             await btn.click({ timeout: 3_000 });
             break;
+          }
+        }
+
+        // Fallback: some layouts tuck "Mark as sold / available" under the card's More options ("...") menu
+        if (!clickedLabel) {
+          for (let depth = 1; depth <= 6; depth++) {
+            const ancestor = itemLink.locator(`xpath=ancestor::div[${depth}]`);
+            const menuBtn = ancestor
+              .locator('[aria-haspopup="menu"], [role="button"][aria-label*="flere" i], [role="button"][aria-label*="more" i]')
+              .first();
+            if (await menuBtn.isVisible({ timeout: 400 }).catch(() => false)) {
+              await menuBtn.click({ timeout: 2_500 }).catch(() => undefined);
+              await page.waitForTimeout(500);
+              const menuItem = page.getByRole('menuitem', { name: buttonPattern }).first();
+              if (await menuItem.isVisible({ timeout: 1_500 }).catch(() => false)) {
+                clickedLabel = (await menuItem.innerText().catch(() => '')).trim() || action;
+                await menuItem.click({ timeout: 3_000 });
+                break;
+              }
+              await page.keyboard.press('Escape').catch(() => undefined);
+              break;
+            }
           }
         }
 

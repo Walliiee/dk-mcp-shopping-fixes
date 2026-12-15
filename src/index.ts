@@ -23,6 +23,8 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (23 Danish mod
                                     test listing your Facebook Marketplace buyer/seller inbox (Full mode)
   dk-mcp fb-thread <threadIdOrUrl> [--headful]
                                     test reading messages in one Marketplace thread (Full mode)
+  dk-mcp fb-mark-sold <idOrUrl> [--available] [--confirm] [--headful]
+                                    preview (or with --confirm, toggle) sold/available on your ad
   dk-mcp status                     show local login & configuration status for all services
   dk-mcp update [--check]           update local DK-MCP install from GitHub and rebuild
   dk-mcp check-live [--modules a,b] run live smoke checks across all 19 public Danish modules
@@ -257,6 +259,34 @@ async function main(args: string[]): Promise<number> {
             .join(' · ');
           process.stdout.write(`- ${prefix ? `[${prefix}] ` : ''}${m.text}\n`);
         }
+        return 0;
+      } finally {
+        await client.close();
+      }
+    }
+
+    case 'fb-mark-sold': {
+      const targetArg = rest.find((a) => !a.startsWith('--'));
+      if (!targetArg) {
+        process.stderr.write('Usage: dk-mcp fb-mark-sold <idOrUrl> [--available] [--confirm] [--headful]\n');
+        return 2;
+      }
+      const { normalizeMarketplaceItemUrl } = await import('./modules/facebook/parser.js');
+      const { id, url } = normalizeMarketplaceItemUrl(targetArg);
+      const action = rest.includes('--available') ? 'mark_available' : 'mark_sold';
+      const confirm = rest.includes('--confirm');
+      const headful = rest.includes('--headful');
+      if (!confirm) {
+        process.stdout.write(
+          `PREVIEW (nothing changed): would ${action === 'mark_sold' ? 'mark as SOLD' : 'mark as AVAILABLE'} listing ${id}\nURL: ${url}\nRe-run with --confirm to execute.\n`,
+        );
+        return 0;
+      }
+      const { FacebookMarketplaceClient } = await import('./modules/facebook/browser.js');
+      const client = new FacebookMarketplaceClient();
+      try {
+        const res = await client.markSold(id, action, { headful });
+        process.stdout.write(`Done: clicked "${res.buttonClicked}" (${res.action}) on listing ${res.id}\nURL: ${res.url}\n`);
         return 0;
       } finally {
         await client.close();

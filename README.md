@@ -36,6 +36,7 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 | **`aula`** | Danish school & daycare (MitID without browser): today's digest, merged weekplans (EasyIQ, Meebook, Min Uddannelse), calendar, invitations, messages, sick/pickup | — | Full (16 tools) |
 | **`holdsport`** | Danish sports clubs: teams, activities, RSVPs (Tilmeld / Afmeld), message center & team chat (never marks read) | — | Full (6 tools) |
 | **`nemlig`** | Nemlig.com grocery search (with organic filter) & basket management — checkout always stays with you on nemlig.com | — | Full (5 tools) |
+| **`facebook`** *(experimental, opt-in)* | **Facebook Marketplace (100% local browser)**: *Lookup mode* (zero login) search & full listing details + *Full mode* (`dk-mcp login facebook`) own ads, assisted visible-browser ad drafting (stops before Publish), mark sold/available & Marketplace-only inbox (personal chats excluded) | — | Opt-in local (6 read + 3 write tools) |
 
 Plus cross-service **`dk_status`** and the **`dk_week_overview`** prompt!
 
@@ -90,6 +91,11 @@ node dist/index.js login dba
 
 # Aula (MitID QR / code token in terminal, no browser needed)
 AULA_MITID_USERNAME=<your-mitid-id> node dist/index.js login aula
+
+# Facebook Marketplace (optional, 100% local — Lookup search works with zero login)
+node dist/index.js fb-test ladcykel --city copenhagen --logged-out
+# Optional Full mode (own ads, assisted ad drafts, Marketplace-only inbox):
+node dist/index.js login facebook
 
 # Check everything at once
 node dist/index.js status
@@ -187,9 +193,11 @@ All 19 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,hav,luft,bolig,bil,tilbud,love,svoemmehal` |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,hav,luft,bolig,bil,tilbud,love,svoemmehal` (add `facebook` to opt in) |
+| `DK_ENABLE_FACEBOOK` | off | `1` enables the experimental local-only `facebook` Marketplace module alongside `DK_SERVICES=all` (never hosted on `dkmcp.dk`) |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
-| `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` | off | Per-service write toggles |
+| `DBA_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` / `FACEBOOK_ENABLE_WRITE` | off | Per-service write toggles |
+| `DK_FB_BROWSER` / `DK_FB_PROFILE_DIR` | auto / `~/.config/dk-mcp/fb-profile` | Optional custom Chromium browser path and persistent profile folder for local Facebook Marketplace |
 | `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` | | Holdsport login (local only) |
 | `NEMLIG_USERNAME` / `NEMLIG_PASSWORD` | | Nemlig.com login (local only) |
 | `DK_ADRESSEVAELGER_TOKEN` | `adressevaelger123` | Klimadatastyrelsen Adressevælger token |
