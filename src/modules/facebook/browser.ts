@@ -383,17 +383,17 @@ async function openMarketplaceFolderIfNeeded(page: Page): Promise<boolean> {
 }
 
 async function extractDomFallbackThreads(page: Page): Promise<FbInboxThread[]> {
-  // Privacy guard: NEVER scrape DOM thread links from the personal Messenger Chats sidebar
+  // Privacy guard: NEVER scrape DOM thread links outside the dedicated Marketplace inbox view
   if (!(await isMarketplaceFolderActive(page))) return [];
 
   const raw = await page
     .evaluate(() => {
-      // Scope strictly to the Marketplace thread list navigation container
+      const main = document.querySelector('[role="main"]');
       const navs = Array.from(document.querySelectorAll('[role="navigation"]'));
       const mpContainer =
-        navs.find((n) => Array.from(n.querySelectorAll('h1, h2')).some((h) => /^marketplace$/i.test((h.textContent || '').trim()))) ??
-        navs.find((n) => n.querySelector('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"]')) ??
-        document;
+        main ??
+        navs.find((n) => Array.from(n.querySelectorAll('h1, h2')).some((h) => /^marketplace$/i.test((h.textContent || '').trim())));
+      if (!mpContainer) return [];
       const anchors = Array.from(
         mpContainer.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"], a[href*="/marketplace/inbox/"]'),
       );
@@ -1157,7 +1157,7 @@ export class FacebookMarketplaceClient {
         return { ...hit2.value, cached: true };
       }
 
-      const snap = await this.fetchPage(`${FB_BASE}/messages/marketplace/`, {
+      const snap = await this.fetchPage(`${FB_BASE}/marketplace/inbox/`, {
         mode: 'profile',
         headful: opts.headful,
       });
