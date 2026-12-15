@@ -99,6 +99,7 @@ export async function runSetup(opts: {
   if (opts.services.includes('aula')) log('  Aula:      AULA_MITID_USERNAME=<id> dk-mcp login aula');
   if (opts.services.includes('holdsport')) log('  Holdsport: add HOLDSPORT_USER & HOLDSPORT_PASSWORD to mcpServers.dk.env');
   if (opts.services.includes('nemlig')) log('  Nemlig:    add NEMLIG_USERNAME & NEMLIG_PASSWORD to mcpServers.dk.env');
+  if (opts.services.includes('tradera')) log('  Tradera:   add TRADERA_APP_ID & TRADERA_APP_KEY (free at https://api.tradera.com/)');
   if (opts.services.includes('facebook')) {
     log('  Facebook:  experimental local browser (works logged-out if allowed, or run `dk-mcp login facebook`)');
   }

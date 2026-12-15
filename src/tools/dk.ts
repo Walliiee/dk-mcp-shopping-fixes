@@ -17,6 +17,7 @@ import { loadBankVault } from '../modules/bank/store.js';
 import { getFbProfileInfo, resolveFbBrowser } from '../modules/facebook/browser.js';
 import { loadOaseVault } from '../modules/oase/store.js';
 import { loadThetaSession } from '../modules/theta/store.js';
+import { isTraderaConfigured } from '../modules/tradera/client.js';
 import { checkLatestPublicVersion, compareSemver } from '../update.js';
 import { VERSION } from '../version.js';
 
@@ -51,7 +52,7 @@ export function registerDkTools(
     {
       title: 'DK-MCP status across all Danish services',
       description:
-        'Overview of which Danish services are enabled in DK-MCP (all 39 Danish modules + optional local experimental Facebook Marketplace), which personal accounts have credentials configured locally (unconfigured personal tools are auto-skipped to save AI context tokens), and which have write tools enabled.',
+        'Overview of which Danish services are enabled in DK-MCP (all 40 modules + optional local experimental Facebook Marketplace), which personal accounts have credentials configured locally (unconfigured personal tools are auto-skipped to save AI context tokens), and which have write tools enabled.',
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -87,6 +88,11 @@ export function registerDkTools(
             auth = v?.refreshToken
               ? `Promise session saved (${joined} joined oase${joined === 1 ? '' : 's'}, encrypted locally)`
               : 'not logged in (run `dk-mcp login oase`)';
+          } else if (svc === 'tradera') {
+            const has = isTraderaConfigured(env);
+            auth = has
+              ? `read-only REST API v4 configured (App ID ${env.TRADERA_APP_ID})`
+              : 'not configured (free key at https://api.tradera.com/ -> set TRADERA_APP_ID + TRADERA_APP_KEY)';
           } else if (svc === 'bank') {
             const v = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
             auth = v.sessions.length

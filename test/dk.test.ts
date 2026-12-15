@@ -71,6 +71,15 @@ import { registerLuftTools } from '../src/modules/luft/tools.js';
 import { NemligClient } from '../src/modules/nemlig/client.js';
 import { TilbudClient } from '../src/modules/tilbud/client.js';
 import {
+  computePriceStats,
+  normalizeTraderaTimestamp,
+  parseTraderaItemId,
+  stripTraderaHtml,
+  TraderaApiError,
+  TraderaClient,
+} from '../src/modules/tradera/client.js';
+import { registerTraderaTools } from '../src/modules/tradera/tools.js';
+import {
   parseAlgoliaKeyExpiryMs,
   parsePrisjagtProductId,
   parseUcpMcpPayload,
@@ -101,7 +110,7 @@ import { createLocalSetupApp } from '../src/ui/local-setup.js';
 
 test('config parses enabled services and write flags', () => {
   const all = parseEnabledServices(undefined);
-  assert.equal(all.size, 39);
+  assert.equal(all.size, 40);
   const sub = parseEnabledServices(
     'dba, bank, elpriser, cvr, dr, rema, bolig, bil, tilbud, love, svoemmehal, priser, udinaturen, findsmiley, affald',
   );
@@ -336,6 +345,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.match(data.services.find((s) => s.name === 'findsmiley')!.detail, /Public · Danish Food Safety Smiley/);
     assert.match(data.services.find((s) => s.name === 'theta')!.detail, /dk-mcp login theta|Encrypted session saved/);
     assert.match(data.services.find((s) => s.name === 'oase')!.detail, /dk-mcp login oase|Promise session saved/);
+    assert.match(data.services.find((s) => s.name === 'tradera')!.detail, /TRADERA_APP_ID|REST API v4 configured/);
     assert.match(data.services.find((s) => s.name === 'facebook')!.detail, /Experimental · (Lookup|Full mode) ready/);
 
     const stDa = await fetch(`http://127.0.0.1:${port}/api/status?lang=da`);
@@ -348,6 +358,7 @@ test('local setup UI serves Skarnlabs dashboard and status JSON on loopback', as
     assert.match(dataDa.services.find((s) => s.name === 'findsmiley')!.detail, /Offentlig · Fødevarestyrelsen/);
     assert.match(dataDa.services.find((s) => s.name === 'theta')!.detail, /Offentlig klar|Krypteret session gemt/);
     assert.match(dataDa.services.find((s) => s.name === 'oase')!.detail, /Kør `dk-mcp login oase`|Promise-session gemt/);
+    assert.match(dataDa.services.find((s) => s.name === 'tradera')!.detail, /TRADERA_APP_ID|REST API v4 konfigureret/);
     assert.match(dataDa.services.find((s) => s.name === 'facebook')!.detail, /Eksperimentel · (Opslag|Fuld tilstand) klar/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -3812,3 +3823,234 @@ test('Facebook Marketplace inbox parses threads/messages, detects E2EE PIN promp
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('tradera module enforces URL/SSRF guards, auto-skips when unconfigured, converts SEK->DKK, and handles all 4 v4 endpoints', async () => {
+  // 1. Parsers & SSRF guards
+  assert.equal(parseTraderaItemId(567890), 567890);
+  assert.equal(parseTraderaItemId('567890'), 567890);
+  assert.equal(
+    parseTraderaItemId('https://www.tradera.com/item/302424/6543210/royal-copenhagen-vase'),
+    6543210,
+  );
+  assert.equal(parseTraderaItemId('https://www.tradera.com/item/7778889'), 7778889);
+  assert.throws(() => parseTraderaItemId('https://evil.example/item/6543210'), /non-Tradera/i);
+  assert.throws(() => parseTraderaItemId('http://www.tradera.com/item/6543210'), /HTTPS/i);
+
+  assert.equal(stripTraderaHtml('<p>Fin <b>vas</b><br/>Skick: bra<script>alert(1)</script></p>'), 'Fin vas\nSkick: bra');
+  assert.equal(normalizeTraderaTimestamp('2026-12-10T19:30:00+01:00'), '2026-12-10T19:30:00+01:00');
+  assert.equal(normalizeTraderaTimestamp('2026-08-25T11:42:56.32'), '2026-08-25 11:42 SE');
+
+  const stats = computePriceStats([500, 1000, 1200, 1500, 2000]);
+  assert.deepEqual(stats, { count: 5, minSek: 500, p25Sek: 1000, medianSek: 1200, p75Sek: 1500, maxSek: 2000 });
+
+  // 2. Config isolation: read-only, never public, auto-skipped locally unless TRADERA_APP_ID + TRADERA_APP_KEY set
+  assert.equal(isPersonalServiceConfigured('tradera', {}), false);
+  assert.equal(isPersonalServiceConfigured('tradera', { TRADERA_APP_ID: '1234', TRADERA_APP_KEY: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }), true);
+  assert.equal(isWriteEnabled('tradera', { DK_ENABLE_WRITE: '1' }), false);
+
+  const pubTools = await listPublicToolNames();
+  assert.ok(pubTools.every((t) => !t.startsWith('tradera_')), 'tradera must never register on public server');
+
+  async function listTraderaTools(env: NodeJS.ProcessEnv): Promise<string[]> {
+    const server = createServer({ env });
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    await server.connect(s);
+    const client = new Client({ name: 'test-tradera-tools', version: '0.0.0' });
+    await client.connect(c);
+    try {
+      const { tools } = await client.listTools();
+      return tools
+        .filter((t) => t.name.startsWith('tradera_'))
+        .map((t) => t.name)
+        .sort();
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  }
+
+  assert.deepEqual(await listTraderaTools({}), [], 'unconfigured tradera must auto-skip locally');
+  assert.deepEqual(
+    await listTraderaTools({ TRADERA_APP_ID: '1234', TRADERA_APP_KEY: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }),
+    ['tradera_categories', 'tradera_get_listing', 'tradera_search', 'tradera_sold_prices'],
+  );
+
+  // 3. Full mocked REST v4 client + SEK->DKK ValutaClient + header + caching + secret-safe error checks
+  const seenHeaders: Array<{ url: string; method: string; appId: string | null; appKey: string | null }> = [];
+  let searchHits = 0;
+  const mockTraderaFetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    const headers = new Headers(init?.headers);
+    seenHeaders.push({
+      url,
+      method: init?.method ?? 'GET',
+      appId: headers.get('x-app-id'),
+      appKey: headers.get('x-app-key'),
+    });
+
+    if (url.includes('/v4/search/advanced')) {
+      searchHits++;
+      return new Response(
+        JSON.stringify({
+          totalNumberOfItems: 2,
+          totalNumberOfPages: 1,
+          items: [
+            {
+              id: 6543210,
+              shortDescription: 'Royal Copenhagen Musselmalet Vase',
+              itemUrl: 'https://www.tradera.com/item/302424/6543210/royal-copenhagen-vase',
+              itemType: 'AuctionWithBuyItNow',
+              maxBid: 1000,
+              maxBidSpecified: true,
+              buyItNowPrice: 1500,
+              buyItNowPriceSpecified: true,
+              totalBids: 4,
+              endDate: '2026-12-20T18:00:00+01:00',
+              sellerAlias: 'nordic_vintage',
+            },
+            {
+              id: 6543211,
+              shortDescription: 'Royal Copenhagen Kop',
+              itemType: 'Auction',
+              maxBid: 999999,
+              maxBidSpecified: false,
+              nextBid: 200,
+              nextBidSpecified: true,
+              endDate: '2026-12-21T12:00:00',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (url.endsWith('/v4/items/6543210')) {
+      return new Response(
+        JSON.stringify({
+          id: 6543210,
+          shortDescription: 'Royal Copenhagen Musselmalet Vase',
+          longDescription: '<p>Hel og fin <b>1. sortering</b></p>',
+          categoryId: 302424,
+          itemType: 'AuctionWithBuyItNow',
+          maxBid: 1000,
+          maxBidSpecified: true,
+          buyItNowPrice: 1500,
+          buyItNowPriceSpecified: true,
+          totalBids: 4,
+          endDate: '2026-12-20T18:00:00+01:00',
+          seller: { id: 42, alias: 'nordic_vintage', totalRating: 488, city: 'Malmö' },
+          attributeValues: { terms: [{ id: 1, name: 'Skick', values: ['Mycket gott skick'] }] },
+          shippingOptions: [{ shippingProductName: 'PostNord', cost: 120 }],
+          imageLinks: ['https://img.tradera.net/images/1.jpg'],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (url.includes('/v4/pricing/sold-items')) {
+      return new Response(
+        JSON.stringify({
+          items: [
+            { itemId: 111, title: 'Royal Copenhagen Vase #1', finalPrice: 800, bidCount: 5, endDate: '2026-11-10T12:00:00+01:00' },
+            { itemId: 112, title: 'Royal Copenhagen Vase #2', finalPrice: 1000, bidCount: 8, endDate: '2026-11-20T12:00:00+01:00' },
+            { itemId: 113, title: 'Royal Copenhagen Vase #3', finalPrice: 1200, bidCount: 11, endDate: '2026-12-01T12:00:00+01:00' },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (url.includes('/v4/pricing/suggestion')) {
+      return new Response(
+        JSON.stringify({ suggestedPrice: 1050, minPrice: 850, maxPrice: 1300 }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (url.endsWith('/v4/categories')) {
+      return new Response(
+        JSON.stringify([
+          {
+            id: 20,
+            name: 'Hem & Hushåll',
+            childCategories: [{ id: 302424, name: 'Porslin & Keramik', childCategories: [] }],
+          },
+        ]),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    return new Response(JSON.stringify({ error: { code: 'NotFound', message: 'No match' } }), { status: 404 });
+  }) as unknown as typeof fetch;
+
+  const mockValuta = new ValutaClient(
+    (async () =>
+      new Response(JSON.stringify({ date: '2026-12-15', base: 'SEK', rates: { DKK: 0.65 } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as unknown as typeof fetch,
+  );
+
+  const secretKey = '11111111-2222-3333-4444-555555555555';
+  const tradera = new TraderaClient({ appId: 1234, appKey: secretKey, fetchImpl: mockTraderaFetch });
+
+  const searchOut = await callSingleTool(
+    (s) => registerTraderaTools(s, tradera, mockValuta),
+    'tradera_search',
+    { query: 'Royal Copenhagen', maxPriceSek: 2000, itemType: 'buy_now' },
+  );
+  assert.match(searchOut, /Royal Copenhagen Musselmalet Vase/);
+  assert.match(searchOut, /1\.000 SEK \(~650 kr\.\)/);
+  assert.match(searchOut, /Buy Now: 1\.500 SEK \(~975 kr\.\)/);
+  assert.ok(!searchOut.includes('999.999'), 'maxBidSpecified=false must suppress meaningless maxBid');
+  assert.match(searchOut, /From: 200 SEK \(~130 kr\.\)/);
+  assert.equal(seenHeaders[0]!.appId, '1234');
+  assert.equal(seenHeaders[0]!.appKey, secretKey);
+
+  // Cache hit check on identical search
+  await tradera.search({ query: 'Royal Copenhagen', maxPriceSek: 2000, itemType: 'buy_now', limit: 15, page: 1, sort: 'relevance', condition: 'all' });
+  assert.equal(searchHits, 1, 'identical Tradera search should hit cache');
+
+  const itemOut = await callSingleTool(
+    (s) => registerTraderaTools(s, tradera, mockValuta),
+    'tradera_get_listing',
+    { idOrUrl: 'https://www.tradera.com/item/302424/6543210/royal-copenhagen-vase' },
+  );
+  assert.match(itemOut, /# Royal Copenhagen Musselmalet Vase/);
+  assert.match(itemOut, /Mycket gott skick/);
+  assert.match(itemOut, /PostNord \(120 SEK \(~78 kr\.\)\)/);
+  assert.match(itemOut, /Hel og fin 1\. sortering/);
+
+  const soldOut = await callSingleTool(
+    (s) => registerTraderaTools(s, tradera, mockValuta),
+    'tradera_sold_prices',
+    { query: 'Royal Copenhagen', categoryId: 302424, includeSuggestion: true },
+  );
+  assert.match(soldOut, /Median: 1\.000 SEK \(~650 kr\.\)/);
+  assert.match(soldOut, /Tradera official suggestion: 1\.050 SEK/);
+
+  const catOut = await callSingleTool(
+    (s) => registerTraderaTools(s, tradera, mockValuta),
+    'tradera_categories',
+    { query: 'porslin' },
+  );
+  assert.match(catOut, /\[302424\] Hem & Hushåll > Porslin & Keramik \(leaf\)/);
+
+  // 429 & 401 errors must never leak appKey
+  const errClient = new TraderaClient({
+    appId: 1234,
+    appKey: secretKey,
+    fetchImpl: (async () =>
+      new Response(JSON.stringify({ error: { code: 'TooManyRequests', message: 'Quota exceeded' } }), {
+        status: 429,
+      })) as unknown as typeof fetch,
+  });
+  await assert.rejects(
+    () => errClient.getItem(123456),
+    (err: unknown) =>
+      err instanceof TraderaApiError &&
+      err.isRateLimited &&
+      !err.message.includes(secretKey),
+  );
+});
+

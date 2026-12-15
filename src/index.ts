@@ -4,7 +4,7 @@
 import { ALL_SERVICES, parseEnabledServices, PUBLIC_BUNDLES, PUBLIC_SERVICES, resolvePublicBundle, ServiceName } from './core/config.js';
 import { runStdio } from './server.js';
 
-const HELP = `dk-mcp: One MCP server for everyday life in Denmark (39 Danish modules + experimental local FB Marketplace)
+const HELP = `dk-mcp: One MCP server for everyday life in Denmark (40 modules + experimental local FB Marketplace)
 
   dk-mcp                            run the local MCP server on stdio
   dk-mcp ui [--port 4317]           open the local Skarnlabs setup & bank connection UI (127.0.0.1)
@@ -15,6 +15,8 @@ const HELP = `dk-mcp: One MCP server for everyday life in Denmark (39 Danish mod
                                     log in locally (DBA, Aula MitID, Theta, Oase, or FB Full mode profile)
   dk-mcp logout <dba|aula|bank|theta|oase|facebook>
                                     delete saved encrypted session/tokens or local FB profile
+  dk-mcp tradera-test <query> [--limit 10]
+                                    test Tradera REST API v4 search directly (needs TRADERA_APP_ID & TRADERA_APP_KEY)
   dk-mcp fb-test <query> [--city copenhagen] [--logged-out] [--headful]
                                     test local Facebook Marketplace lookup search directly
   dk-mcp fb-my-ads [--status all|active|sold] [--headful]
@@ -127,6 +129,34 @@ async function main(args: string[]): Promise<number> {
       }
       const ok = report.summary.failed === 0 && (!remote || remote.ok);
       return ok ? 0 : 1;
+    }
+
+    case 'tradera-test': {
+      const query = rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--limit' && rest[i - 1] !== '--category');
+      if (!query) {
+        process.stderr.write('Usage: dk-mcp tradera-test <query> [--limit 10] [--category ID]\n');
+        return 2;
+      }
+      const { TraderaClient } = await import('./modules/tradera/client.js');
+      const limitArg = flagValue(rest, '--limit');
+      const catArg = flagValue(rest, '--category');
+      const client = new TraderaClient();
+      const res = await client.search({
+        query,
+        categoryId: catArg ? Number(catArg) : undefined,
+        limit: limitArg ? Number(limitArg) : 10,
+      });
+      process.stdout.write(`Tradera.com "${query}" -> ${res.items.length} of ${res.totalItems} listing(s)\n\n`);
+      for (const item of res.items) {
+        const price =
+          item.buyItNowSek !== undefined
+            ? `Buy Now ${item.buyItNowSek} SEK`
+            : item.maxBidSek !== undefined
+              ? `Bid ${item.maxBidSek} SEK`
+              : '?';
+        process.stdout.write(`- ${item.title} | ${price}${item.endDate ? ` | Ends ${item.endDate}` : ''}\n  ${item.url}\n`);
+      }
+      return 0;
     }
 
     case 'fb-test': {
@@ -395,6 +425,7 @@ async function main(args: string[]): Promise<number> {
       const { loadThetaSession } = await import('./modules/theta/store.js');
       const { loadOaseVault } = await import('./modules/oase/store.js');
       const { getFbProfileInfo } = await import('./modules/facebook/browser.js');
+      const { isTraderaConfigured } = await import('./modules/tradera/client.js');
       const enabled = parseEnabledServices(process.env.DK_SERVICES, process.env);
       const dba = await loadSession().catch(() => undefined);
       const aula = await loadRecord().catch(() => undefined);
@@ -402,6 +433,7 @@ async function main(args: string[]): Promise<number> {
       const theta = await loadThetaSession().catch(() => undefined);
       const oase = await loadOaseVault().catch(() => undefined);
       const fb = await getFbProfileInfo().catch(() => undefined);
+      const traderaOk = isTraderaConfigured(process.env);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
       const oaseJoined = oase ? Object.keys(oase.oases).length : 0;
@@ -410,6 +442,7 @@ async function main(args: string[]): Promise<number> {
         `  dba:       ${dba ? 'session saved (encrypted)' : 'not logged in (`dk-mcp login dba`)'}`,
         `  theta:     ${theta ? `session saved (${theta.userName || theta.email || 'encrypted'})` : 'public ready; not logged in locally (`dk-mcp login theta`)'}`,
         `  oase:      ${oase?.refreshToken ? `Promise session saved (${oaseJoined} oase${oaseJoined === 1 ? '' : 's'})` : 'not logged in (`dk-mcp login oase`)'}`,
+        `  tradera:   ${traderaOk ? `REST API v4 configured (App ID ${process.env.TRADERA_APP_ID})` : 'not configured (free key at https://api.tradera.com/ -> TRADERA_APP_ID / TRADERA_APP_KEY)'}`,
         `  bank:      ${bank.sessions.length ? `connected (${bank.sessions.map((s) => s.bankName).join(', ')})` : 'not connected (`dk-mcp ui`)'}`,
         `  aula:      ${aula ? 'MitID tokens saved (encrypted)' : 'not logged in (`dk-mcp login aula`)'}`,
         `  holdsport: ${hs ? 'env configured' : 'not configured (HOLDSPORT_USER / HOLDSPORT_PASSWORD)'}`,

@@ -10,13 +10,14 @@ Connect your AI assistant to the Danish services you actually use every week, wi
 
 ---
 
-## Services included (39 modules)
+## Services included (40 modules + opt-in local Facebook Marketplace)
 
 | Module | What it does | Public Hosted (`dkmcp.dk`) | Local (`dk-mcp`) |
 | --- | --- | :---: | :---: |
 | **`dba`** | Search DBA.dk, listing details, filters, fair price checks + *local:* manage ads, draft/publish with photos, triage & reply to buyer messages | Read-only (4 tools) | Full (15 tools + 2 prompts) |
 | **`theta`** | **Theta (`app.theta.dk`)**: nonprofit Danish community platform — search & browse public groups (incl. nearby), posts, comments, events & Theta news + *local:* home feed, private groups, DMs, notifications, preview-gated posting, comments, reactions & event RSVPs | Read-only (4 tools) | Full (10 tools) |
 | **`oase`** | **Oase (`oase.app`)**: Danish encrypted community spaces (Promise login + per-oase AES-256-GCM KMS keys) — read & decrypt group chat, reply threads, feed posts (`opslag`) & media attachments + preview-gated messaging, posting, reactions, edits & invite joins | — | Full (9 tools) |
+| **`tradera`** | **Tradera.com** (official REST API v4, BYO free key): search Nordic auctions & Buy Now listings, full item details, category search & completed sold-price percentiles (`p25`/`median`/`p75`) with automatic live SEK → DKK conversion | — | Read-only (4 tools) |
 | **`guloggratis`** | Search GulogGratis.dk second-hand listings & full listing details to cross-shop alongside DBA | Full (2 tools) | Full (2 tools) |
 | **`priser`** | **Danske Priser**: live Danish retail & electronics price comparison across **Prisjagt.dk** (100+ shops incl. **Proshop**, CompuMail, Føniks, CDON), **Komplett.dk** (official UCP catalog), **Elgiganten.dk**, and **Power.dk** | Full (3 tools) | Full (3 tools) |
 | **`bolig`** | **Boligsiden.dk, Byggegrunde, BBR, Lejebolig.dk & Realkredit**: search homes & building plots (`helårsgrund`/`fritidsgrund`, `lotAreaMin/Max`), BBR facts, past sales, postcode rent medians & listing details (`kr./m²`), & live Danish mortgage rates (Fastforrentet, F-kort, F3, F5 + monthly payment estimates) | Full (4 tools) | Full (4 tools) |
@@ -242,13 +243,14 @@ All 34 public sources are also verified automatically every week via GitHub Acti
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,theta,oase,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` (add `facebook` to opt in; by default unconfigured personal modules are auto-skipped locally) |
+| `DK_SERVICES` | `all` | Comma-separated modules: `dba,bank,aula,holdsport,nemlig,theta,oase,tradera,elpriser,cvr,adresser,vejr,dr,folketinget,dst,valuta,kalender,rema,guloggratis,priser,hav,luft,bolig,bil,tilbud,love,svoemmehal,udinaturen,arter,havne,broer,findsmiley,domme,statstidende,energi,medicin,bibliotek,udbud,auktioner,affald` (add `facebook` to opt in; by default unconfigured personal modules are auto-skipped locally) |
 | `DK_ENABLE_FACEBOOK` | off | `1` enables the experimental local-only `facebook` Marketplace module alongside `DK_SERVICES=all` (never hosted on `dkmcp.dk`) |
 | `DK_MODE` | `full` | Set `compact` to expose only the 2-tool router (`dk_find_tool` + `dk_call`, ~430 tokens) locally |
 | `DK_INCLUDE_UNCONFIGURED` | off | `1` registers personal module tools locally even before credentials/sessions are configured |
 | `DK_ENABLE_WRITE` | off | `1` enables write tools across all enabled services (all preview/confirm first) |
 | `DBA_ENABLE_WRITE` / `THETA_ENABLE_WRITE` / `OASE_ENABLE_WRITE` / `AULA_ENABLE_WRITE` / `HOLDSPORT_ENABLE_WRITE` / `NEMLIG_ENABLE_WRITE` / `FACEBOOK_ENABLE_WRITE` | off | Per-service write toggles |
 | `DK_FB_BROWSER` / `DK_FB_PROFILE_DIR` | auto / `~/.config/dk-mcp/fb-profile` | Optional custom Chromium browser path and persistent profile folder for local Facebook Marketplace |
+| `TRADERA_APP_ID` / `TRADERA_APP_KEY` | | Free Tradera Developer REST API v4 credentials from `https://api.tradera.com/` (local read-only, live SEK→DKK) |
 | `THETA_TOKEN` | | Optional Theta bearer token override (local only; preferred: `dk-mcp login theta`) |
 | `OASE_TRANSLOADIT_KEY` / `OASE_TRANSLOADIT_TEMPLATE` | | Optional Transloadit upload keys for sending encrypted Oase attachments |
 | `HOLDSPORT_USER` / `HOLDSPORT_PASSWORD` | | Holdsport login (local only) |

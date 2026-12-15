@@ -14,6 +14,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { isOaseConfigured } from '../modules/oase/store.js';
 import { isThetaSessionConfigured } from '../modules/theta/store.js';
+import { isTraderaConfigured } from '../modules/tradera/client.js';
 
 export const DEFAULT_SERVICES = [
   'dba',
@@ -23,6 +24,7 @@ export const DEFAULT_SERVICES = [
   'nemlig',
   'theta',
   'oase',
+  'tradera',
   'elpriser',
   'cvr',
   'adresser',
@@ -101,7 +103,7 @@ export const PUBLIC_SERVICES = [
 ] as const;
 export type PublicServiceName = (typeof PUBLIC_SERVICES)[number];
 
-export const PERSONAL_SERVICES = ['bank', 'aula', 'holdsport', 'nemlig', 'oase'] as const;
+export const PERSONAL_SERVICES = ['bank', 'aula', 'holdsport', 'nemlig', 'oase', 'tradera'] as const;
 export type PersonalServiceName = (typeof PERSONAL_SERVICES)[number];
 export type PersonalAccountService = 'dba' | 'theta' | PersonalServiceName;
 
@@ -198,7 +200,7 @@ export function parsePublicSelection(opts: { servicesRaw?: string; bundleRaw?: s
       }
       if (invalid.length > 0) {
         const personalHint = invalid.some((x) => (PERSONAL_SERVICES as readonly string[]).includes(x))
-          ? ' Personal modules (bank, aula, holdsport, nemlig, oase) run 100% locally via stdio, never over public HTTP.'
+          ? ' Personal modules (bank, aula, holdsport, nemlig, oase, tradera) run 100% locally via stdio, never over public HTTP.'
           : '';
         return {
           ok: false,
@@ -271,6 +273,8 @@ export function isPersonalServiceConfigured(service: PersonalAccountService, env
       return isThetaSessionConfigured(env);
     case 'oase':
       return isOaseConfigured(env);
+    case 'tradera':
+      return isTraderaConfigured(env);
     case 'bank': {
       const dir = env.DK_MCP_DIR || join(home, '.config', 'dk-mcp');
       if (existsSync(join(dir, 'bank.enc'))) return true;
@@ -332,6 +336,7 @@ export function parseHoldsportWriteSetting(value: string | undefined): {
 export function isWriteEnabled(service: ServiceName, env: NodeJS.ProcessEnv = process.env): boolean {
   if (
     service === 'bank' ||
+    service === 'tradera' ||
     ((PUBLIC_SERVICES as readonly string[]).includes(service) && service !== 'dba' && service !== 'theta')
   ) {
     return false;

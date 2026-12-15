@@ -22,6 +22,7 @@ import { loadSession as loadDbaSession } from '../modules/dba/store/session.js';
 import { getFbProfileInfo } from '../modules/facebook/browser.js';
 import { loadOaseVault } from '../modules/oase/store.js';
 import { loadThetaSession } from '../modules/theta/store.js';
+import { isTraderaConfigured } from '../modules/tradera/client.js';
 import { buildServerEntry, claudeDesktopConfigPath, mergeDesktopConfig } from '../setup.js';
 import { readIfExists, writeFileAtomic } from '../modules/dba/store/files.js';
 import { PUBLIC_TOOL_TO_MODULE } from '../stats.js';
@@ -612,6 +613,7 @@ function renderLocalUiPage(port: number, csrfToken: string, lang: UiLang = 'en')
     dba: 6,
     theta: 3,
     oase: 4,
+    tradera: 4,
     bank: 4,
     aula: 10,
     holdsport: 4,
@@ -1013,6 +1015,7 @@ export function createLocalSetupApp(port: number): Server {
       const bankVault = await loadBankVault().catch(() => ({ v: 1 as const, sessions: [] }));
       const bankClient = await EnableBankingClient.fromVaultOrEnv().catch(() => undefined);
       const fbProfile = await getFbProfileInfo().catch(() => undefined);
+      const traderaReady = isTraderaConfigured(process.env);
       const hs = Boolean((process.env.HOLDSPORT_USER || process.env.HOLDSPORT_USERNAME) && process.env.HOLDSPORT_PASSWORD);
       const nem = Boolean((process.env.NEMLIG_USERNAME || process.env.NEMLIG_USER) && process.env.NEMLIG_PASSWORD);
       const oaseJoined = oase ? Object.keys(oase.oases).length : 0;
@@ -1098,6 +1101,17 @@ export function createLocalSetupApp(port: number): Server {
             : da
               ? 'Kør `dk-mcp login oase`'
               : 'Run `dk-mcp login oase`',
+        },
+        {
+          name: 'tradera',
+          ready: traderaReady,
+          detail: traderaReady
+            ? da
+              ? 'Officiel REST API v4 konfigureret (read-only · SEK→DKK)'
+              : 'Official REST API v4 configured (read-only · SEK→DKK)'
+            : da
+              ? 'Gratis nøgle fra api.tradera.com · sæt TRADERA_APP_ID & TRADERA_APP_KEY'
+              : 'Free key at api.tradera.com · set TRADERA_APP_ID & TRADERA_APP_KEY',
         },
         { name: 'elpriser', ready: true, detail: da ? 'Offentlig · Energinet DK1/DK2' : 'Public · Energinet DK1/DK2' },
         { name: 'cvr', ready: true, detail: da ? 'Offentlig · Dansk CVR' : 'Public · Danish CVR' },
